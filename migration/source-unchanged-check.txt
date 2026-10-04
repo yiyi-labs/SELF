@@ -1,0 +1,30 @@
+S 未写入核验 - 2026-10-04 15:52:51
+
+== git status (GIT_OPTIONAL_LOCKS=0) ==
+ M README.md
+ M build-profile.json5
+ M entry/src/main/ets/pages/SelfMirrorPage.ets
+ M entry/src/main/ets/services/UiText.ets
+?? .zcodeignore
+
+== HEAD ==
+28543f290c28bf743bdbdcb1102f726387f5961a
+
+== 关键文件哈希（复制后）==
+2e15ce0dba2b1dd3a05c7ff5a68cd80c11af4b945a47b6ecf7e5f691bc212b19 *README.md
+fd11bf65f7879a7bb08fa3ebaab69f4ce879bc94526ce55896971dacffe40865 *build-profile.json5
+486d4a2277b17cff5d8ba694a87c1a07404eed29f4da1da10215bbf6d68d8861 *entry/src/main/ets/pages/SelfMirrorPage.ets
+066963a33dce30b2668f5acb5f0d1c74f47add99363d74fdec88eb61da838f16 *entry/src/main/ets/services/UiText.ets
+4615af32f97a10b36205ab2cb2bb1cc26a526b7a3c4a8a0f311c70677aad2cd9 *.zcodeignore
+
+== 与复制时点对比说明 ==
+D 副本中这5个文件的哈希见 manifest-copy.sha256；两侧一致即复制期间 S 未被本任务修改。
+backend worker 两文件差异为运行中后端进程实时写入，非本任务写入。
+
+## 并发活动记录（2026-10-04 15:52 补充）
+
+- 复制期间（robocopy 15:41–15:45:12 结束）另一进程在 S 提交了 28543f290c28bf743bdbdcb1102f726387f5961a（15:45:24，
+  仅改 Start-SELF.ps1，+67/-19，PC 侧 USB 转发启动修复）。
+- D 中 Start-SELF.ps1 为该提交前版本；此脚本仅用于 PC 侧开发启动，不参与 HAP 构建与新应用运行时，按复制时点保留。
+- S 工作区 dirty 状态复制前后一致（同 5 条），backend worker 两个实时日志文件哈希漂移为运行中进程写入，非本任务所为。
+- 本任务未向 S 写入任何字节；未回滚、未干扰其他进程。

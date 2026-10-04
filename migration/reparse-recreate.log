@@ -1,0 +1,7 @@
+﻿JUNCTION OK: D:\STUDY\College\mine\olay_harmony\entry\oh_modules\libself_native.so -> D:\STUDY\College\mine\olay_harmony\entry\src\main\cpp\types\libself_native
+JUNCTION OK: D:\STUDY\College\mine\olay_harmony\oh_modules\@ohos\hypium -> D:\STUDY\College\mine\olay_harmony\oh_modules\.ohpm\@ohos+hypium@1.0.25\oh_modules\@ohos\hypium
+JUNCTION OK: D:\STUDY\College\mine\olay_harmony\oh_modules\.ohpm\oh_modules\@ohos\hypium -> D:\STUDY\College\mine\olay_harmony\oh_modules\.ohpm\@ohos+hypium@1.0.25\oh_modules\@ohos\hypium
+FAIL: symlink target source missing: D:\STUDY\College\mine\olay_harmony\backend\.sources\integrated-components-v2-20260928-b\rectified_observations
+MATERIALIZED dir copy: D:\STUDY\College\mine\olay_harmony\backend\.sources\tools\da3-3d835ec\venv\lib64 (from lib)
+NOTE: D:\STUDY\College\mine\olay_harmony\backend\.sources\tools\da3-3d835ec\venv\bin\python3.10 missing (S may not have real binary either)
+component_masks in D: False (source was reparse with empty LinkType; inspect separately)

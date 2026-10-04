@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "presets": {
+    "rose": {
+      "displayName": "柔玫瑰",
+      "color": [
+        0.66,
+        0.12,
+        0.3
+      ]
+    },
+    "terracotta": {
+      "displayName": "暖陶棕",
+      "color": [
+        0.65,
+        0.25,
+        0.18
+      ]
+    }
+  },
+  "levels": {
+    "none": 0.0,
+    "light": 0.18,
+    "medium": 0.32,
+    "strong": 0.5
+  },
+  "calibratedProductProfiles": []
+}

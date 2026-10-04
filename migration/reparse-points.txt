@@ -1,0 +1,10 @@
+TOTAL=9
+D:\STUDY\College\mine\olay\backend\.sources\integrated-components-v2-20260928-e\rectified_observations | SymbolicLink | ..\integrated-components-v2-20260928-b\rectified_observations
+D:\STUDY\College\mine\olay\backend\.sources\integrated-components-v2-20260928-e\component_masks |  | 
+D:\STUDY\College\mine\olay\backend\.sources\tools\da3-3d835ec\venv\lib64 | SymbolicLink | lib
+D:\STUDY\College\mine\olay\backend\.sources\tools\da3-3d835ec\venv\bin\python |  | 
+D:\STUDY\College\mine\olay\backend\.sources\tools\da3-3d835ec\venv\bin\python3 |  | 
+D:\STUDY\College\mine\olay\backend\.sources\tools\da3-3d835ec\venv\bin\python3.10 |  | 
+D:\STUDY\College\mine\olay\entry\oh_modules\libself_native.so | Junction | D:\STUDY\College\mine\olay\entry\src\main\cpp\types\libself_native
+D:\STUDY\College\mine\olay\oh_modules\.ohpm\oh_modules\@ohos\hypium | Junction | D:\STUDY\College\mine\olay\oh_modules\.ohpm\@ohos+hypium@1.0.25\oh_modules\@ohos\hypium
+D:\STUDY\College\mine\olay\oh_modules\@ohos\hypium | Junction | D:\STUDY\College\mine\olay\oh_modules\.ohpm\@ohos+hypium@1.0.25\oh_modules\@ohos\hypium

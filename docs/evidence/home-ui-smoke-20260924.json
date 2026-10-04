@@ -1,0 +1,37 @@
+﻿{
+    "checkedAt":  "2026-09-25T08:57:37.8912002+08:00",
+    "initialPid":  "16169",
+    "steps":  [
+                  {
+                      "control":  "open-settings",
+                      "processPreserved":  true,
+                      "visible":  true,
+                      "expected":  "detail-panel"
+                  },
+                  {
+                      "control":  "open-ambience",
+                      "processPreserved":  true,
+                      "visible":  true,
+                      "expected":  "detail-panel"
+                  },
+                  {
+                      "control":  "home-note",
+                      "processPreserved":  true,
+                      "visible":  true,
+                      "expected":  "detail-panel"
+                  },
+                  {
+                      "control":  "home-works",
+                      "processPreserved":  true,
+                      "visible":  true,
+                      "expected":  "detail-panel"
+                  },
+                  {
+                      "control":  "begin-capture",
+                      "processPreserved":  true,
+                      "visible":  true,
+                      "expected":  "camera-fullscreen"
+                  }
+              ],
+    "device":  "6DP0226117002287"
+}
