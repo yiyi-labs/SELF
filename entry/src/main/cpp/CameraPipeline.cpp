@@ -65,7 +65,9 @@ struct Recording {
     }
     void frame(const std::vector<uint8_t>& rgba, int w, int h, int64_t now) {
         check(w == width && h == height, "Camera orientation changed during capture; start a new clip");
-        if (frames) check(now > pendingTime && now - firstTime <= 32000, "Invalid capture timestamp");
+        // Monotonic timestamps only. The legacy 32s cap threw on every later frame
+        // and killed long captures through the 3-strike error switch.
+        if (frames) check(now > pendingTime, "Invalid capture timestamp");
         auto* y = yuv.data(); auto* u = y + stride * h; auto* v = u + chromaStride * h / 2;
         for (int row = 0; row < h; ++row) for (int col = 0; col < w; ++col) {
             const auto* p = &rgba[(row * w + col) * 4];

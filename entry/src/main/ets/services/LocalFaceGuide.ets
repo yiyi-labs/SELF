@@ -84,14 +84,14 @@ export class LocalFaceGuide {
   try{
    const src=new Uint8Array(bytes);const lumaSize=w*h;let y=0;
    for(let i=0;i<lumaSize;i+=97)y+=src[i];y=Math.round(y/Math.ceil(lumaSize/97));
-   let u=0,v=0,n=0;
-   for(let i=lumaSize;i<src.length-1;i+=193){v+=src[i];u+=src[i+1];n++;}
-   u=Math.round(u/n);v=Math.round(v/n);
+   let u=0,v=0,diff=0,n=0;
+   for(let i=lumaSize;i<src.length-1;i+=193){v+=src[i];u+=src[i+1];diff+=Math.abs(src[i]-src[i+1]);n++;}
+   u=Math.round(u/n);v=Math.round(v/n);diff=Math.round(diff/n);
    let out='';
    if(rgba){const d=new Uint8Array(rgba);let r=0,g=0,b=0,m=0;
     for(let i=0;i<d.length;i+=389){r+=d[i];g+=d[i+1];b+=d[i+2];m++;}
     out=`,rgba=(${Math.round(r/m)},${Math.round(g/m)},${Math.round(b/m)})`;}
-   console.info('SELF_AR_COLOR_PROBE '+JSON.stringify({yMean:y,uMean:u,vMean:v,w,h,srcBytes:src.length})+out);
+   console.info('SELF_AR_COLOR_PROBE '+JSON.stringify({yMean:y,uMean:u,vMean:v,uvDiff:diff,w,h,srcBytes:src.length})+out);
   }catch(e){console.info('SELF_AR_COLOR_PROBE_FAILED '+JSON.stringify(e));}
  }
  private async processBytes(bytes:ArrayBuffer,w:number,h:number,format:number,rotation:number,began:number,frame?:image.Image):Promise<void>{

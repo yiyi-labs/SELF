@@ -179,7 +179,7 @@ export struct CameraCaptureView {
      const point=previewPoint(face?face.x:.5,face?face.y:.5,geometry);
      const x=point.x,y=point.y;
      const visible=!!face&&Math.abs(x)<this.viewportWidth/2-16&&Math.abs(y)<this.viewportHeight/2-16;
-     if(!visible){this.motionGuide.update(undefined,Date.now());this.updateCoverage(undefined);if(this.faceTimer<0)this.faceTimer=setTimeout(()=>{this.faceTimer=-1;this.seek();},750);return;}
+     if(!visible){this.motionGuide.update(undefined,Date.now());this.updateCoverage(undefined);if(this.faceTimer<0)this.faceTimer=setTimeout(()=>{this.faceTimer=-1;this.seek();},1100);return;}
      clearTimeout(this.faceTimer);this.faceTimer=-1;
      if(!face!.locked&&this.faceLocked)this.seek();
      // Guidance and tracking begin on entry. No shutter or recording timer can unlock them.

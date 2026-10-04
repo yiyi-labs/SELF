@@ -258,9 +258,15 @@ struct SelfMirrorPage {
   private reconJob:string='';
   private reconChecking:boolean=false;
   private personalActive():boolean{return !this.legacyEditorOpen&&!this.originMode&&!this.skyOpen&&this.showPersonal&&!!this.personalGaussianPath&&!!this.personalViewPath;}
-  private introStory():string[]{
-    const zh=['星河深处，住着本来的你。','循光而行，看见独特之美。','从此学会爱自己。'];
-    return this.language==='zh'?zh:zh.map((s:string)=>this.tr(s));}
+  private introStory():string[][]{
+    const zh=[
+    ['星河深处，住着本来的你。','循光而行，看见独特之美。','从此学会爱自己。'],
+    ['慢一点，星星会等你。','在无人注视的夜空里，你自有光。','把这份温柔，留给自己。'],
+    ['深呼吸，你听见自己的心跳。','那节奏，和远方星光一样。','它在提醒：爱自己，从此刻开始。'],
+    ['别急着赶路。','夜空里的每一粒光，都在陪你长大。','慢慢来，直到爱上此刻的自己。'],
+    ['有些光，只为你亮着。','它不催促，也不评判。','愿你，一天比一天更爱自己。']];
+    if(this.language==='zh')return zh;
+    return zh.map((set:string[])=>set.map((s:string)=>this.tr(s)));}
   private story():string[]{
     if(this.language==='en')return [
     'Every side of you belongs here.','The lights you passed are still here.','Turn gently. Meet another side of yourself.',
@@ -323,7 +329,8 @@ struct SelfMirrorPage {
   private startIntro(force:boolean=false):void{
     if(!force&&fs.accessSync(this.context.filesDir+'/self-intro-seen'))return;
     this.clearIntroTimers();
-    const story=this.introStory();
+    const sets=this.introStory();
+    const story=sets[Math.floor(Math.random()*sets.length)];
     this.introStage=1;this.introLines=story;this.introRevealed=story.map((_line:string)=>0);
     this.introPageOpacity=1;this.introOverlayOpacity=1;
     if(!this.motion){
@@ -771,6 +778,8 @@ struct SelfMirrorPage {
       this.captureStatus=this.reconProgress<35?'正从光点里，找回你的轮廓。':this.reconProgress<75?'每一个角度，都在慢慢靠近。':'快看见更完整的你了。';
       this.setFormationLine(this.reconProgress<35?'每一面的你，都在慢慢靠近。':this.reconProgress<75?'星光正留下你的轮廓。':'快看见更完整的你了。');
       }catch(error){
+        // Gate contention while the start command executes is transient, not a failure.
+        if(String(error).includes('in flight'))return;
         console.error('SELF_RECON_RECEIVE_FAILED '+String(error));
         if(this.reconJob===jobId)this.captureStatus=this.tr('端侧重建暂时停了一下，稍后会自动继续。');
       }
@@ -1331,7 +1340,7 @@ struct SelfMirrorPage {
   @Builder introOverlay(){
     Stack(){
       if(this.introStage===1){
-        Column({space:this.wide?50:40}){
+        Column(){
           ForEach(this.introLines,(line:string,lineIndex:number)=>{
             Flex({wrap:FlexWrap.Wrap,justifyContent:FlexAlign.Start}){
               ForEach(line.split(''),(letter:string,index:number)=>{
@@ -1346,7 +1355,9 @@ struct SelfMirrorPage {
           },(_line:string,lineIndex:number)=>lineIndex.toString())
         }.width(Math.min(this.surfaceWidth-56,this.wide?520:340))
           .alignItems(HorizontalAlign.Start)
-          .position({x:this.wide?56:28,y:Math.max(88,this.surfaceHeight*.16)})
+          .justifyContent(FlexAlign.SpaceEvenly)
+          .position({x:this.wide?56:28,y:Math.max(72,this.surfaceHeight*.08)})
+          .height(this.surfaceHeight*2/3-Math.max(72,this.surfaceHeight*.08))
           .opacity(this.introPageOpacity)
           .animation({duration:this.motion?760:0,curve:Curve.EaseInOut})
       }
