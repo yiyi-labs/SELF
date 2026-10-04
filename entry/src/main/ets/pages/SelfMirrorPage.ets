@@ -772,7 +772,11 @@ struct SelfMirrorPage {
           this.journey='revealing';this.revealOpacity=1;this.revealScale=.35;this.audio.setScene('personal');
         }
         this.captureStatus=this.waitingMinimized?'你的星辰已构建完成，轻触即可走近。':'你的立体面容正在打开…';
-        this.subtitle=this.captureStatus;this.pendingCaptureName='';this.finishReconstruction();return;
+        this.subtitle=this.captureStatus;this.pendingCaptureName='';this.finishReconstruction();
+        // Verification leg B (task order A-then-B): rebuild the same sealed
+        // package offline through PushFrame for the A/B evidence log.
+        LocalReconstructionService.shared().runVerificationReplay(this.context);
+        return;
       }
       this.reconProgress=Math.max(this.reconProgress,Math.max(5,Math.min(96,Math.round(result.progress*100))));
       this.captureStatus=this.reconProgress<35?'正从光点里，找回你的轮廓。':this.reconProgress<75?'每一个角度，都在慢慢靠近。':'快看见更完整的你了。';
@@ -801,18 +805,17 @@ struct SelfMirrorPage {
       if(this.cancelledSubmissionId===attempt)throw new Error('recon_cancelled');
       const path=this.context.filesDir+'/captures/'+name;
       if(!fs.accessSync(path))throw new Error('拍摄文件没有找到');
-      const jobId=service.currentJobId();
-      const activeClip=service.currentClip();
-      if(!jobId||!activeClip||activeClip!==name){
-        // Stored clips carry no spatial pose stream; only the capture that just
-        // finished can be reconstructed. Honest guidance instead of a thrown error.
-        this.captureStatus=this.tr('这段拍摄没有保存空间位姿数据，暂时无法离线重建；请再拍一段新的。');
+      // Only the clip bound to the current synchronized package can build; older
+      // clips carry no pose archive and are answered honestly, never faked.
+      const boundClip=service.currentClip();
+      if(!boundClip||boundClip!==name){
+        this.captureStatus=this.tr('这段拍摄没有同步采集包，暂时无法重建；请再拍一段新的。');
         this.subtitle=this.captureStatus;this.journey='failed';this.reconCanRetry=false;
-        console.info('SELF_RECON_CLIP_NOT_REPLAYABLE '+JSON.stringify({name,hasJob:!!jobId,activeClip}));
+        console.info('SELF_RECON_CLIP_NOT_REPLAYABLE '+JSON.stringify({name,boundClip,package:service.packageInfo()}));
         return;
       }
       // The phone builds this capture itself; no PC health probe, no upload.
-      await service.build();
+      const jobId=await service.build(this.context);
       if(this.cancelledSubmissionId===attempt)throw new Error('recon_cancelled');
       this.trackReconstruction(jobId);
     }catch(error){
@@ -1722,18 +1725,6 @@ struct SelfMirrorPage {
             }
             else{
               if(!this.detail){Button(this.tr('我的星辰')).id('open-star-sky-origin').softButton().fontColor('#F4F2FF').backgroundColor('#61374766').onClick(()=>this.enterSky())}
-              Button(this.tr('留句话')).id('home-note').softButton().fontColor('#F4F2FF')
-                .backgroundColor(this.detail==='留一句话'?'#82536D91':'#61374766')
-                .scale({x:this.buttonPulse==='留一句话'?1.055:1,y:this.buttonPulse==='留一句话'?1.055:1})
-                .shadow({radius:this.buttonPulse==='留一句话'?13:this.detail==='留一句话'?9:5,color:this.buttonPulse==='留一句话'?'#7489B4A8':'#26344B77',offsetY:2})
-                .animation({duration:this.motion?210:0,curve:Curve.EaseOut})
-                .onClick((event:ClickEvent)=>this.open('留一句话',event))
-              Button(this.tr('足迹')).id('home-works').softButton().fontColor('#F4F2FF')
-                .backgroundColor(this.detail==='作品与记录'?'#82536D91':'#61374766')
-                .scale({x:this.buttonPulse==='作品与记录'?1.055:1,y:this.buttonPulse==='作品与记录'?1.055:1})
-                .shadow({radius:this.buttonPulse==='作品与记录'?13:this.detail==='作品与记录'?9:5,color:this.buttonPulse==='作品与记录'?'#7489B4A8':'#26344B77',offsetY:2})
-                .animation({duration:this.motion?210:0,curve:Curve.EaseOut})
-                .onClick((event:ClickEvent)=>this.open('作品与记录',event))
             }
           }.justifyContent(FlexAlign.Center)
           if(!this.detail&&!this.skyOpen&&!this.personalActive()){Text(this.journey==='forming'?'':this.tr('从一次轻轻的拍摄开始。')).fontSize(12).fontColor('#AFC1D6').textAlign(TextAlign.Center)}

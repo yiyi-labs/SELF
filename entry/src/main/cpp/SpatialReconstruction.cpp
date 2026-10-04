@@ -1,8 +1,10 @@
 #include "SpatialReconstruction.h"
 #include <dlfcn.h>
 #include <cmath>
+#include <chrono>
 #include <climits>
 #include <filesystem>
+#include <fstream>
 #include <map>
 #include <limits>
 #include <stdexcept>
@@ -206,55 +208,165 @@ HMS_SpatialReconStatus SpatialReconstruction::pushARFrame(AREngine_ARSession* ar
     ++frameCount_; timestamp_ = time; inputKind_ = "ar";
     return result;
 }
+void SpatialReconstruction::doCreate(const Json& j) {
+    require(State::Idle, "create"); check(api_.complete(), "API26 SpatialRecon runtime unavailable");
+    ok(api_.support(SPATIAL_RECON_MODEL_TYPE_GS), "Device support");
+    const auto root = j.at("root").get<std::string>(); const auto id = j.at("jobId").get<std::string>();
+    check(!id.empty() && id.size() <= 80 && id.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-") == std::string::npos, "Invalid job ID");
+    check(!root.empty() && root.front() == '/' && root.find("/../") == std::string::npos, "Invalid app files directory");
+    auto canonical = std::filesystem::canonical(root); check(canonical == std::filesystem::path(root), "Root must be canonical without symlinks");
+    const auto base = canonical / "self-reconstruction";
+    if (!std::filesystem::exists(base)) std::filesystem::create_directory(base);
+    check(!std::filesystem::is_symlink(base) && std::filesystem::is_directory(base), "Invalid job storage");
+    const auto work = base / id; check(!std::filesystem::exists(work), "Job already exists; refusing to overwrite a capture");
+    const int64_t budget = j.at("memoryBudgetBytes").get<int64_t>();
+    check(budget > 0 && budget <= 1024LL * 1024 * 1024, "Invalid explicit memory budget");
+    storage(base.string(), 64 * 1024 * 1024); std::filesystem::create_directory(work);
+    jobId_ = id; workPath_ = work.string(); memoryBudget_ = budget;
+    HMS_SpatialRecon_Session* session = nullptr;
+    const auto result = api_.create(SPATIAL_RECON_MODEL_TYPE_GS, work.c_str(), &session);
+    if (result != SPATIAL_RECON_STATUS_SUCCESS || !session) {
+        session_ = session; state_ = State::Failed;
+        throw std::runtime_error("Create reconstruction failed (" + std::to_string(result) + ")");
+    }
+    session_ = session; state_ = State::Capturing;
+}
+void SpatialReconstruction::doStart() {
+    require(State::Capturing, "start");
+    check(frameCount_ >= 2, "Multiple tracked views required (pushed frames=" + std::to_string(frameCount_) +
+        "; tracking was never achieved or frames were rejected during capture)");
+    // Verified pipeline: StartSession with a ModelWriteInfo writes the PLY itself
+    // on completion (single-step build+save, as proven by the reference probe run).
+    outputPath_ = workPath_ + "/original.ply";
+    check(!std::filesystem::exists(outputPath_), "Output already exists");
+    storage(workPath_, 64 * 1024 * 1024);
+    write_ = std::make_unique<HMS_SpatialRecon_ModelWriteInfo>();
+    writePath_ = std::make_unique<std::string>(outputPath_);
+    write_->longitude = 0.0f; write_->latitude = 0.0f; write_->audioFile = nullptr;
+    write_->modelFile = writePath_->c_str();
+    write_->modelFormat = SPATIAL_RECON_OUTPUT_FORMAT_PLY;
+    registerCompletion(); state_ = State::Building; progress_ = 0;
+    const auto result = api_.start(session_, write_.get(), startTrampoline);
+    if (result != SPATIAL_RECON_STATUS_SUCCESS) {
+        clearCompletion(); state_ = State::Failed;
+        error_ = "Start failed (" + std::to_string(result) + ")"; throw std::runtime_error(error_);
+    }
+}
+// Offline replay of a sealed capture package: PushFrame with the archived image,
+// intrinsics and raw pose per frame, in original order. This is the persistent
+// rebuild path (survives app exit / device restart); PushARFrame stays the
+// verified control path.
+void SpatialReconstruction::doReplay(const Json& j) {
+    require(State::Idle, "replay");
+    const auto packageDir = j.at("packageDir").get<std::string>();
+    const bool rebaseTime = j.value("rebaseTimestamps", false);
+    std::ifstream manifestIn(packageDir + "/manifest.json");
+    check(manifestIn.good(), "Capture package manifest missing");
+    Json manifest; manifestIn >> manifest;
+    const auto state = manifest.value("state", "");
+    check(state == "SEALED" || state == "PARTIAL", "Capture package not sealed (state=" + state + ")");
+    std::ifstream indexIn(packageDir + "/frame-index.jsonl");
+    check(indexIn.good(), "Capture package frame index missing");
+    std::vector<std::string> lines; std::string line;
+    while (std::getline(indexIn, line)) if (!line.empty()) lines.push_back(line);
+    check(lines.size() >= 2, "Capture package has too few frames (" + std::to_string(lines.size()) + ")");
+    doCreate(j);
+    int64_t t0 = 0, base = 0;
+    if (rebaseTime) { t0 = 0; base = std::chrono::duration_cast<std::chrono::nanoseconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count(); }
+    std::vector<uint8_t> rgb;
+    int64_t lastTs = 0;
+    for (size_t i = 0; i < lines.size(); ++i) {
+        Json record = Json::parse(lines[i]);
+        const int w = record.at("image").at("w").get<int>();
+        const int h = record.at("image").at("h").get<int>();
+        const auto file = packageDir + "/" + record.at("image").at("file").get<std::string>();
+        std::ifstream nv21In(file, std::ios::binary);
+        check(nv21In.good(), "Archive frame missing: " + file);
+        std::vector<uint8_t> nv21(static_cast<size_t>(w) * h * 3 / 2);
+        nv21In.read(reinterpret_cast<char*>(nv21.data()), static_cast<std::streamsize>(nv21.size()));
+        check(nv21In.gcount() == static_cast<std::streamsize>(nv21.size()), "Archive frame truncated: " + file);
+        const Json& pose = record.at("pose");
+        const Json& intr = record.at("intrinsics");
+        float quat[4] = {pose.at("quatXYZW")[0].get<float>(), pose.at("quatXYZW")[1].get<float>(),
+            pose.at("quatXYZW")[2].get<float>(), pose.at("quatXYZW")[3].get<float>()};
+        const float trans[3] = {pose.at("translation")[0].get<float>(), pose.at("translation")[1].get<float>(),
+            pose.at("translation")[2].get<float>()};
+        const int intrW = intr.at("w").get<int>(); const int intrH = intr.at("h").get<int>();
+        // The SDK reports intrinsics in its own (portrait) image space. When the
+        // archived raw sensor image is landscape, rotate the image 90 deg CW into
+        // that space and rotate the camera basis to match - never just swap w/h.
+        const bool rotate = intrW != w && intrW == h && intrH == w;
+        int pushW = w, pushH = h;
+        if (rotate) {
+            pushW = h; pushH = w;
+            // q' = q * qz(-90deg); camera rotates about its own center: position unchanged.
+            const float rz = -0.70710678118f, rw = 0.70710678118f;
+            const float qx = quat[0], qy = quat[1], qz = quat[2], qw = quat[3];
+            quat[0] = qx * rw + qy * rz;
+            quat[1] = -qx * rz + qy * rw;
+            quat[2] = qw * rz + qz * rw;
+            quat[3] = qw * rw - qz * rz;
+        }
+        rgb.assign(static_cast<size_t>(pushW) * pushH * 3, 0);
+        const uint8_t* yPlane = nv21.data();
+        const uint8_t* cPlane = yPlane + static_cast<size_t>(w) * h;
+        // NV21 -> BT.601 limited-range RGB, then optional 90-deg CW rotation into the
+        // SDK intrinsics (portrait) space: dst(x_p,y_p) with x_p=h-1-y, y_p=x.
+        for (int y = 0; y < h; ++y) {
+            for (int x = 0; x < w; ++x) {
+                const int yy = yPlane[static_cast<size_t>(y) * w + x];
+                const size_t cIdx = static_cast<size_t>(y / 2) * w + (x / 2) * 2;
+                const int u = cPlane[cIdx + 1] - 128, v = cPlane[cIdx] - 128;
+                const int r = static_cast<int>(1.164f * (yy - 16) + 1.596f * v);
+                const int g = static_cast<int>(1.164f * (yy - 16) - 0.813f * v - 0.391f * u);
+                const int b = static_cast<int>(1.164f * (yy - 16) + 2.018f * u);
+                uint8_t* dst;
+                if (rotate) dst = rgb.data() + (static_cast<size_t>(x) * pushW + (h - 1 - y)) * 3;
+                else dst = rgb.data() + (static_cast<size_t>(y) * w + x) * 3;
+                dst[0] = static_cast<uint8_t>(r < 0 ? 0 : r > 255 ? 255 : r);
+                dst[1] = static_cast<uint8_t>(g < 0 ? 0 : g > 255 ? 255 : g);
+                dst[2] = static_cast<uint8_t>(b < 0 ? 0 : b > 255 ? 255 : b);
+            }
+        }
+        HMS_SpatialRecon_DataFrame frame{};
+        frame.imageWidth = pushW; frame.imageHeight = pushH;
+        frame.focalX = intr.at("fx").get<float>(); frame.focalY = intr.at("fy").get<float>();
+        frame.principalX = intr.at("cx").get<float>(); frame.principalY = intr.at("cy").get<float>();
+        for (int d = 0; d < 8; ++d) frame.distortionCoef[d] = intr.at("distortion8")[d].get<float>();
+        frame.position[0] = trans[0]; frame.position[1] = trans[1]; frame.position[2] = trans[2];
+        frame.rotation[0] = quat[0]; frame.rotation[1] = quat[1]; frame.rotation[2] = quat[2]; frame.rotation[3] = quat[3];
+        int64_t ts = std::stoll(record.at("timestamps").at("imageTsNs").get<std::string>());
+        if (rebaseTime) { if (t0 == 0) t0 = ts; ts = base + (ts - t0); }
+        check(ts > lastTs, "Archive timestamps out of order at frame " + std::to_string(i));
+        lastTs = ts;
+        frame.timestamp = ts;
+        frame.imageData = rgb.data();
+        frame.format = SPATIAL_RECON_IMAGEDATA_FORMAT_RGB;
+        const auto pushResult = api_.push(session_, &frame);
+        if (pushResult != SPATIAL_RECON_STATUS_SUCCESS) {
+            state_ = State::Failed;
+            error_ = "Replay push failed at frame " + std::to_string(i) + " (" + std::to_string(pushResult) + ")";
+            throw std::runtime_error(error_);
+        }
+        ++frameCount_; timestamp_ = ts; inputKind_ = "rgb-replay";
+    }
+    doStart();
+}
+
 Json SpatialReconstruction::execute(const Json& j, std::vector<uint8_t> rgb) {
     std::lock_guard<std::mutex> lock(mutex_); const auto op = j.at("op").get<std::string>();
     if (op == "probe") return probe();
     if (op == "close" && state_ == State::Idle) return status();
     if (op == "create") {
-        require(State::Idle, "create"); check(api_.complete(), "API26 SpatialRecon runtime unavailable");
-        ok(api_.support(SPATIAL_RECON_MODEL_TYPE_GS), "Device support");
-        const auto root = j.at("root").get<std::string>(); const auto id = j.at("jobId").get<std::string>();
-        check(!id.empty() && id.size() <= 80 && id.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-") == std::string::npos, "Invalid job ID");
-        check(!root.empty() && root.front() == '/' && root.find("/../") == std::string::npos, "Invalid app files directory");
-        auto canonical = std::filesystem::canonical(root); check(canonical == std::filesystem::path(root), "Root must be canonical without symlinks");
-        const auto base = canonical / "self-reconstruction";
-        if (!std::filesystem::exists(base)) std::filesystem::create_directory(base);
-        check(!std::filesystem::is_symlink(base) && std::filesystem::is_directory(base), "Invalid job storage");
-        const auto work = base / id; check(!std::filesystem::exists(work), "Job already exists; refusing to overwrite a capture");
-        const int64_t budget = j.at("memoryBudgetBytes").get<int64_t>();
-        check(budget > 0 && budget <= 1024LL * 1024 * 1024, "Invalid explicit memory budget");
-        storage(base.string(), 64 * 1024 * 1024); std::filesystem::create_directory(work);
-        jobId_ = id; workPath_ = work.string(); memoryBudget_ = budget;
-        HMS_SpatialRecon_Session* session = nullptr;
-        const auto result = api_.create(SPATIAL_RECON_MODEL_TYPE_GS, work.c_str(), &session);
-        if (result != SPATIAL_RECON_STATUS_SUCCESS || !session) {
-            session_ = session; state_ = State::Failed;
-            throw std::runtime_error("Create reconstruction failed (" + std::to_string(result) + ")");
-        }
-        session_ = session; state_ = State::Capturing;
+        doCreate(j);
+    } else if (op == "replay") {
+        doReplay(j);
     } else {
         check(!jobId_.empty() && j.value("jobId", "") == jobId_, "Stale reconstruction job"); refresh();
         if (op == "push") push(j, std::move(rgb));
         else if (op == "start") {
-            require(State::Capturing, "start");
-            check(frameCount_ >= 2, "Multiple tracked views required (pushed frames=" + std::to_string(frameCount_) +
-                "; tracking was never achieved or frames were rejected during capture)");
-            // Verified pipeline: StartSession with a ModelWriteInfo writes the PLY itself
-            // on completion (single-step build+save, as proven by the reference probe run).
-            outputPath_ = workPath_ + "/original.ply";
-            check(!std::filesystem::exists(outputPath_), "Output already exists");
-            storage(workPath_, 64 * 1024 * 1024);
-            write_ = std::make_unique<HMS_SpatialRecon_ModelWriteInfo>();
-            writePath_ = std::make_unique<std::string>(outputPath_);
-            write_->longitude = 0.0f; write_->latitude = 0.0f; write_->audioFile = nullptr;
-            write_->modelFile = writePath_->c_str();
-            write_->modelFormat = SPATIAL_RECON_OUTPUT_FORMAT_PLY;
-            registerCompletion(); state_ = State::Building; progress_ = 0;
-            const auto result = api_.start(session_, write_.get(), startTrampoline);
-            if (result != SPATIAL_RECON_STATUS_SUCCESS) {
-                clearCompletion(); state_ = State::Failed;
-                error_ = "Start failed (" + std::to_string(result) + ")"; throw std::runtime_error(error_);
-            }
+            doStart();
         } else if (op == "save") {
             require(State::Reconstructed, "save"); storage(workPath_, 64 * 1024 * 1024);
             outputPath_ = workPath_ + "/original.ply"; check(!std::filesystem::exists(outputPath_), "Output already exists");

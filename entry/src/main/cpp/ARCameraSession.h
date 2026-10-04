@@ -18,4 +18,6 @@ nlohmann::json arCameraOpen(void* napiEnv, void* arktsContext, const nlohmann::j
 void arCameraSetFrameSink(void* threadsafeFunction);
 // Creates the threadsafe function for the ArkTS frame callback (JS thread only).
 void* arCameraMakeFrameSink(void* napiEnv, void* napiFunction);
+// Sealed capture-package summary returned by archiveEnd.
+nlohmann::json arCameraArchiveSummary();
 }

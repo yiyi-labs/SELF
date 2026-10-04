@@ -17,6 +17,7 @@ export interface CalibratedReconstructionFrame {
 }
 interface ReconCommand {
   op:string; jobId?:string; root?:string; memoryBudgetBytes?:number; value?:boolean;
+  packageDir?:string; rebaseTimestamps?:boolean;
   width?:number; height?:number; focalX?:number; focalY?:number; principalX?:number; principalY?:number;
   distortion?:number[]; position?:number[]; rotation?:number[]; timestampNs?:string;
   tracking?:boolean; poseSource?:string;
@@ -29,7 +30,7 @@ export class ReconstructionClient {
   async probe():Promise<ReconstructionCapability> {
     return JSON.parse((await native.reconstruct('{"op":"probe"}')).json) as ReconstructionCapability;
   }
-  private async request(command:ReconCommand, rgb?:ArrayBuffer):Promise<ReconstructionProgress> {
+  async request(command:ReconCommand, rgb?:ArrayBuffer):Promise<ReconstructionProgress> {
     if(this.pending)throw new Error('重建任务正在处理上一项操作');
     this.pending=true;
     try{
@@ -40,9 +41,26 @@ export class ReconstructionClient {
   }
   async create(root:string,jobId:string,memoryBudgetBytes:number):Promise<ReconstructionProgress> {
     if(this.jobId)throw new Error('请先结束当前重建任务');
-    // Retain the ID even if SDK creation fails so explicit close can release partial resources.
+    // Pending reservation: rolled back on failure so a retry can never be rejected
+    // by its own stale ID (device-verified failure chain 2026-10-04).
     this.jobId=jobId;
-    return this.request({op:'create',root,jobId,memoryBudgetBytes});
+    try{
+      return await this.request({op:'create',root,jobId,memoryBudgetBytes});
+    }catch(error){
+      this.jobId='';
+      throw error instanceof Error?error:new Error(String(error));
+    }
+  }
+  /** Offline rebuild: PushFrame replay of a sealed capture package, then StartSession. */
+  async replay(root:string,jobId:string,memoryBudgetBytes:number,packageDir:string,rebaseTimestamps:boolean):Promise<ReconstructionProgress> {
+    if(this.jobId)throw new Error('请先结束当前重建任务');
+    this.jobId=jobId;
+    try{
+      return await this.request({op:'replay',root,jobId,memoryBudgetBytes,packageDir,rebaseTimestamps});
+    }catch(error){
+      this.jobId='';
+      throw error instanceof Error?error:new Error(String(error));
+    }
   }
   async push(frame:CalibratedReconstructionFrame,rgb:ArrayBuffer):Promise<ReconstructionProgress> {
     return this.request({op:'push',jobId:this.jobId,width:frame.width,height:frame.height,

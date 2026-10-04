@@ -119,10 +119,11 @@ export struct CameraCaptureView {
   try{
    if(this.recording){
     this.lastClipPath=await this.capture.stop();this.recording=false;this.clipSaved=true;this.updateCoverage(undefined);
-    LocalReconstructionService.shared().markClip(this.lastClipPath.substring(this.lastClipPath.lastIndexOf('/')+1));
+    const clipName=this.lastClipPath.substring(this.lastClipPath.lastIndexOf('/')+1);
+    try{await LocalReconstructionService.shared().finishCapture(clipName,this.lastClipPath,0);}
+    catch(error){console.error('SELF_ARCHIVE_SEAL_FAILED '+String(error));}
     console.info('SELF_CAMERA_CAPTURE_COMPLETED '+JSON.stringify({videoSaved:true,personal3D:false}));
-    const name=this.lastClipPath.substring(this.lastClipPath.lastIndexOf('/')+1);
-    this.onCapture(name);
+    this.onCapture(clipName);
     this.onClose();
    }else{
     // Never block the shutter on reconstruction bookkeeping: a slow/stuck native

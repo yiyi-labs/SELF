@@ -55,6 +55,9 @@ private:
     void require(State, const char*) const;
     void ok(HMS_SpatialReconStatus, const char*);
     void push(const nlohmann::json&, std::vector<uint8_t>);
+    void doCreate(const nlohmann::json&);
+    void doStart();
+    void doReplay(const nlohmann::json&);
     nlohmann::json status() const;
     SpatialReconApi api_;
     mutable std::mutex mutex_;

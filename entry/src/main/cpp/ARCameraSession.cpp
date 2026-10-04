@@ -7,6 +7,10 @@
 #include <unistd.h>
 #include <chrono>
 #include <cstring>
+#include <condition_variable>
+#include <deque>
+#include <filesystem>
+#include <fstream>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -56,6 +60,17 @@ struct ArApi {
     decltype(&HMS_AREngine_ARImage_GetPlaneData) planeData = nullptr;
     decltype(&HMS_AREngine_ARImage_GetPlanePixelStride) planePixelStride = nullptr;
     decltype(&HMS_AREngine_ARImage_GetPlaneRowStride) planeRowStride = nullptr;
+    decltype(&HMS_AREngine_ARPose_Create) poseCreate = nullptr;
+    decltype(&HMS_AREngine_ARPose_Destroy) poseDestroy = nullptr;
+    decltype(&HMS_AREngine_ARPose_GetPoseRaw) poseGetRaw = nullptr;
+    decltype(&HMS_AREngine_ARCamera_GetPose) cameraPose = nullptr;
+    decltype(&HMS_AREngine_ARCameraIntrinsics_Create) intrCreate = nullptr;
+    decltype(&HMS_AREngine_ARCameraIntrinsics_Destroy) intrDestroy = nullptr;
+    decltype(&HMS_AREngine_ARCameraIntrinsics_GetFocalLength) intrFocal = nullptr;
+    decltype(&HMS_AREngine_ARCameraIntrinsics_GetPrincipalPoint) intrPrincipal = nullptr;
+    decltype(&HMS_AREngine_ARCameraIntrinsics_GetImageDimensions) intrDims = nullptr;
+    decltype(&HMS_AREngine_ARCameraIntrinsics_GetDistortion) intrDistortion = nullptr;
+    decltype(&HMS_AREngine_ARFrame_GetTimestamp) frameTimestamp = nullptr;
     bool loaded = false;
     bool complete() const {
         return check && sessionCreate && sessionDestroy && sessionStop && sessionResume && sessionPause &&
@@ -63,7 +78,8 @@ struct ArApi {
             setArType && setFocusMode && setUpdateMode && setPreviewMode && setImageStreamMode && setLensFacing &&
             frameCreate && frameDestroy && acquireCamera && acquireCameraImage && cameraRelease && trackingState &&
             imageRelease && imageWidth && imageHeight && imageTimestamp && planeCount && planeData &&
-            planePixelStride && planeRowStride;
+            planePixelStride && planeRowStride && poseCreate && poseDestroy && poseGetRaw && cameraPose &&
+            intrCreate && intrDestroy && intrFocal && intrPrincipal && intrDims && intrDistortion && frameTimestamp;
     }
 };
 ArApi loadArApi() {
@@ -95,6 +111,14 @@ ArApi loadArApi() {
     AR(planeCount, HMS_AREngine_ARImage_GetPlaneCount); AR(planeData, HMS_AREngine_ARImage_GetPlaneData);
     AR(planePixelStride, HMS_AREngine_ARImage_GetPlanePixelStride);
     AR(planeRowStride, HMS_AREngine_ARImage_GetPlaneRowStride);
+    AR(poseCreate, HMS_AREngine_ARPose_Create); AR(poseDestroy, HMS_AREngine_ARPose_Destroy);
+    AR(poseGetRaw, HMS_AREngine_ARPose_GetPoseRaw); AR(cameraPose, HMS_AREngine_ARCamera_GetPose);
+    AR(intrCreate, HMS_AREngine_ARCameraIntrinsics_Create); AR(intrDestroy, HMS_AREngine_ARCameraIntrinsics_Destroy);
+    AR(intrFocal, HMS_AREngine_ARCameraIntrinsics_GetFocalLength);
+    AR(intrPrincipal, HMS_AREngine_ARCameraIntrinsics_GetPrincipalPoint);
+    AR(intrDims, HMS_AREngine_ARCameraIntrinsics_GetImageDimensions);
+    AR(intrDistortion, HMS_AREngine_ARCameraIntrinsics_GetDistortion);
+    AR(frameTimestamp, HMS_AREngine_ARFrame_GetTimestamp);
 #undef AR
     return a;
 }
@@ -331,8 +355,8 @@ void glDraw(ArCamera& g) {
     ++g.framesDrawn;
 }
 
-// ---------- YUV_420_888 -> tight NV21, box-downscaled to <=960 on the long side ----------
-bool packAnalysis(ArCamera& g, AREngine_ARImage* image, AnalysisFrame& out) {
+// ---------- YUV_420_888 -> tight NV21 (shared by analysis downscale and full-res archive) ----------
+bool packNV21(ArCamera& g, AREngine_ARImage* image, int scale, std::vector<uint8_t>& out, int& outW, int& outH) {
     const ArApi& api = g.api;
     int32_t w = 0, h = 0, planes = 0;
     if (api.imageWidth(g.session, image, &w) != ARENGINE_SUCCESS || api.imageHeight(g.session, image, &h) != ARENGINE_SUCCESS ||
@@ -351,12 +375,13 @@ bool packAnalysis(ArCamera& g, AREngine_ARImage* image, AnalysisFrame& out) {
     const uint8_t* vP = (planes >= 3 && data[2]) ? data[2] : nullptr;
     const int32_t vS = (planes >= 3 && rowStride[2] > 0) ? rowStride[2] : w / 2;
     g.imgW = w; g.imgH = h;
-    const int scale = static_cast<int>((std::max(w, h) + 959) / 960);
+    if (scale <= 0) scale = static_cast<int>((std::max(w, h) + 959) / 960); // auto: <=960 long side
+    if (scale < 1) scale = 1;
     const int dw = w / scale / 2 * 2, dh = h / scale / 2 * 2;
     if (dw <= 0 || dh <= 0) return false;
-    out.width = dw; out.height = dh;
-    out.nv21.assign(static_cast<size_t>(dw) * dh * 3 / 2, 128);
-    uint8_t* dstY = out.nv21.data();
+    outW = dw; outH = dh;
+    out.assign(static_cast<size_t>(dw) * dh * 3 / 2, 128);
+    uint8_t* dstY = out.data();
     uint8_t* dstC = dstY + static_cast<size_t>(dw) * dh;
     const auto sample = [&](const uint8_t* plane, int32_t stride, int32_t pstride, int x, int y) {
         return plane[static_cast<size_t>(y) * stride + static_cast<size_t>(x) * pstride];
@@ -371,11 +396,8 @@ bool packAnalysis(ArCamera& g, AREngine_ARImage* image, AnalysisFrame& out) {
             const int sx = (x * scale) & ~1;
             uint8_t u = 128, v = 128;
             if (interleaved) {
-                // Root cause of the green recordings (device-proven 2026-10-04 by
-                // uMean==vMean probes): the pair bytes sit ADJACENT (+1). Going through
-                // the stride-multiplied sampler landed +4 bytes away, reading the next
-                // pair's U as V. Read raw adjacent bytes; order (U,V) is proven by the
-                // PLY f_dc ground truth.
+                // Device-proven 2026-10-04: pair bytes are ADJACENT (+1) and ordered
+                // (U,V); read raw bytes, never through the stride-multiplied sampler.
                 const int32_t ps = pixStride[1] > 0 ? pixStride[1] : 2;
                 const size_t rowOff = static_cast<size_t>(sy) * uS + static_cast<size_t>(sx) * ps;
                 u = uP[rowOff];
@@ -390,12 +412,229 @@ bool packAnalysis(ArCamera& g, AREngine_ARImage* image, AnalysisFrame& out) {
     }
     return true;
 }
+bool packAnalysis(ArCamera& g, AREngine_ARImage* image, AnalysisFrame& out) {
+    std::vector<uint8_t> nv21; int w = 0, h = 0;
+    if (!packNV21(g, image, 0, nv21, w, h)) return false; // 0 = auto downscale to <=960
+    out.width = w; out.height = h; out.nv21 = std::move(nv21);
+    return true;
+}
 
 void deliverAnalysis(ArCamera& g, AnalysisFrame&& frame) {
     if (!g.frameSink) return;
     auto* payload = new AnalysisFrame(std::move(frame));
     if (napi_call_threadsafe_function(static_cast<napi_threadsafe_function>(g.frameSink), payload, napi_tsfn_nonblocking) != napi_ok)
         delete payload;
+}
+
+// ---------- synchronized capture package (replayable archive) ----------
+// One candidate per contiguous-tracking epoch, full-res tight NV21 + raw pose +
+// SDK intrinsics + both engine timestamps. Writer thread owns all file IO so the
+// AR loop never blocks on storage; the queue is bounded and drops are recorded.
+struct ArchiveCandidate {
+    int64_t seq = 0;
+    int64_t imageTsNs = 0, arTsNs = 0, wallMs = 0;
+    float poseRaw7[7] = {0, 0, 0, 1, 0, 0, 0}; // [qx,qy,qz,qw, tx,ty,tz] raw camera pose
+    float quatNorm = 1.f;
+    float fx = 0, fy = 0, cx = 0, cy = 0; int32_t intrW = 0, intrH = 0;
+    float distortion[8] = {0};
+    int trackingState = 0, epoch = 0;
+    int imageW = 0, imageH = 0;
+    std::vector<uint8_t> nv21; // tight full-resolution NV21
+};
+struct Archive {
+    std::atomic<bool> enabled{false};
+    std::atomic<bool> sealing{false};
+    std::atomic<int64_t> seq{0};
+    std::atomic<int64_t> enqueued{0}, written{0}, dropped{0};
+    std::atomic<int> epoch{0};
+    int64_t lastCandidateNs = 0;
+    int lastTrackingState = -1;
+    std::string dir, captureId, error;
+    std::mutex queueMutex;
+    std::condition_variable queueSignal;
+    std::deque<std::shared_ptr<ArchiveCandidate>> queue;
+    std::thread writer;
+    std::atomic<bool> writerRunning{false};
+    std::string lastDropReason;
+    int64_t startedWallMs = 0;
+};
+// Kept inside ArCamera as a pointer so the struct below stays cheap to copy.
+static Archive g_archive;
+
+std::string frameRecordJson(const ArchiveCandidate& c) {
+    // int64 nanosecond fields are written as decimal strings: JS Numbers would
+    // silently lose precision across NAPI (task contract).
+    char pose[220], intr[260], ts[150];
+    snprintf(pose, sizeof(pose), "\"quatXYZW\":[%.9g,%.9g,%.9g,%.9g],\"translation\":[%.9g,%.9g,%.9g],\"quatNorm\":%.6g,\"kind\":\"camera-raw-c2w\"",
+        c.poseRaw7[0], c.poseRaw7[1], c.poseRaw7[2], c.poseRaw7[3],
+        c.poseRaw7[4], c.poseRaw7[5], c.poseRaw7[6], c.quatNorm);
+    snprintf(intr, sizeof(intr), "\"fx\":%.9g,\"fy\":%.9g,\"cx\":%.9g,\"cy\":%.9g,\"w\":%d,\"h\":%d,\"distortion8\":[%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g]",
+        c.fx, c.fy, c.cx, c.cy, c.intrW, c.intrH,
+        c.distortion[0], c.distortion[1], c.distortion[2], c.distortion[3],
+        c.distortion[4], c.distortion[5], c.distortion[6], c.distortion[7]);
+    snprintf(ts, sizeof(ts), "\"imageTsNs\":\"%lld\",\"arTsNs\":\"%lld\",\"wallMsNote\":\"diagnostic-only\"",
+        (long long)c.imageTsNs, (long long)c.arTsNs);
+    char line[1024];
+    snprintf(line, sizeof(line),
+        "{\"seq\":%lld,\"frameId\":\"f%06lld\",\"epoch\":%d,\"trackingState\":%d,"
+        "\"image\":{\"file\":\"frames/f%06lld.nv21\",\"format\":\"nv21\",\"w\":%d,\"h\":%d,\"bytes\":%zu},"
+        "\"pose\":{%s},\"intrinsics\":{%s},\"intrinsicsSpaceNote\":\"sdk-reported-space\",\"timestamps\":{%s}}\n",
+        (long long)c.seq, (long long)c.seq, c.epoch, c.trackingState,
+        (long long)c.seq, c.imageW, c.imageH, c.nv21.size(), pose, intr, ts);
+    return std::string(line);
+}
+
+void archiveWriterLoop() {
+    std::ofstream index;
+    while (true) {
+        std::shared_ptr<ArchiveCandidate> item;
+        {
+            std::unique_lock<std::mutex> lock(g_archive.queueMutex);
+            g_archive.queueSignal.wait(lock, [] {
+                return !g_archive.queue.empty() || !g_archive.writerRunning.load();
+            });
+            if (g_archive.queue.empty() && !g_archive.writerRunning.load()) break;
+            item = g_archive.queue.front();
+            g_archive.queue.pop_front();
+        }
+        try {
+            char name[64];
+            snprintf(name, sizeof(name), "%s/frames/f%06lld.nv21", g_archive.dir.c_str(), (long long)item->seq);
+            std::ofstream out(name, std::ios::binary);
+            out.write(reinterpret_cast<const char*>(item->nv21.data()), static_cast<std::streamsize>(item->nv21.size()));
+            out.close();
+            if (!out) throw std::runtime_error("frame write failed seq=" + std::to_string(item->seq));
+            if (!index.is_open()) {
+                index.open(g_archive.dir + "/frame-index.jsonl", std::ios::app);
+                if (!index) throw std::runtime_error("index open failed");
+            }
+            index << frameRecordJson(*item);
+            index.flush();
+            g_archive.written.fetch_add(1);
+        } catch (const std::exception& e) {
+            g_archive.error = e.what();
+            ARLOG(LOG_ERROR, "archive writer: %{public}s", g_archive.error.c_str());
+        }
+    }
+    if (index.is_open()) { index.flush(); index.close(); }
+}
+
+Json archiveBegin(const Json& request) {
+    if (g_archive.enabled.load()) return {{"ok", false}, {"message", "上一采集包尚未封存"}};
+    g_archive.dir = request.at("dir").get<std::string>();
+    g_archive.captureId = request.at("captureId").get<std::string>();
+    g_archive.error.clear();
+    g_archive.seq = g_archive.enqueued = g_archive.written = g_archive.dropped = 0;
+    g_archive.epoch = 0; g_archive.lastTrackingState = -1;
+    g_archive.lastCandidateNs = 0; g_archive.sealing = false; g_archive.lastDropReason.clear();
+    g_archive.startedWallMs = [] { return std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count(); }();
+    std::error_code ec;
+    std::filesystem::create_directories(g_archive.dir + "/frames", ec);
+    if (ec) return {{"ok", false}, {"message", "采集包目录创建失败: " + ec.message()}};
+    Json manifest{{"schemaVersion", 1}, {"captureId", g_archive.captureId},
+        {"state", "CAPTURING"}, {"createdAtMs", g_archive.startedWallMs},
+        {"candidateIntervalMs", 450}, {"poseKind", "camera-raw-c2w"},
+        {"imageFormat", "nv21-tight-fullres"}, {"note", "intrinsics in SDK-reported space; timestamps in ns strings"}};
+    std::ofstream m(g_archive.dir + "/manifest.json", std::ios::trunc);
+    m << manifest.dump(); m.close();
+    {
+        std::lock_guard<std::mutex> lock(g_archive.queueMutex);
+        g_archive.queue.clear();
+    }
+    g_archive.writerRunning = true;
+    if (g_archive.writer.joinable()) g_archive.writer.join();
+    g_archive.writer = std::thread(archiveWriterLoop);
+    g_archive.enabled = true;
+    ARLOG(LOG_INFO, "archive begin %{public}s", g_archive.dir.c_str());
+    return {{"ok", true}, {"dir", g_archive.dir}};
+}
+
+Json archiveEnd(const Json& request) {
+    if (!g_archive.enabled.load()) return {{"ok", false}, {"message", "没有进行中的采集包"}};
+    g_archive.sealing = true;   // loop stops adding candidates
+    g_archive.enabled = false;
+    g_archive.writerRunning = false;
+    g_archive.queueSignal.notify_all();
+    if (g_archive.writer.joinable()) g_archive.writer.join();
+    const int64_t enq = g_archive.enqueued.load(), wr = g_archive.written.load(), dr = g_archive.dropped.load();
+    const bool complete = g_archive.error.empty() && dr == 0 && wr == enq;
+    Json manifest{{"schemaVersion", 1}, {"captureId", g_archive.captureId},
+        {"state", complete ? "SEALED" : "PARTIAL"},
+        {"createdAtMs", g_archive.startedWallMs},
+        {"sealedAtMs", std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::system_clock::now().time_since_epoch()).count()},
+        {"candidateIntervalMs", 450}, {"poseKind", "camera-raw-c2w"},
+        {"imageFormat", "nv21-tight-fullres"},
+        {"candidates", enq}, {"written", wr}, {"dropped", dr},
+        {"dropReason", g_archive.lastDropReason}, {"error", g_archive.error},
+        {"epochs", g_archive.epoch.load() + 1}};
+    if (request.contains("videoSha256")) manifest["videoSha256"] = request.at("videoSha256").get<std::string>();
+    if (request.contains("videoFile")) manifest["videoFile"] = request.at("videoFile").get<std::string>();
+    if (request.contains("durationMs")) manifest["durationMs"] = request.at("durationMs").get<int64_t>();
+    std::ofstream m(g_archive.dir + "/manifest.json", std::ios::trunc);
+    m << manifest.dump(); m.close();
+    ARLOG(LOG_INFO, "archive sealed state=%{public}s written=%{public}lld dropped=%{public}lld",
+        complete ? "SEALED" : "PARTIAL", (long long)wr, (long long)dr);
+    Json out{{"ok", complete || !g_archive.error.empty() || wr > 0}, {"state", manifest["state"]},
+        {"dir", g_archive.dir}, {"captureId", g_archive.captureId},
+        {"candidates", enq}, {"written", wr}, {"dropped", dr}, {"error", g_archive.error}};
+    return out;
+}
+
+void makeArchiveCandidate(ArCamera& g, AREngine_ARCamera* camera) {
+    const ArApi& api = g.api;
+    auto cand = std::make_shared<ArchiveCandidate>();
+    cand->seq = g_archive.seq.load() + 1;
+    cand->wallMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count();
+    cand->trackingState = g.lastTracking.load();
+    cand->epoch = g_archive.epoch.load();
+    // Raw camera pose (NOT display-oriented): pairs with the raw sensor image and
+    // the SDK-reported intrinsics contract. raw7 = [qx,qy,qz,qw, tx,ty,tz].
+    AREngine_ARPose* pose = nullptr;
+    const float identity[7] = {0, 0, 0, 1, 0, 0, 0};
+    if (api.poseCreate(g.session, identity, 7, &pose) == ARENGINE_SUCCESS && pose) {
+        if (api.cameraPose(g.session, camera, pose) == ARENGINE_SUCCESS &&
+            api.poseGetRaw(g.session, pose, cand->poseRaw7, 7) == ARENGINE_SUCCESS) {
+            cand->quatNorm = std::sqrt(
+                cand->poseRaw7[0] * cand->poseRaw7[0] + cand->poseRaw7[1] * cand->poseRaw7[1] +
+                cand->poseRaw7[2] * cand->poseRaw7[2] + cand->poseRaw7[3] * cand->poseRaw7[3]);
+        }
+        api.poseDestroy(pose);
+    }
+    AREngine_ARCameraIntrinsics* intr = nullptr;
+    if (api.intrCreate(g.session, &intr) == ARENGINE_SUCCESS && intr) {
+        api.intrFocal(g.session, intr, &cand->fx, &cand->fy);
+        api.intrPrincipal(g.session, intr, &cand->cx, &cand->cy);
+        api.intrDims(g.session, intr, &cand->intrW, &cand->intrH);
+        api.intrDistortion(g.session, intr, cand->distortion, 8);
+        api.intrDestroy(intr);
+    }
+    api.frameTimestamp(g.session, g.frame, &cand->arTsNs);
+    AREngine_ARImage* image = nullptr;
+    if (api.acquireCameraImage(g.session, g.frame, &image) == ARENGINE_SUCCESS && image) {
+        int w = 0, h = 0;
+        api.imageTimestamp(g.session, image, &cand->imageTsNs);
+        packNV21(g, image, 1, cand->nv21, w, h); // full resolution, no resampling
+        cand->imageW = w; cand->imageH = h;
+        api.imageRelease(image);
+    }
+    if (cand->nv21.empty() || cand->imageW <= 0) {
+        g_archive.dropped.fetch_add(1); g_archive.lastDropReason = "capture-failed";
+        return;
+    }
+    {
+        std::lock_guard<std::mutex> lock(g_archive.queueMutex);
+        if (g_archive.queue.size() >= 6) {
+            g_archive.dropped.fetch_add(1); g_archive.lastDropReason = "queue-full";
+            return;
+        }
+        g_archive.queue.push_back(std::move(cand));
+        g_archive.seq.fetch_add(1);
+        g_archive.enqueued.fetch_add(1);
+    }
+    g_archive.queueSignal.notify_one();
 }
 
 // The one camera owner loop: preview blit + analysis frames + reconstruction push.
@@ -441,6 +680,20 @@ void arLoop(ArCamera* g) {
             tracking = state == ARENGINE_TRACKING_STATE_TRACKING;
             g->lastTracking = static_cast<int>(state);
             if (tracking) g->lastTrackingFrame.store(steadyNs());
+            // Synchronized capture package: epoch id bumps when tracking is LOST;
+            // candidates are only taken while TRACKING (contiguous runs stay replayable).
+            if (g_archive.enabled.load() || g_archive.sealing.load()) {
+                if (g_archive.lastTrackingState == 0 && static_cast<int>(state) != 0)
+                    g_archive.epoch.fetch_add(1);
+                g_archive.lastTrackingState = static_cast<int>(state);
+            }
+            if (tracking && g_archive.enabled.load() && !g_archive.sealing.load()) {
+                const int64_t nowNs = steadyNs();
+                if (nowNs - g_archive.lastCandidateNs >= 450000000LL) {
+                    g_archive.lastCandidateNs = nowNs;
+                    makeArchiveCandidate(*g, camera);
+                }
+            }
             api.cameraRelease(camera);
         }
         // Branch D: reconstruction consumes every TRACKING frame while a job is capturing.
@@ -549,6 +802,13 @@ Json arCameraCommand(const Json& request) {
     ArCamera& g = camera();
     const auto op = request.at("op").get<std::string>();
     std::lock_guard<std::recursive_mutex> lock(g.mutex);
+    if (op == "archiveBegin") return archiveBegin(request);
+    if (op == "archiveEnd") return archiveEnd(request);
+    if (op == "archiveStatus")
+        return {{"enabled", g_archive.enabled.load()}, {"sealing", g_archive.sealing.load()},
+            {"seq", g_archive.seq.load()}, {"enqueued", g_archive.enqueued.load()},
+            {"written", g_archive.written.load()}, {"dropped", g_archive.dropped.load()},
+            {"epoch", g_archive.epoch.load()}, {"error", g_archive.error}, {"dir", g_archive.dir}};
     if (op == "probe") {
         if (!g.api.loaded) g.api = loadArApi();
         Json out{{"libraryLoaded", g.api.loaded}, {"symbols", g.api.complete()}};
@@ -619,6 +879,12 @@ void arCameraSetFrameSink(void* tsfn) {
     if (g.frameSink && g.frameSink != tsfn)
         napi_release_threadsafe_function(static_cast<napi_threadsafe_function>(g.frameSink), napi_tsfn_release);
     g.frameSink = tsfn;
+}
+nlohmann::json arCameraArchiveSummary() {
+    return nlohmann::json{{"enabled", g_archive.enabled.load()}, {"sealing", g_archive.sealing.load()},
+        {"seq", g_archive.seq.load()}, {"written", g_archive.written.load()},
+        {"dropped", g_archive.dropped.load()}, {"epoch", g_archive.epoch.load()},
+        {"dir", g_archive.dir}, {"captureId", g_archive.captureId}};
 }
 void* arCameraMakeFrameSink(void* napiEnv, void* napiFunction) {
     napi_threadsafe_function tsfn = nullptr;

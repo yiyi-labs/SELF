@@ -15,45 +15,131 @@ interface ReconstructionViewInit {
   viewerInit:string; pointCount:number; assetSha256:string; sourceSha256:string;
   qualityWarnings?:string[];
 }
+interface ArchiveBeginResult { ok:boolean; message?:string; }
+interface ArchiveEndResult { ok:boolean; state:string; captureId:string; candidates:number; written:number; dropped:number; error:string; }
 
-/** Device-local reconstruction task: one job, honest states, no PC transport. */
+/** Device-local reconstruction: package-first capture, serialized native tasks, honest states. */
 export interface LocalReconStatus { state:'capturing'|'building'|'paused'|'saved'|'failed'|'idle'; progress:number; frames:number; message:string; modelPath:string; }
 
 export class LocalReconstructionService {
   private static sole:LocalReconstructionService|undefined=undefined;
   static shared():LocalReconstructionService{if(!LocalReconstructionService.sole)LocalReconstructionService.sole=new LocalReconstructionService();return LocalReconstructionService.sole;}
   private client:ReconstructionClient=new ReconstructionClient();
+  // Single coordinator: heavy rebuild sequences run through one promise chain so a
+  // busy verification build can never be raced by our own next command.
+  private chain:Promise<void>=Promise.resolve();
   private jobId:string='';
   private jobClip:string='';
+  private captureId:string='';
+  private liveJobId:string='';
+  private packageDir:string='';
+  private packageState:string='';
+  private packageFrames:number=0;
   private lastError:string='';
+  private freshClient():ReconstructionClient{this.client=new ReconstructionClient();return this.client;}
+  private run<T>(task:()=>Promise<T>):Promise<T>{
+    const attempt=this.chain.then(task,task);
+    this.chain=attempt.then(()=>{},()=>{});
+    return attempt;
+  }
   async probe():Promise<ReconstructionCapability>{return this.client.probe();}
   currentJobId():string{return this.jobId;}
-  /** Binds the just-finished recording file to the live capture job's frame stream. */
+  /** Binds the just-finished recording file to the capture package that can rebuild it. */
   markClip(name:string):void{this.jobClip=name;}
   currentClip():string{return this.jobClip;}
-  /** Idempotent per capture: closes any stale job, then creates the on-device session. */
+  packageInfo():string{return JSON.stringify({captureId:this.captureId,state:this.packageState,frames:this.packageFrames,live:this.liveJobId!==''});}
+  /**
+   * Capture start. The synchronized package ALWAYS starts first: replayability
+   * never depends on winning a reconstruction session. The live PushARFrame
+   * session is the current default build path (verified); if its creation loses a
+   * fair race with a still-running verification build, the recording continues
+   * and the package-based replay covers the rebuild. Nothing is swallowed.
+   */
   async beginCapture(context:common.UIAbilityContext):Promise<string>{
     if(this.jobId){await this.quietClose();}
-    const jobId=util.generateRandomUUID(false).replace(/-/g,'');
-    // The previous build command can still be settling in the native gate; one
-    // short retry absorbs the transient so the shutter is never blocked long.
-    try{await this.client.create(context.filesDir,jobId,256*1024*1024);}
-    catch(error){
-      if(!String(error).includes('in flight'))throw new Error(String(error));
-      await new Promise<void>((resolve)=>setTimeout(resolve,2000));
-      await this.client.create(context.filesDir,jobId,256*1024*1024);
+    this.captureId=util.generateRandomUUID(false).replace(/-/g,'');
+    this.liveJobId='';
+    this.packageDir=context.filesDir+'/capture-packages/'+this.captureId;
+    this.packageState='CAPTURING';this.packageFrames=0;this.lastError='';this.jobClip='';
+    const begin=JSON.parse((await native.arCamera(JSON.stringify({op:'archiveBegin',dir:this.packageDir,captureId:this.captureId}))).json) as ArchiveBeginResult;
+    if(!begin.ok)throw new Error(begin.message??'采集包启动失败');
+    console.info('SELF_ARCHIVE_BEGIN '+this.captureId);
+    try{
+      await this.freshClient().create(context.filesDir,this.captureId,256*1024*1024);
+      this.liveJobId=this.captureId;
+      console.info('SELF_RECON_LIVE_CREATED '+this.liveJobId);
+    }catch(error){
+      // Honest degradation: this capture rebuilds from its sealed package.
+      this.liveJobId='';
+      console.warn('SELF_RECON_LIVE_CREATE_DEFERRED_TO_PACKAGE '+String(error));
     }
-    this.jobId=jobId;this.lastError='';
-    console.info('SELF_LOCAL_RECON_CREATED '+jobId);
-    return jobId;
+    return this.captureId;
   }
-  /** Called after the user ends the capture: verified StartSession(writeInfo) builds and writes the PLY. */
-  async build():Promise<ReconstructionProgress>{
-    if(!this.jobId)throw new Error('没有进行中的端侧采集任务');
-    // Verified probe order: release the AR camera stack before the heavy build.
-    // Idempotent - the capture page's own dispose calls close again harmlessly.
+  /** Capture stop: seal the package with the recording's hash, then bind the clip. */
+  async finishCapture(clipName:string,videoPath:string,durationMs:number):Promise<ArchiveEndResult>{
+    const sha=await this.sha256File(videoPath);
+    const end=JSON.parse((await native.arCamera(JSON.stringify({op:'archiveEnd',videoSha256:sha,videoFile:clipName,durationMs}))).json) as ArchiveEndResult;
+    this.packageState=end.state;this.packageFrames=end.written;
+    this.markClip(clipName);
+    console.info('SELF_ARCHIVE_SEALED '+JSON.stringify(end));
+    return end;
+  }
+  /**
+   * User-facing build. Preferred: the live PushARFrame control session (verified
+   * path, A). Fallback when no live session exists: offline PushFrame replay of
+   * the sealed package (B) - this also survives app exit and device restart.
+   */
+  async build(context:common.UIAbilityContext):Promise<string>{
+    if(this.liveJobId){
+      const id=this.liveJobId;this.liveJobId='';this.jobId=id;this.lastError='';
+      try{await native.arCamera('{"op":"close"}');}catch(_){}
+      await this.client.start();
+      console.info('SELF_RECON_LIVE_STARTED '+id);
+      return id;
+    }
+    if(this.packageState!=='SEALED'&&this.packageState!=='PARTIAL')
+      throw new Error(this.packageState===''?'这段拍摄没有同步采集包，无法重建；请再拍一段新的。':'采集包尚未封存（'+this.packageState+'）');
+    if(this.packageFrames<2)throw new Error('采集包有效帧不足（'+this.packageFrames+'），请重新拍摄');
+    const replayJobId=util.generateRandomUUID(false).replace(/-/g,'');
+    this.jobId=replayJobId;this.lastError='';
     try{await native.arCamera('{"op":"close"}');}catch(_){}
-    return this.client.start();
+    await this.run(async():Promise<ReconstructionProgress>=>{
+      return await this.freshClient().replay(context.filesDir,replayJobId,256*1024*1024,this.packageDir,false);
+    });
+    console.info('SELF_RECON_REPLAY_STARTED '+replayJobId+' pkg='+this.captureId+' frames='+this.packageFrames);
+    return replayJobId;
+  }
+  /**
+   * Verification leg B (task order: A completes and releases first): after the
+   * live model is done, rebuild the SAME sealed package from a brand-new session
+   * via PushFrame. Logged for the A/B comparison; produces its own PLY under
+   * self-reconstruction/{replayId} without touching the user's star.
+   */
+  runVerificationReplay(context:common.UIAbilityContext):void{
+    const pkgState=this.packageState;
+    const pkgDir=this.packageDir;
+    const pkgFrames=this.packageFrames;
+    const captureId=this.captureId;
+    if(pkgState!=='SEALED'&&pkgState!=='PARTIAL'){console.warn('SELF_REPLAY_VERIFY_SKIP state='+pkgState);return;}
+    const task=async():Promise<void>=>{
+      try{await this.client.close();}catch(_){this.freshClient();}
+      const replayId=util.generateRandomUUID(false).replace(/-/g,'');
+      const client=this.freshClient();
+      await client.replay(context.filesDir,replayId,256*1024*1024,pkgDir,false);
+      console.info('SELF_REPLAY_VERIFY_FEEDING '+replayId+' pkg='+captureId+' frames='+pkgFrames);
+      for(let i=0;i<240;i++){
+        await new Promise<void>((resolve)=>setTimeout(resolve,3000));
+        const status=await client.request({op:'status',jobId:replayId});
+        if(status.state==='saved-unverified'||status.state==='failed'){
+          console.info('SELF_REPLAY_VERIFY_DONE '+replayId+' '+status.state+' frames='+status.frames+' model='+status.modelPath+' error='+status.error);
+          try{await client.close();}catch(_){}
+          return;
+        }
+      }
+      console.warn('SELF_REPLAY_VERIFY_TIMEOUT '+replayId);
+    };
+    const p=this.run<void>(task);
+    p.then(()=>{},(error:Error)=>{console.warn('SELF_REPLAY_VERIFY_FAILED '+String(error));});
   }
   async status():Promise<LocalReconStatus>{
     if(!this.jobId)return {state:'idle',progress:0,frames:0,message:'',modelPath:''};
@@ -68,23 +154,33 @@ export class LocalReconstructionService {
   }
   async cancel():Promise<void>{await this.quietClose();}
   private async quietClose():Promise<void>{
-    const id=this.jobId;this.jobId='';
+    const id=this.jobId;this.jobId='';this.liveJobId='';
     if(!id)return;
     try{await this.client.close();}
     catch(_){this.client=new ReconstructionClient();}
     console.info('SELF_LOCAL_RECON_CLOSED '+id);
   }
-  /** mkdir -p equivalent: single-level mkdirSync cannot create parents. */
-  private ensureDir(path:string):void{
-    if(fs.accessSync(path))return;
-    const parent=path.substring(0,path.lastIndexOf('/'));
-    if(parent&&parent.length>1)this.ensureDir(parent);
-    try{fs.mkdirSync(path);}catch(_){}
+  private async sha256File(path:string):Promise<string>{
+    const md=cryptoFramework.createMd('SHA256');
+    const file=fs.openSync(path,fs.OpenMode.READ_ONLY);
+    try{
+      let offset=0;const size=fs.statSync(file.fd).size;
+      while(offset<size){
+        const part=new ArrayBuffer(Math.min(1<<20,size-offset));
+        const read=fs.readSync(file.fd,part,{offset});
+        if(read<=0)break;
+        await md.update({data:new Uint8Array(part,0,read)});
+        offset+=read;
+      }
+    }finally{fs.closeSync(file);}
+    const digest=md.digestSync().data;
+    let value='';
+    for(let i=0;i<digest.length;i++)value+=digest[i].toString(16).padStart(2,'0');
+    return value;
   }
   /**
-   * Finalizer replacing the PC download step. Policy (device-verified 2026-10-04):
-   * a completed SDK model is ALWAYS accepted - validation records quality flags and
-   * only falls back to a safe viewer init; it never rejects the capture.
+   * Finalizer: a completed SDK model is ALWAYS accepted - validation records
+   * quality flags and falls back to a safe viewer init; it never rejects.
    */
   async finalize(context:common.UIAbilityContext,assets:AssetStore,jobId:string):Promise<void>{
     const workDir=context.filesDir+'/self-reconstruction/'+jobId;
@@ -105,13 +201,19 @@ export class LocalReconstructionService {
     const sha=this.sha256(bytes);
     const directory=context.filesDir+'/models/'+jobId;
     this.ensureDir(directory);
-    // Original bytes are preserved verbatim; only the copy is committed atomically.
     assets.writeAtomic(directory+'/portrait.gaussian.ply',bytes.buffer as ArrayBuffer);
     const view=this.viewJson(header,bounds,sha,warnings);
     assets.writeAtomic(directory+'/portrait.view.json',JSON.stringify(view));
     console.info('SELF_LOCAL_RECON_FINALIZED '+JSON.stringify({jobId,
       points:header?header.vertexCount:0,bytes:bytes.byteLength,sha256:sha.substring(0,16),
       warnings,bounds:bounds?bounds.center.concat([bounds.radius]):[]}));
+  }
+  /** mkdir -p equivalent: single-level mkdirSync cannot create parents. */
+  private ensureDir(path:string):void{
+    if(fs.accessSync(path))return;
+    const parent=path.substring(0,path.lastIndexOf('/'));
+    if(parent&&parent.length>1)this.ensureDir(parent);
+    try{fs.mkdirSync(path);}catch(_){}
   }
   private readAll(path:string):Uint8Array{
     const file=fs.openSync(path,fs.OpenMode.READ_ONLY);
@@ -187,9 +289,8 @@ export class LocalReconstructionService {
     };
     const x=axis(xs),y=axis(ys),z=axis(zs);
     const center=[(x.low+x.high)/2,(y.low+y.high)/2,(z.low+z.high)/2];
-    // Robust HALF-DIAGONAL of the P2/P98 box x1.1. The previous max-sample radius
-    // let AR world-drift outliers push the camera ~173x too far (device-verified
-    // against the reference PLY: 1.16 robust vs 200.6 outlier radius).
+    // Robust HALF-DIAGONAL x1.1 (max-sample radius let drift outliers push the
+    // camera ~173x too far; device-verified against the reference PLY).
     const half=Math.hypot((x.high-x.low)/2,(y.high-y.low)/2,(z.high-z.low)/2);
     const radius=half*1.1;
     if(!Number.isFinite(radius)||radius<=0)throw new Error('重建包围盒无效');
@@ -197,8 +298,6 @@ export class LocalReconstructionService {
     return bounds;
   }
   private viewJson(header:PlyHeader|undefined,bounds:RobustBounds|undefined,sha:string,warnings:string[]):ReconstructionViewInit{
-    // Honest viewer init: robust bounds when parseable, otherwise a neutral unit
-    // fallback. Never presented as a source camera; quality flags stay visible.
     const center=bounds?bounds.center:[0,0,0];
     const radius=bounds?bounds.radius:1;
     const distance=radius*2.4;
