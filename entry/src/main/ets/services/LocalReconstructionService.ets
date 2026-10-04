@@ -2,7 +2,6 @@ import { common } from '@kit.AbilityKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
 import { cryptoFramework } from '@kit.CryptoArchitectureKit';
-import native from 'libself_native.so';
 import { AssetStore } from './AssetStore';
 import { ReconstructionCapability, ReconstructionClient, ReconstructionProgress } from './ReconstructionClient';
 
@@ -55,7 +54,8 @@ export class LocalReconstructionService {
   private async quietClose():Promise<void>{
     const id=this.jobId;this.jobId='';
     if(!id)return;
-    try{await this.client.close();}catch(_){}
+    try{await this.client.close();}
+    catch(_){this.client=new ReconstructionClient();}
     console.info('SELF_LOCAL_RECON_CLOSED '+id);
   }
   /**
