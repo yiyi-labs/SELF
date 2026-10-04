@@ -166,7 +166,10 @@ struct ArCamera {
     uint32_t maxW = 0, maxH = 0;   // visible viewport pixels; buffer geometry cap
     std::atomic<int> displayDegrees{0};
     int sensorOffset = 90; // rear sensor orientation; on-device contract item
-    float flipH = 0.f, flipV = 0.f; // residual preview flips; default off (verified chain)
+    // Residual preview orientation for this page's surface contract: rotate the
+    // blit content 180 deg (both axes inverted = pure rotation, never a mirror).
+    // On-device finding 2026-10-04: transpose chain renders 180 deg off here.
+    float flipH = 1.f, flipV = 1.f;
     // GL (render thread)
     bool eglReady = false;
     EGLDisplay display = EGL_NO_DISPLAY;
@@ -366,11 +369,20 @@ bool packAnalysis(ArCamera& g, AREngine_ARImage* image, AnalysisFrame& out) {
         const int sy = (y * scale) & ~1; // even source row for chroma
         for (int x = 0; x < dw / 2; x++) {
             const int sx = (x * scale) & ~1;
-            uint8_t u, v;
-            if (interleaved) { u = sample(uP, uS, pixStride[1] > 0 ? pixStride[1] : 2, sx, sy); v = sample(uP, uS, pixStride[1] > 0 ? pixStride[1] : 2, sx + (pixStride[1] > 0 ? pixStride[1] : 2), sy); }
-            else { u = sample(uP, uS, 1, sx / 2, sy / 2); v = vP ? sample(vP, vS, 1, sx / 2, sy / 2) : 128; }
+            uint8_t u = 128, v = 128;
+            if (interleaved) {
+                // Device-verified 2026-10-04 (green-recording bug): this AR stream's
+                // interleaved chroma pair is already (V,U) = NV21 order. Keep it
+                // verbatim; treating it as documentational (U,V) swapped every color.
+                const int32_t ps = pixStride[1] > 0 ? pixStride[1] : 2;
+                v = sample(uP, uS, ps, sx, sy);
+                u = sample(uP, uS, ps, sx + ps, sy);
+            } else {
+                u = sample(uP, uS, 1, sx / 2, sy / 2);
+                v = vP ? sample(vP, vS, 1, sx / 2, sy / 2) : 128;
+            }
             uint8_t* c = dstC + static_cast<size_t>(y) * dw + x * 2;
-            c[0] = v; c[1] = u; // NV21 = V,U interleave (plane order verified on device)
+            c[0] = v; c[1] = u; // NV21 = V,U interleave
         }
     }
     return true;

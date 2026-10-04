@@ -2,6 +2,7 @@ import { common } from '@kit.AbilityKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
 import { cryptoFramework } from '@kit.CryptoArchitectureKit';
+import native from 'libself_native.so';
 import { AssetStore } from './AssetStore';
 import { ReconstructionCapability, ReconstructionClient, ReconstructionProgress } from './ReconstructionClient';
 
@@ -37,6 +38,9 @@ export class LocalReconstructionService {
   /** Called after the user ends the capture: verified StartSession(writeInfo) builds and writes the PLY. */
   async build():Promise<ReconstructionProgress>{
     if(!this.jobId)throw new Error('没有进行中的端侧采集任务');
+    // Verified probe order: release the AR camera stack before the heavy build.
+    // Idempotent - the capture page's own dispose calls close again harmlessly.
+    try{await native.arCamera('{"op":"close"}');}catch(_){}
     return this.client.start();
   }
   async status():Promise<LocalReconStatus>{

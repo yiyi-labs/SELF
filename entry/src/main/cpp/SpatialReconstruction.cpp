@@ -238,7 +238,9 @@ Json SpatialReconstruction::execute(const Json& j, std::vector<uint8_t> rgb) {
         check(!jobId_.empty() && j.value("jobId", "") == jobId_, "Stale reconstruction job"); refresh();
         if (op == "push") push(j, std::move(rgb));
         else if (op == "start") {
-            require(State::Capturing, "start"); check(frameCount_ >= 2, "Multiple tracked views required");
+            require(State::Capturing, "start");
+            check(frameCount_ >= 2, "Multiple tracked views required (pushed frames=" + std::to_string(frameCount_) +
+                "; tracking was never achieved or frames were rejected during capture)");
             // Verified pipeline: StartSession with a ModelWriteInfo writes the PLY itself
             // on completion (single-step build+save, as proven by the reference probe run).
             outputPath_ = workPath_ + "/original.ply";
@@ -273,12 +275,16 @@ Json SpatialReconstruction::execute(const Json& j, std::vector<uint8_t> rgb) {
     }
     refresh(); return status();
 }
+// ONE process-wide session: NAPI commands and the native AR frame loop must share it.
+// (Two function-local statics here silently dropped every pushed frame on-device.)
+static SpatialReconstruction& reconstructionSession() {
+    static SpatialReconstruction session; return session;
+}
 Json reconstructionProcess(const Json& j, std::vector<uint8_t> rgb) {
-    static SpatialReconstruction session; return session.execute(j, std::move(rgb));
+    return reconstructionSession().execute(j, std::move(rgb));
 }
 int reconstructionPushAR(AREngine_ARSession* ar, AREngine_ARFrame* frame, int64_t time, bool tracking) {
-    static SpatialReconstruction session;
-    const auto status = session.pushARFrame(ar, frame, time, tracking);
+    const auto status = reconstructionSession().pushARFrame(ar, frame, time, tracking);
     // The AR loop treats "no active capture" as benign; other codes are real statuses.
     return status == SPATIAL_RECON_STATUS_STAGE_NOT_INITIALIZED ? -1 : static_cast<int>(status);
 }
