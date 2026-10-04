@@ -75,9 +75,29 @@ export class LocalFaceGuide {
    if(++this.errors>=3){this.onAvailable(false);this.stopped=true;await this.cancelRecording();this.onError('相机画面读取失败（AR），请重新打开：'+JSON.stringify(e));}
   }
  }
+ private statsAt:number=0;
+ private logColorStats(bytes:ArrayBuffer,w:number,h:number,rgba?:ArrayBuffer):void{
+  // On-device color probe: NV21 chroma means before PixelMap, RGBA means after.
+  const now=Date.now();
+  if(now-this.statsAt<3000)return;
+  this.statsAt=now;
+  try{
+   const src=new Uint8Array(bytes);const lumaSize=w*h;let y=0;
+   for(let i=0;i<lumaSize;i+=97)y+=src[i];y=Math.round(y/Math.ceil(lumaSize/97));
+   let u=0,v=0,n=0;
+   for(let i=lumaSize;i<src.length-1;i+=193){v+=src[i];u+=src[i+1];n++;}
+   u=Math.round(u/n);v=Math.round(v/n);
+   let out='';
+   if(rgba){const d=new Uint8Array(rgba);let r=0,g=0,b=0,m=0;
+    for(let i=0;i<d.length;i+=389){r+=d[i];g+=d[i+1];b+=d[i+2];m++;}
+    out=`,rgba=(${Math.round(r/m)},${Math.round(g/m)},${Math.round(b/m)})`;}
+   console.info('SELF_AR_COLOR_PROBE '+JSON.stringify({yMean:y,uMean:u,vMean:v,w,h,srcBytes:src.length})+out);
+  }catch(e){console.info('SELF_AR_COLOR_PROBE_FAILED '+JSON.stringify(e));}
+ }
  private async processBytes(bytes:ArrayBuffer,w:number,h:number,format:number,rotation:number,began:number,frame?:image.Image):Promise<void>{
   let pixel:image.PixelMap|undefined;let stage='receiver';
   try{
+   if(!frame)this.logColorStats(bytes,w,h);
    if(rotation!==this.orientation){this.orientation=rotation;this.tracker.reset();this.lastVisionFaces=[];this.lastVisionAt=0;this.visionMisses=0;}
    let formatPixel=image.PixelMapFormat.RGBA_8888;
    if(format===1003)formatPixel=image.PixelMapFormat.NV21;
@@ -94,6 +114,7 @@ export class LocalFaceGuide {
    const actual=await pixel.getImageInfo();
    stage='read';const rgba=new ArrayBuffer(actual.size.width*actual.size.height*4);await pixel.readPixelsToBuffer(rgba);
    if(this.stopped)return;
+   if(!frame)this.logColorStats(bytes,w,h,rgba);
    const changed=this.width!==actual.size.width||this.height!==actual.size.height;
    if(changed){this.tracker.reset();if(this.recording){this.onOrientationChanged();return;}}
    this.width=actual.size.width;this.height=actual.size.height;

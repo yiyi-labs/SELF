@@ -108,12 +108,10 @@ void SpatialReconstruction::registerCompletion() {
         std::weak_ptr<Completion> weak = completion_;
         r.callbacks.emplace(callbackId_, [weak](int result) { if (auto state = weak.lock()) state->result.store(result, std::memory_order_release); });
     }
-    // The SDK offers two completion channels: RegisterNGCallbackFunc (cookie) and the
-    // StartSession callback (no user data). Arm both; whichever fires first consumes
-    // the registry entry and the duplicate becomes a no-op.
+    // Verified path: completion comes through the StartSession callback only.
+    // RegisterNGCallbackFunc was never device-validated and blocked StartSession
+    // for ~74s in the 2026-10-04 run; it is deliberately NOT registered.
     startCookie.store(callbackId_);
-    try { ok(api_.callback(session_, completed, reinterpret_cast<void*>(callbackId_)), "Register completion"); }
-    catch (...) { clearCompletion(); throw; }
 }
 void SpatialReconstruction::refresh() {
     if (!session_) return;
@@ -267,10 +265,19 @@ Json SpatialReconstruction::execute(const Json& j, std::vector<uint8_t> rgb) {
             if (result != SPATIAL_RECON_STATUS_SUCCESS) { clearCompletion(); state_ = State::Failed; error_ = "Save failed (" + std::to_string(result) + ")"; throw std::runtime_error(error_); }
         } else if (op == "pause") { require(State::Building, "pause"); ok(api_.pause(session_), "Pause"); state_ = State::Paused; }
         else if (op == "resume") { require(State::Paused, "resume"); ok(api_.resume(session_), "Resume"); state_ = State::Building; }
+        else if (op == "cancel") {
+            // Verified mid-build op is Pause; destroy follows so a stuck SDK cannot
+            // keep the user waiting on cancel.
+            if (state_ == State::Building || state_ == State::Paused) {
+                const auto pauseResult = api_.pause(session_);
+                (void)pauseResult; // pause is best-effort before destroy
+            }
+            release();
+        }
         else if (op == "foreground") {
             check(state_ == State::Building || state_ == State::Paused, "Running mode only applies during reconstruction");
             ok(api_.mode(session_, j.at("value").get<bool>() ? SPATIAL_RECON_RUNNING_FOREGROUND_MODE : SPATIAL_RECON_RUNNING_BACKGROUND_MODE), "Set running mode");
-        } else if (op == "cancel" || op == "close") release();
+        } else if (op == "close") release();
         else check(op == "status", "Unknown reconstruction operation");
     }
     refresh(); return status();

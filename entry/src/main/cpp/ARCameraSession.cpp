@@ -371,12 +371,12 @@ bool packAnalysis(ArCamera& g, AREngine_ARImage* image, AnalysisFrame& out) {
             const int sx = (x * scale) & ~1;
             uint8_t u = 128, v = 128;
             if (interleaved) {
-                // Device-verified 2026-10-04 (green-recording bug): this AR stream's
-                // interleaved chroma pair is already (V,U) = NV21 order. Keep it
-                // verbatim; treating it as documentational (U,V) swapped every color.
+                // Ground truth 2026-10-04 (PLY f_dc color stats vs both hypotheses):
+                // this stream's interleaved pair is (U,V). Read in that order and emit
+                // [V,U] below = correct NV21.
                 const int32_t ps = pixStride[1] > 0 ? pixStride[1] : 2;
-                v = sample(uP, uS, ps, sx, sy);
-                u = sample(uP, uS, ps, sx + ps, sy);
+                u = sample(uP, uS, ps, sx, sy);
+                v = sample(uP, uS, ps, sx + ps, sy);
             } else {
                 u = sample(uP, uS, 1, sx / 2, sy / 2);
                 v = vP ? sample(vP, vS, 1, sx / 2, sy / 2) : 128;
