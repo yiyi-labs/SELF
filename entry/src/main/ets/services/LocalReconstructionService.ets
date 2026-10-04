@@ -13,6 +13,7 @@ interface ReconstructionViewInit {
   schemaVersion:number; target:number[]; camera:number[]; up:number[];
   fovDegrees:number; targetFaceFraction:number; reconstructionMethod:string;
   viewerInit:string; pointCount:number; assetSha256:string; sourceSha256:string;
+  qualityWarnings?:string[];
 }
 
 /** Device-local reconstruction task: one job, honest states, no PC transport. */
@@ -69,27 +70,44 @@ export class LocalReconstructionService {
     catch(_){this.client=new ReconstructionClient();}
     console.info('SELF_LOCAL_RECON_CLOSED '+id);
   }
+  /** mkdir -p equivalent: single-level mkdirSync cannot create parents. */
+  private ensureDir(path:string):void{
+    if(fs.accessSync(path))return;
+    const parent=path.substring(0,path.lastIndexOf('/'));
+    if(parent&&parent.length>1)this.ensureDir(parent);
+    try{fs.mkdirSync(path);}catch(_){}
+  }
   /**
-   * Finalizer replacing the PC download step: validate the PLY, then atomically
-   * commit portrait.gaussian.ply + portrait.view.json into the original star store.
+   * Finalizer replacing the PC download step. Policy (device-verified 2026-10-04):
+   * a completed SDK model is ALWAYS accepted - validation records quality flags and
+   * only falls back to a safe viewer init; it never rejects the capture.
    */
   async finalize(context:common.UIAbilityContext,assets:AssetStore,jobId:string):Promise<void>{
     const workDir=context.filesDir+'/self-reconstruction/'+jobId;
     const source=workDir+'/original.ply';
     if(!fs.accessSync(source))throw new Error('重建没有产生模型文件');
     const bytes=this.readAll(source);
-    if(bytes.byteLength<4096)throw new Error('重建模型文件异常');
-    const header=this.parsePlyHeader(bytes);
-    if(header.vertexCount<500)throw new Error('重建点数异常（'+header.vertexCount+'）');
+    const warnings:string[]=[];
+    if(bytes.byteLength<4096)warnings.push('tiny-file');
+    let header:PlyHeader|undefined;
+    try{header=this.parsePlyHeader(bytes);}
+    catch(error){console.warn('SELF_LOCAL_RECON_HEADER_SOFTFAIL '+String(error));}
+    let bounds:RobustBounds|undefined;
+    if(header){
+      if(header.vertexCount<500)warnings.push('low-vertex-count');
+      try{bounds=this.robustBounds(bytes,header);}
+      catch(error){console.warn('SELF_LOCAL_RECON_BOUNDS_SOFTFAIL '+String(error));}
+    }else warnings.push('header-unparsed');
     const sha=this.sha256(bytes);
-    const bounds=this.robustBounds(bytes,header);
     const directory=context.filesDir+'/models/'+jobId;
-    if(!fs.accessSync(directory))fs.mkdirSync(directory);
+    this.ensureDir(directory);
     // Original bytes are preserved verbatim; only the copy is committed atomically.
     assets.writeAtomic(directory+'/portrait.gaussian.ply',bytes.buffer as ArrayBuffer);
-    const view=this.viewJson(header,bounds,sha);
+    const view=this.viewJson(header,bounds,sha,warnings);
     assets.writeAtomic(directory+'/portrait.view.json',JSON.stringify(view));
-    console.info('SELF_LOCAL_RECON_FINALIZED '+JSON.stringify({jobId,points:header.vertexCount,bytes:bytes.byteLength,sha256:sha.substring(0,16),bounds}));
+    console.info('SELF_LOCAL_RECON_FINALIZED '+JSON.stringify({jobId,
+      points:header?header.vertexCount:0,bytes:bytes.byteLength,sha256:sha.substring(0,16),
+      warnings,bounds:bounds?bounds.center.concat([bounds.radius]):[]}));
   }
   private readAll(path:string):Uint8Array{
     const file=fs.openSync(path,fs.OpenMode.READ_ONLY);
@@ -174,21 +192,25 @@ export class LocalReconstructionService {
     const bounds:RobustBounds={center,radius};
     return bounds;
   }
-  private viewJson(header:PlyHeader,bounds:RobustBounds,sha:string):ReconstructionViewInit{
-    // Robust-bounds viewer init, honestly labelled: not a source camera.
-    const distance=bounds.radius*2.4;
+  private viewJson(header:PlyHeader|undefined,bounds:RobustBounds|undefined,sha:string,warnings:string[]):ReconstructionViewInit{
+    // Honest viewer init: robust bounds when parseable, otherwise a neutral unit
+    // fallback. Never presented as a source camera; quality flags stay visible.
+    const center=bounds?bounds.center:[0,0,0];
+    const radius=bounds?bounds.radius:1;
+    const distance=radius*2.4;
     const view:ReconstructionViewInit={
       schemaVersion:1,
-      target:bounds.center,
-      camera:[bounds.center[0],bounds.center[1],bounds.center[2]+distance],
+      target:center,
+      camera:[center[0],center[1],center[2]+distance],
       up:[0,1,0],
       fovDegrees:60,
       targetFaceFraction:0.5,
       reconstructionMethod:'device-huawei-spatial-recon-v1',
-      viewerInit:'robust-bounds',
-      pointCount:header.vertexCount,
+      viewerInit:bounds?'robust-bounds':'fallback-unit',
+      pointCount:header?header.vertexCount:0,
       assetSha256:sha,
       sourceSha256:sha};
+    if(warnings.length>0)view.qualityWarnings=warnings;
     return view;
   }
   private sha256(bytes:Uint8Array):string{
