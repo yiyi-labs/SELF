@@ -187,11 +187,11 @@ export class LocalReconstructionService {
     };
     const x=axis(xs),y=axis(ys),z=axis(zs);
     const center=[(x.low+x.high)/2,(y.low+y.high)/2,(z.low+z.high)/2];
-    let radius=0;
-    for(let i=0;i<xs.length;i++){
-      const distance=Math.hypot(xs[i]-center[0],ys[i]-center[1],zs[i]-center[2]);
-      if(Number.isFinite(distance))radius=Math.max(radius,distance);
-    }
+    // Robust HALF-DIAGONAL of the P2/P98 box x1.1. The previous max-sample radius
+    // let AR world-drift outliers push the camera ~173x too far (device-verified
+    // against the reference PLY: 1.16 robust vs 200.6 outlier radius).
+    const half=Math.hypot((x.high-x.low)/2,(y.high-y.low)/2,(z.high-z.low)/2);
+    const radius=half*1.1;
     if(!Number.isFinite(radius)||radius<=0)throw new Error('重建包围盒无效');
     const bounds:RobustBounds={center,radius};
     return bounds;
