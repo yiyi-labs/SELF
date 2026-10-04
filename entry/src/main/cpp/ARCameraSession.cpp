@@ -244,15 +244,15 @@ bool glInit(ArCamera& g) {
     int32_t geoH = 0, geoW = 0;
     OH_NativeWindow_NativeWindowHandleOpt(g.window, GET_BUFFER_GEOMETRY, &geoH, &geoW);
     ARLOG(LOG_INFO, "glInit: default geometry %{public}dx%{public}d want %{public}ux%{public}u", geoW, geoH, g.wantW, g.wantH);
-    if (geoW <= 0 || geoH <= 0) {
+    if (g.wantW > 0 && g.wantH > 0) {
+        // ArkUI may pre-set the oversized layout geometry; always clamp to the
+        // visible viewport (cover-crop layout buffers must not exceed the screen).
         clampGeometry(g);
-        if (g.wantW > 0 && g.wantH > 0) {
-            const int32_t rc = OH_NativeWindow_NativeWindowHandleOpt(g.window, SET_BUFFER_GEOMETRY,
-                static_cast<int32_t>(g.wantW), static_cast<int32_t>(g.wantH));
-            ARLOG(LOG_INFO, "glInit: SET_BUFFER_GEOMETRY %{public}ux%{public}u rc=%{public}d", g.wantW, g.wantH, rc);
-        } else {
-            ARLOG(LOG_ERROR, "glInit: no geometry and no ArkTS pixel hint");
-        }
+        const int32_t rc = OH_NativeWindow_NativeWindowHandleOpt(g.window, SET_BUFFER_GEOMETRY,
+            static_cast<int32_t>(g.wantW), static_cast<int32_t>(g.wantH));
+        ARLOG(LOG_INFO, "glInit: SET_BUFFER_GEOMETRY %{public}ux%{public}u rc=%{public}d", g.wantW, g.wantH, rc);
+    } else {
+        ARLOG(LOG_ERROR, "glInit: no ArkTS pixel hint");
     }
     // eglCreateWindowSurface can fail with EGL_BAD_MATCH when the config does not
     // match the window buffer format: request RGBA8888 and fall back through every
@@ -371,12 +371,15 @@ bool packAnalysis(ArCamera& g, AREngine_ARImage* image, AnalysisFrame& out) {
             const int sx = (x * scale) & ~1;
             uint8_t u = 128, v = 128;
             if (interleaved) {
-                // Ground truth 2026-10-04 (PLY f_dc color stats vs both hypotheses):
-                // this stream's interleaved pair is (U,V). Read in that order and emit
-                // [V,U] below = correct NV21.
+                // Root cause of the green recordings (device-proven 2026-10-04 by
+                // uMean==vMean probes): the pair bytes sit ADJACENT (+1). Going through
+                // the stride-multiplied sampler landed +4 bytes away, reading the next
+                // pair's U as V. Read raw adjacent bytes; order (U,V) is proven by the
+                // PLY f_dc ground truth.
                 const int32_t ps = pixStride[1] > 0 ? pixStride[1] : 2;
-                u = sample(uP, uS, ps, sx, sy);
-                v = sample(uP, uS, ps, sx + ps, sy);
+                const size_t rowOff = static_cast<size_t>(sy) * uS + static_cast<size_t>(sx) * ps;
+                u = uP[rowOff];
+                v = uP[rowOff + 1];
             } else {
                 u = sample(uP, uS, 1, sx / 2, sy / 2);
                 v = vP ? sample(vP, vS, 1, sx / 2, sy / 2) : 128;
