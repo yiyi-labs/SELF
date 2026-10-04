@@ -56,5 +56,6 @@ export class ReconstructionClient {
   async pause():Promise<ReconstructionProgress>{return this.request({op:'pause',jobId:this.jobId});}
   async resume():Promise<ReconstructionProgress>{return this.request({op:'resume',jobId:this.jobId});}
   async foreground(value:boolean):Promise<ReconstructionProgress>{return this.request({op:'foreground',jobId:this.jobId,value});}
+  async cancel():Promise<ReconstructionProgress>{return this.request({op:'cancel',jobId:this.jobId});}
   async close():Promise<void>{await this.request({op:'close',jobId:this.jobId});this.jobId='';}
 }

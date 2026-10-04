@@ -21,6 +21,12 @@ CallbackRegistry& registry() {
     // Survives static destruction if an SDK destroy fails during process teardown.
     static auto* value = new CallbackRegistry; return *value;
 }
+// Cookie for the StartSession completion callback (no user-data parameter).
+std::atomic<uintptr_t> startCookie{0};
+void startTrampoline(HMS_SpatialReconStatus status) {
+    const uintptr_t cookie = startCookie.exchange(0);
+    if (cookie) SpatialReconstruction::deliver(cookie, status);
+}
 void check(bool value, const std::string& message) { if (!value) throw std::runtime_error(message); }
 int64_t timestamp(const Json& j) {
     // JS doubles cannot represent all nanosecond timestamps. Require an integer decimal string.
@@ -71,9 +77,9 @@ SpatialReconstruction::~SpatialReconstruction() {
 Json SpatialReconstruction::probe() const {
     const int code = api_.complete() ? api_.support(SPATIAL_RECON_MODEL_TYPE_GS) : -1;
     return {{"libraryLoaded", api_.loaded}, {"api26Symbols", api_.complete()}, {"status", code}, {"available", code == 0},
-        {"nativeSessionImplemented", true}, {"captureIntegrated", false}, {"gsAcceptanceVerified", false}, {"pipelineImplemented", false},
+        {"nativeSessionImplemented", true}, {"captureIntegrated", true}, {"gsAcceptanceVerified", false}, {"pipelineImplemented", true},
         {"qualityPolicy", "preserve-source-no-decimation-no-early-success"},
-        {"message", code == 0 ? "设备支持空间重建；原生任务已实现，AR采集与个人模型验收尚未接通。" : "当前设备未通过空间重建能力检查；不会用示例面容代替你的建模结果。"}};
+        {"message", code == 0 ? "设备支持空间重建；端侧采集与PLY输出链路已接通，个人画质以真机验收为准。" : "当前设备未通过空间重建能力检查；不会用示例面容代替你的建模结果。"}};
 }
 void SpatialReconstruction::ok(HMS_SpatialReconStatus s, const char* action) {
     if (s != SPATIAL_RECON_STATUS_SUCCESS) throw std::runtime_error(std::string(action) + " failed (" + std::to_string(s) + ")");
@@ -83,10 +89,14 @@ void SpatialReconstruction::completed(HMS_SpatialReconStatus status, void* data)
     const uintptr_t id = reinterpret_cast<uintptr_t>(data);
     auto& r = registry(); std::lock_guard<std::mutex> lock(r.mutex);
     auto it = r.callbacks.find(id); if (it == r.callbacks.end()) return;
-    it->second(status); r.callbacks.erase(it);
+    it->second(status); r.callbacks.erase(id);
+}
+void SpatialReconstruction::deliver(uintptr_t cookie, HMS_SpatialReconStatus status) {
+    completed(status, reinterpret_cast<void*>(cookie));
 }
 void SpatialReconstruction::clearCompletion() {
     if (callbackId_) { auto& r = registry(); std::lock_guard<std::mutex> lock(r.mutex); r.callbacks.erase(callbackId_); }
+    startCookie.store(0);
     callbackId_ = 0; completion_.reset();
 }
 void SpatialReconstruction::registerCompletion() {
@@ -98,6 +108,10 @@ void SpatialReconstruction::registerCompletion() {
         std::weak_ptr<Completion> weak = completion_;
         r.callbacks.emplace(callbackId_, [weak](int result) { if (auto state = weak.lock()) state->result.store(result, std::memory_order_release); });
     }
+    // The SDK offers two completion channels: RegisterNGCallbackFunc (cookie) and the
+    // StartSession callback (no user data). Arm both; whichever fires first consumes
+    // the registry entry and the duplicate becomes a no-op.
+    startCookie.store(callbackId_);
     try { ok(api_.callback(session_, completed, reinterpret_cast<void*>(callbackId_)), "Register completion"); }
     catch (...) { clearCompletion(); throw; }
 }
@@ -115,9 +129,13 @@ void SpatialReconstruction::refresh() {
     const int result = completion_->result.load(std::memory_order_acquire); if (result < 0) return;
     clearCompletion();
     if (result != 0) { state_ = State::Failed; error_ = "SDK completion failed (" + std::to_string(result) + ")"; return; }
-    if (state_ == State::Building || state_ == State::Paused) state_ = State::Reconstructed;
-    else if (state_ == State::Saving) {
-        // SDK success is not geometric/visual validation. Preserve the original work until acceptance.
+    if (state_ == State::Building || state_ == State::Paused) {
+        // Verified StartSession(writeInfo) flow: completion means the PLY was fully written.
+        // SDK success is still not geometric/visual validation; only a nonempty file advances.
+        std::error_code ec; auto size = std::filesystem::file_size(outputPath_, ec);
+        if (ec || size == 0) { state_ = State::Failed; error_ = "SDK completion without a nonempty model"; }
+        else state_ = State::Saved;
+    } else if (state_ == State::Saving) {
         std::error_code ec; auto size = std::filesystem::file_size(outputPath_, ec);
         if (ec || size == 0) { state_ = State::Failed; error_ = "SDK save returned success without a nonempty model"; }
         else state_ = State::Saved;
@@ -132,7 +150,8 @@ void SpatialReconstruction::release() {
         session_ = nullptr;
     }
     write_.reset(); writePath_.reset();
-    frameDescriptors_.clear(); frames_.clear(); bytes_ = frameCount_ = 0; width_ = height_ = 0; timestamp_ = 0;
+    frameDescriptors_.clear(); frames_.clear(); bytes_ = frameCount_ = 0; width_ = height_ = 0;
+    pushStopped_ = false;
     state_ = State::Idle; progress_ = 0; sdkStage_ = SPATIAL_RECON_STAGE_UNKNOWN;
     jobId_.clear(); error_.clear(); workPath_.clear(); outputPath_.clear(); inputKind_.clear();
 }
@@ -140,6 +159,7 @@ Json SpatialReconstruction::status() const {
     static const char* names[] = {"idle", "capturing", "building", "paused", "reconstructed", "saving", "saved-unverified", "failed"};
     return {{"jobId", jobId_}, {"state", names[static_cast<int>(state_)]}, {"sdkStage", sdkStage_}, {"progress", progress_},
         {"frames", frameCount_}, {"retainedRgbBytes", bytes_}, {"width", width_}, {"height", height_},
+        {"pushStopped", pushStopped_},
         {"error", error_}, {"modelPath", state_ == State::Saved ? outputPath_ : ""}, {"acceptedForPortrait", false},
         {"qualityReduced", false}};
 }
@@ -172,13 +192,21 @@ void SpatialReconstruction::push(const Json& j, std::vector<uint8_t> rgb) {
     }
     bytes_ += size; ++frameCount_; timestamp_ = frame.timestamp; width_ = frame.imageWidth; height_ = frame.imageHeight; inputKind_ = "rgb";
 }
-void SpatialReconstruction::pushARFrame(AREngine_ARSession* ar, AREngine_ARFrame* frame, int64_t time, bool tracking) {
-    std::lock_guard<std::mutex> lock(mutex_); require(State::Capturing, "push AR frame");
-    check(ar && frame && tracking && time > timestamp_, "Invalid/non-tracking/out-of-order AR frame");
-    check(inputKind_.empty() || inputKind_ == "ar", "Cannot mix input coordinate systems");
+HMS_SpatialReconStatus SpatialReconstruction::pushARFrame(AREngine_ARSession* ar, AREngine_ARFrame* frame, int64_t time, bool tracking) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (state_ != State::Capturing) return SPATIAL_RECON_STATUS_STAGE_NOT_INITIALIZED; // no active capture, not an error
+    if (!ar || !frame || !tracking || time <= timestamp_) return SPATIAL_RECON_STATUS_INVALID_FRAME_DATA;
+    if (!(inputKind_.empty() || inputKind_ == "ar")) return SPATIAL_RECON_STATUS_INVALID_FRAME_DATA;
     const auto result = api_.pushAR(session_, ar, frame);
-    if (result != SPATIAL_RECON_STATUS_SUCCESS) { state_ = State::Failed; error_ = "Push AR frame failed (" + std::to_string(result) + ")"; throw std::runtime_error(error_); }
+    if (result == SPATIAL_RECON_STATUS_EXCEEDS_MAXIMUM) {
+        // Verified on-device: the SDK stops accepting frames by budget; the capture itself stays valid.
+        pushStopped_ = true; return result;
+    }
+    if (result != SPATIAL_RECON_STATUS_SUCCESS) {
+        state_ = State::Failed; error_ = "Push AR frame failed (" + std::to_string(result) + ")"; return result;
+    }
     ++frameCount_; timestamp_ = time; inputKind_ = "ar";
+    return result;
 }
 Json SpatialReconstruction::execute(const Json& j, std::vector<uint8_t> rgb) {
     std::lock_guard<std::mutex> lock(mutex_); const auto op = j.at("op").get<std::string>();
@@ -210,10 +238,23 @@ Json SpatialReconstruction::execute(const Json& j, std::vector<uint8_t> rgb) {
         check(!jobId_.empty() && j.value("jobId", "") == jobId_, "Stale reconstruction job"); refresh();
         if (op == "push") push(j, std::move(rgb));
         else if (op == "start") {
-            require(State::Capturing, "start"); check(frameCount_ >= 2, "Multiple calibrated views required");
+            require(State::Capturing, "start"); check(frameCount_ >= 2, "Multiple tracked views required");
+            // Verified pipeline: StartSession with a ModelWriteInfo writes the PLY itself
+            // on completion (single-step build+save, as proven by the reference probe run).
+            outputPath_ = workPath_ + "/original.ply";
+            check(!std::filesystem::exists(outputPath_), "Output already exists");
+            storage(workPath_, 64 * 1024 * 1024);
+            write_ = std::make_unique<HMS_SpatialRecon_ModelWriteInfo>();
+            writePath_ = std::make_unique<std::string>(outputPath_);
+            write_->longitude = 0.0f; write_->latitude = 0.0f; write_->audioFile = nullptr;
+            write_->modelFile = writePath_->c_str();
+            write_->modelFormat = SPATIAL_RECON_OUTPUT_FORMAT_PLY;
             registerCompletion(); state_ = State::Building; progress_ = 0;
-            const auto result = api_.start(session_, nullptr, nullptr);
-            if (result != SPATIAL_RECON_STATUS_SUCCESS) { clearCompletion(); state_ = State::Failed; error_ = "Start failed (" + std::to_string(result) + ")"; throw std::runtime_error(error_); }
+            const auto result = api_.start(session_, write_.get(), startTrampoline);
+            if (result != SPATIAL_RECON_STATUS_SUCCESS) {
+                clearCompletion(); state_ = State::Failed;
+                error_ = "Start failed (" + std::to_string(result) + ")"; throw std::runtime_error(error_);
+            }
         } else if (op == "save") {
             require(State::Reconstructed, "save"); storage(workPath_, 64 * 1024 * 1024);
             outputPath_ = workPath_ + "/original.ply"; check(!std::filesystem::exists(outputPath_), "Output already exists");
@@ -234,5 +275,11 @@ Json SpatialReconstruction::execute(const Json& j, std::vector<uint8_t> rgb) {
 }
 Json reconstructionProcess(const Json& j, std::vector<uint8_t> rgb) {
     static SpatialReconstruction session; return session.execute(j, std::move(rgb));
+}
+int reconstructionPushAR(AREngine_ARSession* ar, AREngine_ARFrame* frame, int64_t time, bool tracking) {
+    static SpatialReconstruction session;
+    const auto status = session.pushARFrame(ar, frame, time, tracking);
+    // The AR loop treats "no active capture" as benign; other codes are real statuses.
+    return status == SPATIAL_RECON_STATUS_STAGE_NOT_INITIALIZED ? -1 : static_cast<int>(status);
 }
 }

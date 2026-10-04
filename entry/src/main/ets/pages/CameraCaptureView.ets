@@ -1,9 +1,9 @@
 import { LocalFaceGuide } from '../services/LocalFaceGuide';
 import { common } from '@kit.AbilityKit';
-import { CameraCaptureSession } from '../services/CameraCaptureSession';
+import { ARCameraCaptureSession } from '../services/ARCameraCaptureSession';
+import { LocalReconstructionService } from '../services/LocalReconstructionService';
 import { CaptureMotionGuide } from '../services/CaptureMotionGuide';
 import { CaptureMoveHint } from './CaptureMoveHint';
-import { ReconstructionTransportClient } from '../services/ReconstructionTransportClient';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { FaceAnchor } from '../services/FaceAnchorTracker';
 import { previewGeometry,previewPoint } from '../services/CameraPreviewTransform';
@@ -21,7 +21,7 @@ export struct CameraCaptureView {
  @State status:string='';
  @State ready:boolean=false;
  @State busy:boolean=true;
- @State front:boolean=true;
+ @State front:boolean=false;
  @State info:boolean=false;
  @State faceSeen:boolean=false;
  @State faceLocked:boolean=false;
@@ -53,8 +53,9 @@ export struct CameraCaptureView {
  private localGuide:LocalFaceGuide=new LocalFaceGuide();
  private motionGuide:CaptureMotionGuide=new CaptureMotionGuide();
  private coverage:ViewCoverageGuide=new ViewCoverageGuide();
+ private hostContext:common.UIAbilityContext|undefined=undefined;
  private rawWidth:number=1920;private rawHeight:number=1080;private cameraRotation:number=0;
- private lensOrientation:number=0;private displayRotation:number=0;private actualFront:boolean=true;
+ private lensOrientation:number=0;private displayRotation:number=0;private actualFront:boolean=false;
  @State captureIssue:string='';
  @State viewportWidth:number=800;
  @State viewportHeight:number=600;
@@ -63,7 +64,7 @@ export struct CameraCaptureView {
  onClose:()=>void=()=>{};
  onCapture:(name:string)=>void=()=>{};
  private controller:XComponentController=new XComponentController();
- private capture:CameraCaptureSession=new CameraCaptureSession();
+ private capture:ARCameraCaptureSession=new ARCameraCaptureSession(this.localGuide);
  private faceTimer:number=-1;
  private coverageTimer:number=-1;
  private coverageMilestoneSeen:boolean=false;
@@ -93,14 +94,11 @@ export struct CameraCaptureView {
  private async checkReconstruction(epoch:number):Promise<void>{
   this.reconstructionState='checking';this.captureIssue='';
   try{
-   const transport=new ReconstructionTransportClient();transport.endpoint=this.backendAddress;transport.token=this.backendToken;
-   const capability=await transport.probe();
+   const capability=await LocalReconstructionService.shared().probe();
    if(this.expired||epoch!==this.epoch)return;
-   const roundtrip=await transport.echo();
-   if(this.expired||epoch!==this.epoch)return;
-   this.reconstructionState=roundtrip&&capability.engine==='ready'?'connected':roundtrip?'preparing':'unavailable';
-   this.captureIssue=roundtrip&&capability.engine!=='ready'?this.tr('个人建模尚未就绪，当前可以检查取景。','Personal modeling is being prepared; you can check the framing.'):roundtrip?'':this.tr('连接不稳定，请稍后重试。','The connection is unstable. Please try again.');
-   console.info('SELF_RECON_USB_HTTP '+JSON.stringify({protocol:capability.protocol,binaryRoundTrip:roundtrip,engine:capability.engine}));
+   this.reconstructionState=capability.available?'connected':'unavailable';
+   this.captureIssue=capability.available?'':this.tr('此设备暂不支持端侧建模，可检查系统更新后重试。','This device cannot reconstruct on-device yet.');
+   console.info('SELF_RECON_LOCAL '+JSON.stringify({available:capability.available,status:capability.status,symbols:capability.api26Symbols}));
   }catch(_){if(!this.expired&&epoch===this.epoch){this.reconstructionState='unavailable';this.captureIssue=this.tr('暂时无法确认建模能力，请稍后重试。','Modeling capability could not be checked. Please try again.');}}
  }
  private outcome():string{
@@ -108,8 +106,7 @@ export struct CameraCaptureView {
   if(this.transferStatus)return this.transferStatus;
   if(this.clipSaved)return this.tr('拍摄片段已保存 · 个人建模尚未完成','Capture saved · Personal modeling is not complete');
   if(this.reconstructionState==='checking')return this.tr('正在检查建模能力…','Checking modeling support…');
-  if(this.reconstructionState==='preparing')return this.tr('取景已就绪 · 个人建模仍在准备','Framing is ready · Personal modeling is being prepared');
-  return this.reconstructionState==='unavailable'?this.tr('暂时无法连接建模服务 · 可继续预览','Modeling service unavailable · Preview continues'):this.tr('建模服务已就绪','Modeling service is ready');
+  return this.reconstructionState==='unavailable'?this.tr('端侧建模暂不可用 · 可继续预览','On-device modeling unavailable · Preview continues'):this.tr('端侧建模已就绪','On-device modeling is ready');
  }
  private async toggleCapture():Promise<void>{
   if(this.busy||!this.ready||!this.capture.canRecord)return;
@@ -122,9 +119,10 @@ export struct CameraCaptureView {
     this.onCapture(name);
     this.onClose();
    }else{
+    if(this.hostContext)await LocalReconstructionService.shared().beginCapture(this.hostContext);
     await this.capture.start();this.clipSaved=false;this.recording=true;
     this.coverage.reset();this.coverageMilestoneSeen=false;this.updateCoverage(undefined);this.showCoverage(2300);
-    console.info('SELF_CAMERA_CAPTURE_STARTED');
+    console.info('SELF_CAMERA_CAPTURE_STARTED '+JSON.stringify({source:'ar-engine-rear-world'}));
    }
   }catch(e){this.status=(e as Error).message;this.info=true;this.recording=false;}
   finally{this.busy=false;}
@@ -136,6 +134,7 @@ export struct CameraCaptureView {
  private async discardLastClip():Promise<void>{
   if(!this.lastClipPath)return;
   try{
+   await LocalReconstructionService.shared().cancel();
    if(fs.accessSync(this.lastClipPath))fs.unlinkSync(this.lastClipPath);
    if(fs.accessSync(this.lastClipPath+'.json'))fs.unlinkSync(this.lastClipPath+'.json');
    this.lastClipPath='';this.clipSaved=false;
@@ -146,8 +145,8 @@ export struct CameraCaptureView {
  private async open():Promise<void>{
   const epoch=++this.epoch;this.busy=true;this.ready=false;this.detection=false;this.info=false;this.recording=false;this.clipSaved=false;this.transferStatus='';clearTimeout(this.coverageTimer);this.coverageTimer=-1;this.coverageExpanded=false;clearTimeout(this.faceTimer);this.faceTimer=-1;this.seek();this.checkReconstruction(epoch);
   await this.localGuide.stop();await this.capture.dispose();if(this.expired||!this.foreground||epoch!==this.epoch)return;
-  const capture=new CameraCaptureSession();this.capture=capture;this.localGuide=new LocalFaceGuide();
-  capture.onFrame=(frame,rotation,format)=>this.localGuide.consume(frame,rotation,format);
+  this.localGuide=new LocalFaceGuide();
+  const capture=new ARCameraCaptureSession(this.localGuide);this.capture=capture;
   capture.onPreview=()=>{if(!this.expired&&epoch===this.epoch)this.ready=true;};
   capture.onGeometry=(w:number,h:number,rotation:number,front:boolean,lens:number,displayDegrees:number)=>{
    if(epoch!==this.epoch)return;
@@ -166,6 +165,7 @@ export struct CameraCaptureView {
   };
   capture.onError=(message:string)=>{if(epoch!==this.epoch)return;this.ready=false;this.recording=false;this.status=message;this.info=true;capture.dispose();};
   try{const context=this.getUIContext().getHostContext() as common.UIAbilityContext;
+   this.hostContext=context;
    const label=await capture.open(context,this.controller.getXComponentSurfaceId(),this.front,true);
    if(!this.expired&&epoch===this.epoch){
     this.status=label;
@@ -258,7 +258,7 @@ export struct CameraCaptureView {
      .id('camera-guide').fontSize(17).fontColor(Color.White).textShadow({radius:6,color:'#AA000000',offsetX:0,offsetY:1})
     if(this.recording){Text(this.tr('从正面缓缓走向两侧，留下更多真实的你','Move gently from the front to each side')).id('camera-capture-outcome').fontSize(13).fontColor('#EFFFFFFF').textShadow({radius:2,color:'#90000000',offsetY:1}).margin({top:8,bottom:18})}
     Row({space:30}){
-     this.icon('↻',this.tr('切换镜头','Switch camera'),()=>{if(!this.busy&&!this.recording){this.front=!this.front;this.open();}})
+     this.icon('↻',this.tr('切换镜头','Switch camera'),()=>{this.captureIssue=this.tr('端侧建模使用后置 WORLD 相机；前置自拍重建暂不支持。','On-device modeling uses the rear WORLD camera only.');this.info=true;})
      Button(){
       Stack(){
        Circle().width(76).height(76).fill('#27FFFFFF').stroke('#F5FFFFFF').strokeWidth(3)
@@ -279,7 +279,7 @@ export struct CameraCaptureView {
      Text(this.tr('拍摄说明','Capture info')).fontSize(20).fontColor(Color.White)
      Text(this.tr('保持表情自然，让另一人缓慢移动镜头，留下多个视角。','Keep a relaxed expression while someone slowly moves the camera around you.')).fontSize(15).fontColor('#EEFFFFFF')
      Text(this.tr('进入后会自动寻找面容；稳定移动后，小圈会跟随鼻尖。','Tracking starts on entry. After steady motion, the small ring follows your nose.')).fontSize(13).fontColor('#DDFFFFFF')
-     Text(this.tr('拍摄后会提交至你连接的建模服务；原片也留在应用内。','After capture, the clip is sent to your connected modeling service and remains in the app.')).fontSize(13).fontColor('#DDFFFFFF')
+     Text(this.tr('拍摄结束后，手机会在本机完成重建，不需要连接电脑；原片也留在应用内。','After capture, your phone reconstructs on-device; no computer is needed. The clip stays in the app.')).fontSize(13).fontColor('#DDFFFFFF')
      Text(this.tr('角度只是参考，不必逐个点亮；保持面容清晰即可。','The view arc is a guide, not a checklist. Keep your face clear.')).fontSize(12).fontColor('#D2FFFFFF')
      if(this.captureIssue){Text(this.captureIssue).id('camera-reconstruction-issue').fontSize(12).fontColor('#DDFFFFFF')}
      Text(this.detection?this.tr('取景时的面容跟随在设备上完成','Live face tracking runs on your device'):this.tr('当前设备未提供人脸检测，圆环为对齐引导','Face detection unavailable; the ring is an alignment guide')).fontSize(13).fontColor('#DDFFFFFF')

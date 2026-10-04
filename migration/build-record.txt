@@ -5,3 +5,7 @@ HAP: entry/build/default/outputs/default/entry-default-signed.hap (67403761 byte
 bundle: （旧包名，仅编译验证，不安装）
 module.json bundleName 校验: com.self.mirror
 含 libself_native.so (arm64-v8a + x86_64)、PlayCanvas rawfile 资源齐全
+
+== 端侧版构建 2026-10-04 16:19:52 ==
+BUILD SUCCESSFUL（unsigned，等待新 bundle 签名材料）
+module.json bundleName: com.self.mirror.harmony

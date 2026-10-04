@@ -27,7 +27,8 @@ import { ProductRepository, ProductRecord } from '../services/ProductRepository'
 import { AmbientAudio } from '../services/AmbientAudio';
 import { CaptureService,CaptureRecord } from '../services/CaptureService';
 import { PortraitStarStore, PortraitStar } from '../services/PortraitStarStore';
-import { ReconstructionTransportClient, ReconstructionView } from '../services/ReconstructionTransportClient';
+import { ReconstructionView } from '../services/ReconstructionTransportClient';
+import { LocalReconstructionService } from '../services/LocalReconstructionService';
 import { UiPreference, UiSettings } from '../services/UiPreference';
 import { CloudConsentStore, CloudConsentDecision } from '../services/CloudConsentStore';
 import { UiText } from '../services/UiText';
@@ -392,16 +393,11 @@ struct SelfMirrorPage {
         catch(_){refresh=true;}
       }
       if(refresh){
-        const client=new ReconstructionTransportClient();client.endpoint=this.backendAddress;client.token=this.backendToken;
-        try{const view=await client.downloadView(saved.jobId,this.context.filesDir);saved.view=view;this.assets.writeAtomic(path,JSON.stringify(saved));}
-        catch(error){console.error('SELF_PERSONAL_VIEW_REFRESH_FAILED '+String(error));if(fs.accessSync(expected))saved.view=expected;}
+        // On-device builds have no PC fallback; use the committed local view when present.
+        if(fs.accessSync(expected))saved.view=expected;
+        else{console.warn('SELF_PERSONAL_VIEW_MISSING '+saved.jobId);return;}
       }
       this.activateGaussian(saved,false);
-      if(!fs.accessSync(this.stars.previewPath(saved.jobId))){
-        const client=new ReconstructionTransportClient();client.endpoint=this.backendAddress;client.token=this.backendToken;
-        try{await client.downloadPreview(saved.jobId,this.context.filesDir);this.refreshStars();}
-        catch(_){/* The full personal model remains available without a thumbnail. */}
-      }
     }catch(error){console.error('SELF_PERSONAL_RESTORE_FAILED '+String(error));}
   }
 
@@ -506,14 +502,11 @@ struct SelfMirrorPage {
     });
   }
   private requestGalaxyScene(id:string):void{
+    // Galaxy 3D scenes came from the PC service; on-device captures do not produce
+    // them, so the galaxy keeps its universe rendering without a per-star scene.
     const star=this.starItems.find((item:PortraitStar)=>item.jobId===id);
-    if(!star||star.scene3dPath||this.pendingScenes.has(id))return;
-    this.pendingScenes.add(id);
-    const client=new ReconstructionTransportClient();client.endpoint=this.backendAddress;client.token=this.backendToken;
-    client.downloadScene3d(id,this.context.filesDir).then(()=>{
-      if(this.skyOpen)this.refreshStars();
-    }).catch((error:Error)=>console.warn('SELF_GALAXY_SCENE_UNAVAILABLE '+String(error)))
-      .finally(()=>this.pendingScenes.delete(id));
+    if(!star||star.scene3dPath)return;
+    console.info('SELF_GALAXY_SCENE_LOCAL_ONLY '+id);
   }
   private selectStarPreview(id:string,navigate:boolean=true):void{
     if(this.galaxyTravelId)return;
@@ -702,16 +695,13 @@ struct SelfMirrorPage {
     this.clearStarNameFocus();this.starNameController.stopEditing();
     this.cancelledSubmissionId=this.submissionId;this.reconCancelling=true;
     this.setFormationLine(this.tr('这束光，正轻轻停下。'));
-    const jobId=this.reconJob||this.uploadingJobId;
-    if(!jobId){if(!this.reconSubmitting)this.finishCancelledReconstruction();return;}
-    const client=new ReconstructionTransportClient();client.endpoint=this.backendAddress;client.token=this.backendToken;
     try{
-      const result=await client.cancelJob(jobId);
-      if(['cancelled','gaussian_ready','complete'].includes(result.state))this.finishCancelledReconstruction();
-      else if(!this.reconJob){this.trackReconstruction(jobId);this.reconCancelling=true;this.captureStatus=this.tr('星光正在慢慢停下。');}
+      // Local task: closing the native session stops the build immediately.
+      await LocalReconstructionService.shared().cancel();
+      this.finishCancelledReconstruction();
     }catch(error){
       console.error('SELF_RECON_CANCEL_FAILED '+String(error));
-      this.reconCancelling=false;this.captureStatus=this.tr('暂时没能确认停止，连接恢复后可以再试。');
+      this.reconCancelling=false;this.captureStatus=this.tr('暂时没能停止端侧任务，请稍后再试。');
     }
   }
 
@@ -736,33 +726,35 @@ struct SelfMirrorPage {
   private async pollReconstruction():Promise<void>{
     if(this.reconChecking||!this.reconJob)return;
     this.reconChecking=true;
-    const jobId=this.reconJob,client=new ReconstructionTransportClient();
-    client.endpoint=this.backendAddress;client.token=this.backendToken;
+    const jobId=this.reconJob;
     try{
-      const result=await client.status(jobId);if(this.reconJob!==jobId)return;
-      if(result.state==='cancelled'){this.finishCancelledReconstruction();return;}
-      if(result.state==='cancel_requested'||this.reconCancelling){this.captureStatus=this.tr('星光正在慢慢停下。');return;}
-      if(result.state==='failed'){
-        this.captureStatus=result.message==='face_not_confirmed_in_capture'?'这段拍摄还没能看清完整面容，可以换个光线再试。':
-          result.message==='camera_angles_insufficient'?'这次没有拍到面容的两侧。可以保持头部自然不动，让镜头从一侧缓慢绕到另一侧再试。':
-          '这次立体建模中途停住了。拍摄还在采集记录里，可以直接重试。';
+      const result=await LocalReconstructionService.shared().status();
+      if(this.reconJob!==jobId)return;
+      if(this.reconCancelling){this.captureStatus=this.tr('星光正在慢慢停下。');return;}
+      if(result.state==='failed'||result.state==='idle'){
+        // 'idle' after a restart means the on-device session is gone: honest interruption.
+        this.captureStatus=result.state==='idle'?
+          this.tr('这次端侧重建被中断了。原片已保留，可以再拍一次。'):
+          this.tr('这次立体建模中途停住了。拍摄还在采集记录里，可以重新拍摄。');
         this.subtitle=this.captureStatus;this.reconstructionOutcome='failed';
         this.journey=this.waitingMinimized?'idle':'failed';this.reconCanRetry=false;this.finishReconstruction();return;
       }
-      if(result.state==='gaussian_ready'){
-        // Finish the transfer on return to the app. Background polling can still report server progress.
+      if(result.state==='saved'){
         if(!this.foreground){this.reconProgress=Math.max(this.reconProgress,85);this.captureStatus=this.tr('轮廓已构建，回到 SELF 即可接回星辰。');return;}
           this.reconProgress=Math.max(this.reconProgress,85);
           this.captureStatus=this.tr('这颗星辰正在来到你身边。');
-        const view=await client.downloadView(jobId,this.context.filesDir);
-          const file=await client.downloadGaussian(jobId,this.context.filesDir,(value:number)=>{
-            if(this.reconJob===jobId)this.reconProgress=Math.max(this.reconProgress,85+Math.round(value*10));
-          });
-        try{await client.downloadPreview(jobId,this.context.filesDir);}catch(error){console.warn('SELF_STAR_PREVIEW_UNAVAILABLE '+String(error));}
-        try{await client.downloadPreview3d(jobId,this.context.filesDir);}catch(error){console.warn('SELF_STAR_3D_PREVIEW_UNAVAILABLE '+String(error));}
-        try{await client.downloadScene3d(jobId,this.context.filesDir);}catch(error){console.warn('SELF_GALAXY_SCENE_UNAVAILABLE '+String(error));}
+        try{
+          await LocalReconstructionService.shared().finalize(this.context,this.assets,jobId);
+        }catch(error){
+          console.error('SELF_RECON_FINALIZE_FAILED '+String(error));
+          this.captureStatus=this.tr('重建结果校验没有通过。原片已保留，可以再拍一次。');this.subtitle=this.captureStatus;
+          this.reconstructionOutcome='failed';this.journey=this.waitingMinimized?'idle':'failed';this.reconCanRetry=false;
+          this.finishReconstruction();return;
+        }
         if(this.reconJob!==jobId)return;
-        const saved:SavedReconstruction={jobId,gaussian:file,view};
+        const saved:SavedReconstruction={jobId,
+          gaussian:this.context.filesDir+'/models/'+jobId+'/portrait.gaussian.ply',
+          view:this.context.filesDir+'/models/'+jobId+'/portrait.view.json'};
         this.assets.writeAtomic(this.context.filesDir+'/reconstruction-result.json',JSON.stringify(saved));
         this.stars.upsert(jobId,this.keptStarName||this.starNameDraft);this.refreshStars();
         this.reconProgress=100;
@@ -772,24 +764,15 @@ struct SelfMirrorPage {
           this.activateGaussian(saved);this.cueStory(2,1800);
           this.journey='revealing';this.revealOpacity=1;this.revealScale=.35;this.audio.setScene('personal');
         }
-        this.captureStatus=result.viewpointQuality?.broadSideCoverage===false?
-          '星辰已构建。想看更清楚的侧面，下次可让镜头再多绕一点。':this.waitingMinimized?'你的星辰已构建完成，轻触即可走近。':'你的立体面容正在打开…';
+        this.captureStatus=this.waitingMinimized?'你的星辰已构建完成，轻触即可走近。':'你的立体面容正在打开…';
         this.subtitle=this.captureStatus;this.pendingCaptureName='';this.finishReconstruction();return;
       }
-      if(result.state==='complete'){
-        const file=await client.downloadMesh(jobId,this.context.filesDir);
-        if(this.reconJob!==jobId)return;
-        this.assets.writeAtomic(this.context.filesDir+'/reconstruction-result.json',JSON.stringify({jobId,mesh:file}));
-        this.captureStatus=this.tr('新的轮廓已经来到这里，正在寻找最合适的呈现方式。');this.subtitle=this.captureStatus;
-        this.reconstructionOutcome='failed';this.journey=this.waitingMinimized?'idle':'failed';this.audio.setScene('origin');
-        this.finishReconstruction();return;
-      }
-      this.reconProgress=Math.max(this.reconProgress,Math.max(5,Math.min(96,result.progress)));
+      this.reconProgress=Math.max(this.reconProgress,Math.max(5,Math.min(96,Math.round(result.progress*100))));
       this.captureStatus=this.reconProgress<35?'正从光点里，找回你的轮廓。':this.reconProgress<75?'每一个角度，都在慢慢靠近。':'快看见更完整的你了。';
       this.setFormationLine(this.reconProgress<35?'每一面的你，都在慢慢靠近。':this.reconProgress<75?'星光正留下你的轮廓。':'快看见更完整的你了。');
       }catch(error){
         console.error('SELF_RECON_RECEIVE_FAILED '+String(error));
-        if(this.reconJob===jobId)this.captureStatus=this.tr('连接暂时停了一下，恢复后会继续接回你的星辰。');
+        if(this.reconJob===jobId)this.captureStatus=this.tr('端侧重建暂时停了一下，稍后会自动继续。');
       }
     finally{this.reconChecking=false;this.syncReconstructionActivity();}
   }
@@ -797,7 +780,7 @@ struct SelfMirrorPage {
     if(!/^capture-[0-9]+\.mp4$/.test(name)){this.captureStatus=this.tr('没有找到这段拍摄，请重新选择。');this.journey='failed';return;}
     if(this.reconJob||this.reconSubmitting)return;
     const attempt=++this.submissionId;
-    const client=new ReconstructionTransportClient();client.endpoint=this.backendAddress;client.token=this.backendToken;
+    const service=LocalReconstructionService.shared();
     if(this.detail)this.close();
     try{
       if(this.pendingCaptureName!==name){this.starNameDraft='';this.keptStarName='';this.setStarNameKept(false,false);}
@@ -806,37 +789,26 @@ struct SelfMirrorPage {
       this.pendingCaptureName=name;this.uploadingJobId='';this.reconSubmitting=true;this.reconCanRetry=false;this.reconCancelling=false;this.originMode=true;this.skyOpen=false;
       this.journey='forming';this.reconProgress=5;this.captureStatus=this.tr('正从光点里，找回你的轮廓。');this.audio.setScene('forming');
       this.setFormationLine(this.tr('每一面的你，都在慢慢靠近。'));
-      const health=await client.probe();if(health.engine!=='ready')throw new Error('建模服务尚未就绪');
-      if(this.cancelledSubmissionId===attempt)throw new Error('upload_cancelled');
+      if(this.cancelledSubmissionId===attempt)throw new Error('recon_cancelled');
       const path=this.context.filesDir+'/captures/'+name;
       if(!fs.accessSync(path))throw new Error('拍摄文件没有找到');
-      const jobId=await client.uploadCapture(path,(value:number)=>this.reconProgress=Math.max(5,Math.round(value*22)),
-        (created:string)=>this.uploadingJobId=created,()=>this.cancelledSubmissionId===attempt);
-      if(this.cancelledSubmissionId===attempt){await client.cancelJob(jobId);throw new Error('upload_cancelled');}
-      this.uploadingJobId='';
+      const jobId=service.currentJobId();
+      if(!jobId)throw new Error('端侧采集任务已结束，请重新拍摄');
+      // The phone builds this capture itself; no PC health probe, no upload.
+      await service.build();
+      if(this.cancelledSubmissionId===attempt)throw new Error('recon_cancelled');
       this.trackReconstruction(jobId);
     }catch(error){
       if(this.cancelledSubmissionId===attempt){
-        if(this.uploadingJobId){
-          try{
-            const result=await client.cancelJob(this.uploadingJobId);
-            if(result.state==='cancel_requested'){
-              this.trackReconstruction(this.uploadingJobId);this.reconCancelling=true;
-              this.captureStatus=this.tr('星光正在慢慢停下。');
-            }else this.finishCancelledReconstruction();
-          }catch(cancelError){
-            console.error('SELF_RECON_CANCEL_UNCONFIRMED '+String(cancelError));
-            this.reconCancelling=false;this.captureStatus=this.tr('暂时没能确认停止，连接恢复后可以再试。');
-          }
-        }else this.finishCancelledReconstruction();
+        try{await service.cancel();}catch(_){}
+        this.finishCancelledReconstruction();
         return;
       }
       const reason=String(error);console.error('SELF_RECON_SUBMIT_FAILED '+reason);
-      if(this.uploadingJobId){try{await client.cancelJob(this.uploadingJobId);}catch(_){}this.uploadingJobId='';}
-      this.reconCanRetry=!reason.includes('过大')&&!reason.includes('不完整')&&!reason.includes('没有找到');
-      this.journey='failed';this.captureStatus=this.reconCanRetry?
-        '星光暂时没能连接。拍摄已留下，连接恢复后轻触重试。':
-        '这段拍摄暂时无法使用。原片还在，可以再拍一次。';
+      try{await service.cancel();}catch(_){}
+      this.reconCanRetry=false;
+      this.journey='failed';this.captureStatus=this.tr('这段拍摄的端侧重建没有完成。原片已保留，可以再拍一次。');
+      this.subtitle=this.captureStatus;
     }finally{
       this.reconSubmitting=false;
       if(this.journey==='failed'){

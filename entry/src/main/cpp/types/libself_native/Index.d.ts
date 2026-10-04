@@ -5,3 +5,9 @@ export const request: (id: string, json: string, bytes?: ArrayBuffer) => Promise
 
 export const camera: (json: string, rgba?: ArrayBuffer) => Promise<NativeResult>;
 export const reconstruct: (json: string, rgb?: ArrayBuffer) => Promise<NativeResult>;
+
+/** Same-source AREngine camera: preview + analysis frames + local reconstruction feed. */
+export const arCamera: (json: string, contextOrCallback?: Object) => Promise<NativeResult>;
+
+/** Analysis frame delivered by the AR camera loop (NV21, tight stride). */
+export interface ARAnalysisFrame { bytes: ArrayBuffer; width: number; height: number; rotation: number; timestampNs: number; }

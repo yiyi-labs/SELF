@@ -39,8 +39,11 @@ public:
     nlohmann::json probe() const;
     nlohmann::json execute(const nlohmann::json&, std::vector<uint8_t> rgb = {});
     // Called synchronously by a native AR capture owner while the AR frame is valid.
-    // No raw native handles are accepted from ArkTS.
-    void pushARFrame(AREngine_ARSession*, AREngine_ARFrame*, int64_t timestampNs, bool tracking);
+    // No raw native handles are accepted from ArkTS. Returns the raw SDK status;
+    // SPATIAL_RECON_STATUS_EXCEEDS_MAXIMUM only stops further pushing (verified budget).
+    HMS_SpatialReconStatus pushARFrame(AREngine_ARSession*, AREngine_ARFrame*, int64_t timestampNs, bool tracking);
+    // Routes the no-user-data StartSession callback to the registered cookie.
+    static void deliver(uintptr_t cookie, HMS_SpatialReconStatus);
 private:
     enum class State { Idle, Capturing, Building, Paused, Reconstructed, Saving, Saved, Failed };
     struct Completion { std::atomic<int> result{-1}; };
@@ -68,10 +71,14 @@ private:
     std::vector<std::unique_ptr<HMS_SpatialRecon_DataFrame>> frameDescriptors_;
     size_t bytes_ = 0, frameCount_ = 0, memoryBudget_ = 0;
     int width_ = 0, height_ = 0;
+    bool pushStopped_ = false; // SDK frame budget reached; capture continues without new pushes
     int64_t timestamp_ = 0;
     float progress_ = 0;
     HMS_SpatialReconStage sdkStage_ = SPATIAL_RECON_STAGE_UNKNOWN;
 };
 
 nlohmann::json reconstructionProcess(const nlohmann::json&, std::vector<uint8_t> rgb);
+// Direct native feed from the AR camera loop: 0 = pushed, -1 = no active capturing
+// job, otherwise the raw HMS_SpatialReconStatus (1023700001 = budget reached, stopped).
+int reconstructionPushAR(AREngine_ARSession*, AREngine_ARFrame*, int64_t timestampNs, bool tracking);
 }

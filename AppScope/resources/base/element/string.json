@@ -1,1 +1,8 @@
-{"string":[{"name":"app_name","value":"SELF"}]}
+{
+  "string": [
+    {
+      "name": "app_name",
+      "value": "SELF 端侧版"
+    }
+  ]
+}

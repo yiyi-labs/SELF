@@ -14,10 +14,10 @@ export struct CaptureViewCoverage {
  private tr(zh:string,en:string):string{return this.language==='en'?en:UiText.get(zh,this.language);}
  private cue():string{
   if(this.hint<0)return this.tr('视角已点亮','Views illuminated');
-  if(this.hint<=2)return this.tr('慢慢看看左侧，脸留在画面里','Move toward the left; keep your face in view');
+  if(this.hint<=2)return this.tr('让镜头慢慢移向左侧，脸留在画面里','Move the camera toward the left; keep the face in view');
   if(this.hint<=5)return this.tr('再留一点左前方','Hold a little on the left');
   if(this.hint===6)return this.tr('先留下正面','Start from the front');
-  if(this.hint<=9)return this.tr('慢慢看看右前方','Slowly move toward the right');
+  if(this.hint<=9)return this.tr('让镜头慢慢移向右前方','Slowly move the camera toward the right');
   if(this.hint<=12)return this.tr('再看看右侧，脸留在画面里','Move farther right; keep your face in view');
   return this.tr('视角已点亮','Views illuminated');
  }

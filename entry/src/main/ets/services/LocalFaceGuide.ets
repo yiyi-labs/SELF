@@ -37,13 +37,11 @@ export class LocalFaceGuide {
   this.nextFrameAt=Date.now()+(this.recording?33:80);this.task=this.read(frame,rotation,format);await this.task;
  }
  private async read(frame:image.Image,rotation:number,format:number):Promise<void>{
-  let pixel:image.PixelMap|undefined;const began=Date.now();let stage='receiver';
+  const began=Date.now();let stage='receiver';
   try{
-   if(rotation!==this.orientation){this.orientation=rotation;this.tracker.reset();this.lastVisionFaces=[];this.lastVisionAt=0;this.visionMisses=0;}
    const component=await frame.getComponent(image.ComponentType.JPEG);
    const w=frame.size.width,h=frame.size.height;
    // CameraFormat 3 is RGBA, 1003 is NV21. Never infer format from byte count.
-   let formatPixel=image.PixelMapFormat.RGBA_8888;
    if(format!==3&&format!==1003)throw new Error('Unsupported analysis format '+format);
    const stride=component.rowStride;
    let bytes=component.byteBuffer;
@@ -54,10 +52,35 @@ export class LocalFaceGuide {
     bytes=packed.buffer as ArrayBuffer;
    }
    if(format===1003){
-    formatPixel=image.PixelMapFormat.NV21;
     if(stride<w||bytes.byteLength<stride*h*3/2)throw new Error('Invalid NV21 row stride');
     if(stride!==w){const packed=new Uint8Array(w*h*3/2),source=new Uint8Array(bytes);for(let y=0;y<h*3/2;y++)packed.set(source.subarray(y*stride,y*stride+w),y*w);bytes=packed.buffer as ArrayBuffer;}
    }
+   await this.processBytes(bytes,w,h,format,rotation,began,frame);
+  }catch(e){
+   console.info('SELF_CAMERA_READ_ERROR '+stage+' '+JSON.stringify(e));this.onResult(undefined);this.tracker.reset();
+   if(++this.errors>=3){this.onAvailable(false);this.stopped=true;await this.cancelRecording();this.onError('相机画面读取失败（'+stage+'），请重新打开：'+JSON.stringify(e));}
+   try{await frame.release();}catch(_){}
+  }
+ }
+ /** Same-source AR analysis frames enter the identical pipeline with tight NV21 buffers. */
+ async consumeBytes(buffer:ArrayBuffer,width:number,height:number,rotation:number):Promise<void>{
+  if(this.stopped||Date.now()<this.nextFrameAt)return;
+  // The AR camera loop already downscales to <=960; keep the original detection
+  // cadence so recording never starves the guidance layer.
+  this.nextFrameAt=Date.now()+(this.recording?33:80);
+  this.task=this.processBytes(buffer,width,height,1003,rotation,Date.now(),undefined);
+  try{await this.task;}
+  catch(e){
+   console.info('SELF_CAMERA_READ_ERROR ar-bytes '+JSON.stringify(e));this.onResult(undefined);this.tracker.reset();
+   if(++this.errors>=3){this.onAvailable(false);this.stopped=true;await this.cancelRecording();this.onError('相机画面读取失败（AR），请重新打开：'+JSON.stringify(e));}
+  }
+ }
+ private async processBytes(bytes:ArrayBuffer,w:number,h:number,format:number,rotation:number,began:number,frame?:image.Image):Promise<void>{
+  let pixel:image.PixelMap|undefined;let stage='receiver';
+  try{
+   if(rotation!==this.orientation){this.orientation=rotation;this.tracker.reset();this.lastVisionFaces=[];this.lastVisionAt=0;this.visionMisses=0;}
+   let formatPixel=image.PixelMapFormat.RGBA_8888;
+   if(format===1003)formatPixel=image.PixelMapFormat.NV21;
    // srcPixelFormat describes the camera buffer. pixelFormat only describes
    // the result; omitting srcPixelFormat makes Image Kit assume BGRA input.
    pixel=await image.createPixelMap(bytes,{size:{width:w,height:h},srcPixelFormat:formatPixel,pixelFormat:image.PixelMapFormat.RGBA_8888,editable:true});
@@ -120,12 +143,12 @@ export class LocalFaceGuide {
    this.onAvailable(true);this.errors=0;
    if(Date.now()-this.logAt>2500){
     this.logAt=Date.now();
-    console.info('SELF_CAMERA_FRAME '+JSON.stringify({width:this.width,height:this.height,format,detected:detect,faces:found.length,rawFaces:result.rawFaces,peakScore:result.peakScore,coreVision:this.visionReady,processingMs:result.processingMs,frames:result.frames,cycleMs:Date.now()-began,source:'camera-image-receiver',privatePixelsLogged:false}));
+    console.info('SELF_CAMERA_FRAME '+JSON.stringify({width:this.width,height:this.height,format,detected:detect,faces:found.length,rawFaces:result.rawFaces,peakScore:result.peakScore,coreVision:this.visionReady,processingMs:result.processingMs,frames:result.frames,cycleMs:Date.now()-began,source:frame?'camera-image-receiver':'ar-camera-nv21',privatePixelsLogged:false}));
    }
   }catch(e){
    console.info('SELF_CAMERA_READ_ERROR '+stage+' '+JSON.stringify(e));this.onResult(undefined);this.tracker.reset();
    if(++this.errors>=3){this.onAvailable(false);this.stopped=true;await this.cancelRecording();this.onError('相机画面读取失败（'+stage+'），请重新打开：'+JSON.stringify(e));}
-  }finally{try{await pixel?.release();}catch(_){}try{await frame.release();}catch(_){}}
+  }finally{try{await pixel?.release();}catch(_){}if(frame){try{await frame.release();}catch(_){}}}
  }
  async startRecording(filesDir:string):Promise<void>{
   if(this.stopped||!this.width||this.recording)throw new Error('请等相机画面准备好');

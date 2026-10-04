@@ -1,0 +1,36 @@
+Prepared 9 original stereo ambient loops (3 home moods + 6 scene loops); default playback is off.
+Prepared offline 3DGS viewer from pinned PlayCanvas engine.
+Copied checked-in GLB, masks, manifests, licenses and original audio into native rawfile resources.
+node.exe : > hvigor [33mWARN: The version number of the 'entry' module does not comply with the SemVer specification.
+ËùÔÚÎ»ÖÃ D:\STUDY\College\mine\olay_harmony\scripts\Build-Hap.ps1:25 ×Ö·û: 1
++ & $node $hvigor --mode module -p product=default -p module=entry@defa ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (> hvigor [33mW... specification.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+               This will affect the installation and publication by ohpm.
+               Make sure the value of version in the oh-package.json5 file of the module complies with the SemVer speci
+fication.[39m
+> hvigor [91mERROR: Failed :entry:default@PreBuild... [39m
+> hvigor [91mERROR: [31m00303221 Configuration Error
+[31mError Message: The ohos.permission.GYSCOPE permission under requestPermissions must be a value that is predefined 
+within the SDK or a custom one that you have included under definePermissions.
+At file: D:\STUDY\College\mine\olay_harmony\entry\src\main\module.json5
+[31m
+* Try the following:
+  > Modify the permission configuration in the preceding file.
+[39m
+[31m* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --debug option to get more log output.
+[39m
+> hvigor [91mERROR: BUILD FAILED in 3 s 626 ms [39m
+
+0 task in total: 0 executed, 0 up-to-date.
+HAP build failed; see docs/evidence/hap-build.log
+ËùÔÚÎ»ÖÃ D:\STUDY\College\mine\olay_harmony\scripts\Build-Hap.ps1:28 ×Ö·û: 22
++ ... Exit -ne 0){throw 'HAP build failed; see docs/evidence/hap-build.log' ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (HAP build faile...e/hap-build.log:String) [], RuntimeException
+    + FullyQualifiedErrorId : HAP build failed; see docs/evidence/hap-build.log
+ 

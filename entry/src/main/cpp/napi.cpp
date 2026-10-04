@@ -1,6 +1,7 @@
 #include "RendererSession.h"
 #include "CameraPipeline.h"
 #include "SpatialReconstruction.h"
+#include "ARCameraSession.h"
 #include <napi/native_api.h>
 #include <arkui/native_node_napi.h>
 #include <arkui/native_interface.h>
@@ -24,8 +25,8 @@ void jsEvent(napi_env env,napi_value callback,void*,void* data){std::unique_ptr<
 napi_value bind(napi_env env,napi_callback_info info){try{size_t argc=3;napi_value args[3];napi_get_cb_info(env,info,&argc,args,nullptr,nullptr);if(argc!=3)throw std::runtime_error("bind arguments");auto id=string(env,args[0]);release(id);if(!OH_ArkUI_QueryModuleInterfaceByName(ARKUI_NATIVE_NODE,"ArkUI_NativeNodeAPI_1"))throw std::runtime_error("Native node module initialization");ArkUI_NodeHandle node=nullptr;if(OH_ArkUI_GetNodeHandleFromNapiValue(env,args[1],&node)!=0||!node)throw std::runtime_error("FrameNode conversion");auto b=std::make_unique<Binding>();b->renderer=std::make_shared<RendererSession>();b->holder=OH_ArkUI_SurfaceHolder_Create(node);b->callback=OH_ArkUI_SurfaceCallback_Create();if(!b->holder||!b->callback)throw std::runtime_error("SurfaceHolder creation");napi_create_threadsafe_function(env,args[2],nullptr,text(env,"SELF events"),0,1,nullptr,nullptr,nullptr,jsEvent,&b->event);auto tsfn=b->event;b->renderer->event=[tsfn](const Json& event){auto* s=new std::string(event.dump());if(napi_call_threadsafe_function(tsfn,s,napi_tsfn_nonblocking)!=napi_ok)delete s;};OH_ArkUI_SurfaceHolder_SetUserData(b->holder,b.get());OH_ArkUI_SurfaceCallback_SetSurfaceCreatedEvent(b->callback,created);OH_ArkUI_SurfaceCallback_SetSurfaceChangedEvent(b->callback,changed);OH_ArkUI_SurfaceCallback_SetSurfaceDestroyedEvent(b->callback,destroyed);if(OH_ArkUI_SurfaceHolder_AddSurfaceCallback(b->holder,b->callback)!=0)throw std::runtime_error("Register surface callbacks");auto holder=b->holder;bindings[id]=std::move(b);created(holder);return nullptr;}catch(const std::exception& e){napi_throw_error(env,nullptr,e.what());return nullptr;}}
 napi_value unbind(napi_env env,napi_callback_info info){size_t argc=1;napi_value args[1];napi_get_cb_info(env,info,&argc,args,nullptr,nullptr);if(argc)release(string(env,args[0]));return nullptr;}
 std::atomic<bool> reconstructionPending{false};
-struct Work {napi_async_work work=nullptr;napi_deferred deferred=nullptr;std::shared_ptr<RendererSession> renderer;Json request;std::vector<uint8_t> bytes;Result result;std::string error;bool camera=false;bool reconstruction=false;~Work(){if(reconstruction)reconstructionPending.store(false);}};
-void execute(napi_env,void* ptr){auto* w=static_cast<Work*>(ptr);try{if(w->reconstruction)w->result.data=reconstructionProcess(w->request,std::move(w->bytes));else if(w->camera)w->result.data=cameraProcess(w->request,w->bytes);else w->result=w->renderer->process(std::move(w->request),std::move(w->bytes));}catch(const std::exception& e){w->error=e.what();}}
+struct Work {napi_async_work work=nullptr;napi_deferred deferred=nullptr;std::shared_ptr<RendererSession> renderer;Json request;std::vector<uint8_t> bytes;Result result;std::string error;bool camera=false;bool arCamera=false;bool reconstruction=false;~Work(){if(reconstruction)reconstructionPending.store(false);}};
+void execute(napi_env,void* ptr){auto* w=static_cast<Work*>(ptr);try{if(w->reconstruction)w->result.data=reconstructionProcess(w->request,std::move(w->bytes));else if(w->arCamera)w->result.data=arCameraCommand(w->request);else if(w->camera)w->result.data=cameraProcess(w->request,w->bytes);else w->result=w->renderer->process(std::move(w->request),std::move(w->bytes));}catch(const std::exception& e){w->error=e.what();}}
 void complete(napi_env env,napi_status status,void* ptr){std::unique_ptr<Work> w(static_cast<Work*>(ptr));if(!w->error.empty()||status!=napi_ok){napi_value err;napi_create_error(env,nullptr,text(env,w->error.empty()?"Native work cancelled":w->error),&err);napi_reject_deferred(env,w->deferred,err);}else{napi_value obj;napi_create_object(env,&obj);napi_set_named_property(env,obj,"json",text(env,w->result.data.dump()));napi_value buffer;void* data;napi_create_arraybuffer(env,w->result.bytes.size(),&data,&buffer);if(!w->result.bytes.empty())std::memcpy(data,w->result.bytes.data(),w->result.bytes.size());napi_set_named_property(env,obj,"bytes",buffer);napi_resolve_deferred(env,w->deferred,obj);}napi_delete_async_work(env,w->work);}
 napi_value request(napi_env env,napi_callback_info info){try{size_t argc=3;napi_value args[3];napi_get_cb_info(env,info,&argc,args,nullptr,nullptr);if(argc<2)throw std::runtime_error("Request arguments");auto it=bindings.find(string(env,args[0]));if(it==bindings.end())throw std::runtime_error("Native session not bound");auto json=Json::parse(string(env,args[1]));std::vector<uint8_t> bytes;if(argc==3){void* data=nullptr;size_t size=0;bool isBuffer=false;napi_is_arraybuffer(env,args[2],&isBuffer);if(!isBuffer)throw std::runtime_error("ArrayBuffer required");napi_get_arraybuffer_info(env,args[2],&data,&size);if(size>32*1024*1024)throw std::runtime_error("Byte budget exceeded");if(size)bytes.assign(static_cast<uint8_t*>(data),static_cast<uint8_t*>(data)+size);}auto w=std::make_unique<Work>();w->renderer=it->second->renderer;w->request=std::move(json);w->bytes=std::move(bytes);napi_value promise;napi_create_promise(env,&w->deferred,&promise);napi_create_async_work(env,nullptr,text(env,"SELF render command"),execute,complete,w.get(),&w->work);napi_queue_async_work(env,w->work);w.release();return promise;}catch(const std::exception& e){napi_throw_error(env,nullptr,e.what());return nullptr;}}
 napi_value camera(napi_env env,napi_callback_info info){
@@ -44,7 +45,38 @@ napi_value reconstruct(napi_env env,napi_callback_info info){
  if(napi_queue_async_work(env,w->work)!=napi_ok){napi_delete_async_work(env,w->work);throw std::runtime_error("Reconstruction worker queue failed");}w.release();return promise;
  }catch(const std::exception& e){napi_throw_error(env,nullptr,e.what());return nullptr;}
 }
-napi_value init(napi_env env,napi_value exports){napi_property_descriptor props[]={{"reconstruct",nullptr,reconstruct,nullptr,nullptr,nullptr,napi_default,nullptr},{"camera",nullptr,camera,nullptr,nullptr,nullptr,napi_default,nullptr},{"bind",nullptr,bind,nullptr,nullptr,nullptr,napi_default,nullptr},{"unbind",nullptr,unbind,nullptr,nullptr,nullptr,napi_default,nullptr},{"request",nullptr,request,nullptr,nullptr,nullptr,napi_default,nullptr}};napi_define_properties(env,exports,5,props);return exports;}
+napi_value arCamera(napi_env env,napi_callback_info info){
+ try{size_t argc=2;napi_value args[2];napi_get_cb_info(env,info,&argc,args,nullptr,nullptr);
+  if(argc<1)throw std::runtime_error("AR camera arguments");
+  const Json request=Json::parse(string(env,args[0]));
+  const auto op=request.at("op").get<std::string>();
+  // Immediate-resolution helper so every arCamera call keeps one Promise shape.
+  auto resolved=[&](const Json& payload)->napi_value{
+   napi_deferred deferred=nullptr;napi_value promise=nullptr;napi_create_promise(env,&deferred,&promise);
+   napi_value obj=nullptr;napi_create_object(env,&obj);
+   napi_value json=nullptr;const std::string text=payload.dump();napi_create_string_utf8(env,text.c_str(),text.size(),&json);
+   napi_set_named_property(env,obj,"json",json);
+   napi_value bytes=nullptr;void* data=nullptr;napi_create_arraybuffer(env,0,&data,&bytes);napi_set_named_property(env,obj,"bytes",bytes);
+   napi_resolve_deferred(env,deferred,obj);return promise;};
+  if(op=="open"){
+   // AREngine session creation needs the napi env + ArkTS context on the JS thread.
+   napi_value context=argc>1?args[1]:nullptr;
+   return resolved(arCameraOpen(env,context,request));
+  }
+  if(op=="sink"){
+   if(argc<2)throw std::runtime_error("Frame sink callback required");
+   void* tsfn=arCameraMakeFrameSink(env,args[1]);
+   if(!tsfn)throw std::runtime_error("Frame sink registration failed");
+   arCameraSetFrameSink(tsfn);
+   return resolved(Json{{"ok",true}});
+  }
+  auto w=std::make_unique<Work>();w->arCamera=true;w->request=request;
+  napi_value promise;napi_create_promise(env,&w->deferred,&promise);
+  napi_create_async_work(env,nullptr,text(env,"SELF AR camera"),execute,complete,w.get(),&w->work);
+  napi_queue_async_work(env,w->work);w.release();return promise;
+ }catch(const std::exception& e){napi_throw_error(env,nullptr,e.what());return nullptr;}
+}
+napi_value init(napi_env env,napi_value exports){napi_property_descriptor props[]={{"reconstruct",nullptr,reconstruct,nullptr,nullptr,nullptr,napi_default,nullptr},{"camera",nullptr,camera,nullptr,nullptr,nullptr,napi_default,nullptr},{"arCamera",nullptr,arCamera,nullptr,nullptr,nullptr,napi_default,nullptr},{"bind",nullptr,bind,nullptr,nullptr,nullptr,napi_default,nullptr},{"unbind",nullptr,unbind,nullptr,nullptr,nullptr,napi_default,nullptr},{"request",nullptr,request,nullptr,nullptr,nullptr,napi_default,nullptr}};napi_define_properties(env,exports,6,props);return exports;}
 napi_module module={1,0,nullptr,init,"self_native",nullptr,{0}};
 }
 extern "C" __attribute__((constructor)) void RegisterSelf(){napi_module_register(&module);}
