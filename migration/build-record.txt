@@ -1,0 +1,7 @@
+
+== 基线构建 2026-10-04 15:56:12 ==
+BUILD SUCCESSFUL（34 tasks, 1m22s）
+HAP: entry/build/default/outputs/default/entry-default-signed.hap (67403761 bytes)
+bundle: （旧包名，仅编译验证，不安装）
+module.json bundleName 校验: com.self.mirror
+含 libself_native.so (arm64-v8a + x86_64)、PlayCanvas rawfile 资源齐全
