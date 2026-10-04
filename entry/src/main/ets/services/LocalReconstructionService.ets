@@ -122,24 +122,49 @@ export class LocalReconstructionService {
     const captureId=this.captureId;
     if(pkgState!=='SEALED'&&pkgState!=='PARTIAL'){console.warn('SELF_REPLAY_VERIFY_SKIP state='+pkgState);return;}
     const task=async():Promise<void>=>{
-      try{await this.client.close();}catch(_){this.freshClient();}
+      // The finalize just ran while the 5s poll timer may still hold the native
+      // gate for a moment; wait it out instead of racing (device log 22:26:59).
+      await new Promise<void>((resolve)=>setTimeout(resolve,1200));
+      try{await this.client.close();}
+      catch(error){
+        if(!String(error).includes('in flight')){this.freshClient();}
+        await new Promise<void>((resolve)=>setTimeout(resolve,1500));
+        try{await this.client.close();}catch(_){this.freshClient();}
+      }
       const replayId=util.generateRandomUUID(false).replace(/-/g,'');
       const client=this.freshClient();
-      await client.replay(context.filesDir,replayId,256*1024*1024,pkgDir,false);
-      console.info('SELF_REPLAY_VERIFY_FEEDING '+replayId+' pkg='+captureId+' frames='+pkgFrames);
-      for(let i=0;i<240;i++){
-        await new Promise<void>((resolve)=>setTimeout(resolve,3000));
-        const status=await client.request({op:'status',jobId:replayId});
-        if(status.state==='saved-unverified'||status.state==='failed'){
-          console.info('SELF_REPLAY_VERIFY_DONE '+replayId+' '+status.state+' frames='+status.frames+' model='+status.modelPath+' error='+status.error);
-          try{await client.close();}catch(_){}
-          return;
-        }
+      let fed=false;
+      try{
+        await client.replay(context.filesDir,replayId,256*1024*1024,pkgDir,false);
+        fed=true;
+      }catch(error){
+        // Retry once with package-consistent time rebasing if the SDK rejects
+        // wall-clock-old absolute timestamps (contract verified on device only).
+        console.warn('SELF_REPLAY_VERIFY_FEED_RETRY '+String(error));
+        const retryId=util.generateRandomUUID(false).replace(/-/g,'');
+        const retryClient=this.freshClient();
+        await retryClient.replay(context.filesDir,retryId,256*1024*1024,pkgDir,true);
+        return await this.watchVerification(retryClient,retryId,captureId,pkgFrames);
       }
-      console.warn('SELF_REPLAY_VERIFY_TIMEOUT '+replayId);
+      if(fed)await this.watchVerification(client,replayId,captureId,pkgFrames);
     };
     const p=this.run<void>(task);
     p.then(()=>{},(error:Error)=>{console.warn('SELF_REPLAY_VERIFY_FAILED '+String(error));});
+  }
+  private async watchVerification(client:ReconstructionClient,replayId:string,captureId:string,frames:number):Promise<void>{
+    console.info('SELF_REPLAY_VERIFY_FEEDING '+replayId+' pkg='+captureId+' frames='+frames);
+    for(let i=0;i<240;i++){
+      await new Promise<void>((resolve)=>setTimeout(resolve,3000));
+      let status:ReconstructionProgress;
+      try{status=await client.request({op:'status',jobId:replayId});}
+      catch(error){ if(String(error).includes('in flight'))continue; throw error instanceof Error?error:new Error(String(error)); }
+      if(status.state==='saved-unverified'||status.state==='failed'){
+        console.info('SELF_REPLAY_VERIFY_DONE '+replayId+' '+status.state+' frames='+status.frames+' model='+status.modelPath+' error='+status.error);
+        try{await client.close();}catch(_){}
+        return;
+      }
+    }
+    console.warn('SELF_REPLAY_VERIFY_TIMEOUT '+replayId);
   }
   async status():Promise<LocalReconStatus>{
     if(!this.jobId)return {state:'idle',progress:0,frames:0,message:'',modelPath:''};
@@ -287,12 +312,25 @@ export class LocalReconstructionService {
       const range:AxisRange={low:low??finite[0],high:high??finite[finite.length-1]};
       return range;
     };
-    const x=axis(xs),y=axis(ys),z=axis(zs);
-    const center=[(x.low+x.high)/2,(y.low+y.high)/2,(z.low+z.high)/2];
-    // Robust HALF-DIAGONAL x1.1 (max-sample radius let drift outliers push the
-    // camera ~173x too far; device-verified against the reference PLY).
-    const half=Math.hypot((x.high-x.low)/2,(y.high-y.low)/2,(z.high-z.low)/2);
-    const radius=half*1.1;
+    // Median center: robust to ANY outlier fraction below 50%. P2/P98 boxes were
+    // still ~400 units wide on device PLYs where drift splats exceed 2% of points
+    // (device log 2026-10-04: radius stayed 219 -> the viewer showed a ball).
+    const median=(values:number[]):number=>{
+      const finite=values.filter((value:number)=>Number.isFinite(value)).sort((a:number,b:number)=>a-b);
+      if(finite.length<16)throw new Error('重建坐标无效');
+      return finite[Math.floor(finite.length/2)];
+    };
+    const center=[median(xs),median(ys),median(zs)];
+    const distances:number[]=[];
+    for(let i=0;i<xs.length;i++){
+      const d=Math.hypot(xs[i]-center[0],ys[i]-center[1],zs[i]-center[2]);
+      if(Number.isFinite(d))distances.push(d);
+    }
+    distances.sort((a:number,b:number)=>a-b);
+    if(distances.length<16)throw new Error('重建坐标无效');
+    // P90 distance from the median center: the dense subject core, insensitive to
+    // even heavy drift tails; the PLY itself is never cropped (view init only).
+    const radius=Math.max(0.05,distances[Math.floor(distances.length*0.9)]*1.15);
     if(!Number.isFinite(radius)||radius<=0)throw new Error('重建包围盒无效');
     const bounds:RobustBounds={center,radius};
     return bounds;
