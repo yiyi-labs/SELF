@@ -119,6 +119,7 @@ export struct CameraCaptureView {
   try{
    if(this.recording){
     this.lastClipPath=await this.capture.stop();this.recording=false;this.clipSaved=true;this.updateCoverage(undefined);
+    LocalReconstructionService.shared().markClip(this.lastClipPath.substring(this.lastClipPath.lastIndexOf('/')+1));
     console.info('SELF_CAMERA_CAPTURE_COMPLETED '+JSON.stringify({videoSaved:true,personal3D:false}));
     const name=this.lastClipPath.substring(this.lastClipPath.lastIndexOf('/')+1);
     this.onCapture(name);

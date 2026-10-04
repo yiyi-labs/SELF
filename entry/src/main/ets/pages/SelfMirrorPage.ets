@@ -802,7 +802,15 @@ struct SelfMirrorPage {
       const path=this.context.filesDir+'/captures/'+name;
       if(!fs.accessSync(path))throw new Error('拍摄文件没有找到');
       const jobId=service.currentJobId();
-      if(!jobId)throw new Error('端侧采集任务已结束，请重新拍摄');
+      const activeClip=service.currentClip();
+      if(!jobId||!activeClip||activeClip!==name){
+        // Stored clips carry no spatial pose stream; only the capture that just
+        // finished can be reconstructed. Honest guidance instead of a thrown error.
+        this.captureStatus=this.tr('这段拍摄没有保存空间位姿数据，暂时无法离线重建；请再拍一段新的。');
+        this.subtitle=this.captureStatus;this.journey='failed';this.reconCanRetry=false;
+        console.info('SELF_RECON_CLIP_NOT_REPLAYABLE '+JSON.stringify({name,hasJob:!!jobId,activeClip}));
+        return;
+      }
       // The phone builds this capture itself; no PC health probe, no upload.
       await service.build();
       if(this.cancelledSubmissionId===attempt)throw new Error('recon_cancelled');

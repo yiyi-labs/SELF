@@ -24,9 +24,13 @@ export class LocalReconstructionService {
   static shared():LocalReconstructionService{if(!LocalReconstructionService.sole)LocalReconstructionService.sole=new LocalReconstructionService();return LocalReconstructionService.sole;}
   private client:ReconstructionClient=new ReconstructionClient();
   private jobId:string='';
+  private jobClip:string='';
   private lastError:string='';
   async probe():Promise<ReconstructionCapability>{return this.client.probe();}
   currentJobId():string{return this.jobId;}
+  /** Binds the just-finished recording file to the live capture job's frame stream. */
+  markClip(name:string):void{this.jobClip=name;}
+  currentClip():string{return this.jobClip;}
   /** Idempotent per capture: closes any stale job, then creates the on-device session. */
   async beginCapture(context:common.UIAbilityContext):Promise<string>{
     if(this.jobId){await this.quietClose();}
