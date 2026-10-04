@@ -54,6 +54,7 @@ export struct CameraCaptureView {
  private motionGuide:CaptureMotionGuide=new CaptureMotionGuide();
  private coverage:ViewCoverageGuide=new ViewCoverageGuide();
  private hostContext:common.UIAbilityContext|undefined=undefined;
+ private previewVpW:number=0;private previewVpH:number=0;
  private rawWidth:number=1920;private rawHeight:number=1080;private cameraRotation:number=0;
  private lensOrientation:number=0;private displayRotation:number=0;private actualFront:boolean=false;
  @State captureIssue:string='';
@@ -166,6 +167,7 @@ export struct CameraCaptureView {
   capture.onError=(message:string)=>{if(epoch!==this.epoch)return;this.ready=false;this.recording=false;this.status=message;this.info=true;capture.dispose();};
   try{const context=this.getUIContext().getHostContext() as common.UIAbilityContext;
    this.hostContext=context;
+   capture.onViewport(this.previewVpW||this.viewportWidth,this.previewVpH||this.viewportHeight,this.viewportWidth,this.viewportHeight);
    const label=await capture.open(context,this.controller.getXComponentSurfaceId(),this.front,true);
    if(!this.expired&&epoch===this.epoch){
     this.status=label;
@@ -218,7 +220,13 @@ export struct CameraCaptureView {
  build(){
   Stack(){
    XComponent({id:'self-camera-preview',type:XComponentType.SURFACE,controller:this.controller})
-    .id('self-camera-preview').width(this.previewWidth()).height(this.previewHeight()).onAreaChange((_old:Area,area:Area)=>console.info('SELF_CAMERA_SURFACE '+JSON.stringify({width:Number(area.width),height:Number(area.height),aspect:this.streamRatio})))
+    .id('self-camera-preview').width(this.previewWidth()).height(this.previewHeight()).onAreaChange((_old:Area,area:Area)=>{
+     if(Number.isFinite(Number(area.width))&&Number.isFinite(Number(area.height))){
+      this.previewVpW=Number(area.width);this.previewVpH=Number(area.height);
+      this.capture.onViewport(this.previewVpW,this.previewVpH,this.viewportWidth,this.viewportHeight);
+     }
+     console.info('SELF_CAMERA_SURFACE '+JSON.stringify({width:this.previewVpW,height:this.previewVpH,aspect:this.streamRatio}));
+    })
     .onLoad(()=>{this.surfaceReady=true;this.ringSize=this.ring();this.open();if(this.motion)this.getUIContext().animateTo({duration:16000,iterations:-1,curve:Curve.Linear},()=>{this.orbit=360;});})
    Stack(){
     Circle().width(this.ringSize).height(this.ringSize).fill(Color.Transparent).stroke(this.faceLocked?'#F8FFFFFF':'#80FFFFFF').strokeWidth(this.faceLocked?2.5:1.3)

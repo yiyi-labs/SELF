@@ -1,6 +1,7 @@
 #include "ARCameraSession.h"
 #include "SpatialReconstruction.h"
 #include <napi/native_api.h>
+#include <hilog/log.h>
 #include <ar/ar_engine_core.h>
 #include <dlfcn.h>
 #include <unistd.h>
@@ -101,6 +102,7 @@ int64_t steadyNs() {
     return std::chrono::duration_cast<std::chrono::nanoseconds>(
         std::chrono::steady_clock::now().time_since_epoch()).count();
 }
+#define ARLOG(level, ...) OH_LOG_Print(LOG_APP, level, 0xD00F1E, "SelfAR", __VA_ARGS__)
 
 // ---------- GL preview state (render thread only, mirrors the verified probe blit) ----------
 const char* kVertSrc =
@@ -109,12 +111,14 @@ const char* kVertSrc =
     "layout(location=1) in vec2 aUv;\n"
     "uniform vec2 uUvScale;\n"
     "uniform vec2 uUvOffset;\n"
+    "uniform vec2 uFlip;\n"
     "out vec2 vUv;\n"
     "void main() {\n"
     // OES camera textures have (0,0) at the TOP-left; the verified device chain is
     // "flip v, then rotate" which composes exactly to this transpose mapping.
-    "  vec2 r = vec2(aUv.y, aUv.x);\n"
-    "  vUv = uUvOffset + r * uUvScale;\n"
+    "  vec2 base = vec2(aUv.y, aUv.x) * uUvScale;\n"
+    "  vec2 flipped = uUvScale - base;\n"
+    "  vUv = uUvOffset + vec2(mix(base.x, flipped.x, uFlip.x), mix(base.y, flipped.y, uFlip.y));\n"
     "  gl_Position = vec4(aPos, 0.0, 1.0);\n"
     "}\n";
 const char* kFragSrc =
@@ -158,8 +162,11 @@ struct ArCamera {
     // surface / display
     uint64_t surfaceId = 0;
     OHNativeWindow* window = nullptr;
+    uint32_t wantW = 0, wantH = 0; // real surface pixels from ArkTS (vp x density)
+    uint32_t maxW = 0, maxH = 0;   // visible viewport pixels; buffer geometry cap
     std::atomic<int> displayDegrees{0};
     int sensorOffset = 90; // rear sensor orientation; on-device contract item
+    float flipH = 0.f, flipV = 0.f; // residual preview flips; default off (verified chain)
     // GL (render thread)
     bool eglReady = false;
     EGLDisplay display = EGL_NO_DISPLAY;
@@ -209,29 +216,76 @@ void glTeardown(ArCamera& g) {
     }
     g.texBound = false;
 }
+void clampGeometry(ArCamera& g) {
+    // The capture XComponent is intentionally oversized for cover-crop; its layout
+    // px can far exceed the screen. Cap the buffer to the visible viewport (passed
+    // as max px by ArkTS) preserving aspect so buffer allocation stays sane.
+    if (g.wantW == 0 || g.wantH == 0) return;
+    uint32_t maxW = g.maxW ? g.maxW : g.wantW, maxH = g.maxH ? g.maxH : g.wantH;
+    const float scale = std::min(std::min(static_cast<float>(maxW) / g.wantW, static_cast<float>(maxH) / g.wantH), 1.0f);
+    if (scale < 1.0f) {
+        g.wantW = std::max(2u, static_cast<uint32_t>(g.wantW * scale));
+        g.wantH = std::max(2u, static_cast<uint32_t>(g.wantH * scale));
+    }
+}
+
 bool glInit(ArCamera& g) {
     if (g.eglReady) return true;
-    if (!g.window) { g.error = "preview surface not attached"; return false; }
+    if (!g.window) { g.error = "preview surface not attached"; ARLOG(LOG_ERROR, "glInit: no native window"); return false; }
     g.display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
-    if (g.display == EGL_NO_DISPLAY || !eglInitialize(g.display, nullptr, nullptr)) { g.error = "EGL init failed"; return false; }
-    EGLConfig config = nullptr; EGLint count = 0;
-    const EGLint attributes[] = {EGL_SURFACE_TYPE, EGL_WINDOW_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT, EGL_NONE};
-    if (!eglChooseConfig(g.display, attributes, &config, 1, &count) || count < 1) { g.error = "EGL config failed"; glTeardown(g); return false; }
+    if (g.display == EGL_NO_DISPLAY || !eglInitialize(g.display, nullptr, nullptr)) {
+        g.error = "EGL init failed"; ARLOG(LOG_ERROR, "eglInitialize failed egl=0x%{public}x", eglGetError()); return false;
+    }
+    // A window created from a surfaceId has no buffer queue yet: set the real
+    // pixel geometry (verified probe order) before creating the EGL surface.
+    int32_t geoH = 0, geoW = 0;
+    OH_NativeWindow_NativeWindowHandleOpt(g.window, GET_BUFFER_GEOMETRY, &geoH, &geoW);
+    ARLOG(LOG_INFO, "glInit: default geometry %{public}dx%{public}d want %{public}ux%{public}u", geoW, geoH, g.wantW, g.wantH);
+    if (geoW <= 0 || geoH <= 0) {
+        clampGeometry(g);
+        if (g.wantW > 0 && g.wantH > 0) {
+            const int32_t rc = OH_NativeWindow_NativeWindowHandleOpt(g.window, SET_BUFFER_GEOMETRY,
+                static_cast<int32_t>(g.wantW), static_cast<int32_t>(g.wantH));
+            ARLOG(LOG_INFO, "glInit: SET_BUFFER_GEOMETRY %{public}ux%{public}u rc=%{public}d", g.wantW, g.wantH, rc);
+        } else {
+            ARLOG(LOG_ERROR, "glInit: no geometry and no ArkTS pixel hint");
+        }
+    }
+    // eglCreateWindowSurface can fail with EGL_BAD_MATCH when the config does not
+    // match the window buffer format: request RGBA8888 and fall back through every
+    // returned config until one actually creates a window surface (verified fix).
+    const EGLint cfgAttrs[] = {EGL_SURFACE_TYPE, EGL_WINDOW_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT,
+        EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8, EGL_NONE};
+    EGLConfig cfgs[8]; EGLint num = 0;
+    if (!eglChooseConfig(g.display, cfgAttrs, cfgs, 8, &num) || num < 1) {
+        g.error = "eglChooseConfig(RGBA8888) failed"; ARLOG(LOG_ERROR, "eglChooseConfig failed egl=0x%{public}x num=%{public}d", eglGetError(), num);
+        glTeardown(g); return false;
+    }
+    EGLConfig config = nullptr;
+    for (int i = 0; i < num; i++) {
+        g.surface = eglCreateWindowSurface(g.display, cfgs[i], reinterpret_cast<EGLNativeWindowType>(g.window), nullptr);
+        if (g.surface != EGL_NO_SURFACE) { config = cfgs[i]; break; }
+        ARLOG(LOG_WARN, "cfg[%{public}d] eglCreateWindowSurface failed egl=0x%{public}x", i, eglGetError());
+    }
+    if (!config || g.surface == EGL_NO_SURFACE) {
+        g.error = "eglCreateWindowSurface failed for all configs"; ARLOG(LOG_ERROR, "no usable EGL config");
+        glTeardown(g); return false;
+    }
     const EGLint contextAttributes[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE};
     g.context = eglCreateContext(g.display, config, EGL_NO_CONTEXT, contextAttributes);
-    g.surface = eglCreateWindowSurface(g.display, config, reinterpret_cast<EGLNativeWindowType>(g.window), nullptr);
-    if (g.context == EGL_NO_CONTEXT || g.surface == EGL_NO_SURFACE) { g.error = "EGL surface/context failed"; glTeardown(g); return false; }
-    if (!eglMakeCurrent(g.display, g.surface, g.surface, g.context)) { g.error = "EGL makeCurrent failed"; glTeardown(g); return false; }
+    if (g.context == EGL_NO_CONTEXT) { g.error = "eglCreateContext failed"; ARLOG(LOG_ERROR, "eglCreateContext failed egl=0x%{public}x", eglGetError()); glTeardown(g); return false; }
+    if (!eglMakeCurrent(g.display, g.surface, g.surface, g.context)) { g.error = "EGL makeCurrent failed"; ARLOG(LOG_ERROR, "eglMakeCurrent failed egl=0x%{public}x", eglGetError()); glTeardown(g); return false; }
     EGLint w = 0, h = 0;
-    if (eglQuerySurface(g.display, g.surface, EGL_WIDTH, &w) && eglQuerySurface(g.display, g.surface, EGL_HEIGHT, &h)) {
-        g.surfW = static_cast<uint32_t>(w); g.surfH = static_cast<uint32_t>(h);
-    }
+    eglQuerySurface(g.display, g.surface, EGL_WIDTH, &w);
+    eglQuerySurface(g.display, g.surface, EGL_HEIGHT, &h);
+    g.surfW = static_cast<uint32_t>(w); g.surfH = static_cast<uint32_t>(h);
+    ARLOG(LOG_INFO, "egl surface ok %{public}ux%{public}u", g.surfW, g.surfH);
     const GLuint vs = compile(GL_VERTEX_SHADER, kVertSrc), fs = compile(GL_FRAGMENT_SHADER, kFragSrc);
-    if (!vs || !fs) { glTeardown(g); return false; }
+    if (!vs || !fs) { ARLOG(LOG_ERROR, "shader compile: %{public}s", g.error.c_str()); glTeardown(g); return false; }
     g.program = glCreateProgram(); glAttachShader(g.program, vs); glAttachShader(g.program, fs);
     glLinkProgram(g.program); glDeleteShader(vs); glDeleteShader(fs);
     GLint ok = 0; glGetProgramiv(g.program, GL_LINK_STATUS, &ok);
-    if (!ok) { char log[512]; glGetProgramInfoLog(g.program, sizeof(log), nullptr, log); g.error = std::string("link: ") + log; glTeardown(g); return false; }
+    if (!ok) { char log[512]; glGetProgramInfoLog(g.program, sizeof(log), nullptr, log); g.error = std::string("link: ") + log; ARLOG(LOG_ERROR, "program link failed"); glTeardown(g); return false; }
     glGenTextures(1, &g.oesTex);
     glBindTexture(GL_TEXTURE_EXTERNAL_OES, g.oesTex);
     glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
@@ -242,6 +296,7 @@ bool glInit(ArCamera& g) {
     glGenBuffers(1, &g.vbo); glBindBuffer(GL_ARRAY_BUFFER, g.vbo);
     glBufferData(GL_ARRAY_BUFFER, sizeof(quad), quad, GL_STATIC_DRAW);
     g.eglReady = true;
+    ARLOG(LOG_INFO, "glInit complete");
     return true;
 }
 void glDraw(ArCamera& g) {
@@ -259,6 +314,8 @@ void glDraw(ArCamera& g) {
     }
     glUniform2f(glGetUniformLocation(g.program, "uUvScale"), scaleX, scaleY);
     glUniform2f(glGetUniformLocation(g.program, "uUvOffset"), (1.f - scaleX) / 2.f, (1.f - scaleY) / 2.f);
+    // Residual orientation correction, default off (verified chain); settable per device.
+    glUniform2f(glGetUniformLocation(g.program, "uFlip"), g.flipH, g.flipV);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_EXTERNAL_OES, g.oesTex);
     glUniform1i(glGetUniformLocation(g.program, "uTex"), 0);
@@ -340,7 +397,22 @@ void arLoop(ArCamera* g) {
     }
     api.sessionResume(g->session);
     int64_t analysisIntervalNs = 40 * 1000 * 1000;
+    int64_t lastDiagNs = 0;
+    bool glFailureLogged = false;
     while (g->running.load()) {
+        if (!g->eglReady && !glFailureLogged) {
+            glFailureLogged = true;
+            ARLOG(LOG_ERROR, "arLoop: preview GL not ready (%{public}s); analysis continues", g->error.c_str());
+        }
+        const int64_t diagNow = steadyNs();
+        if (diagNow - lastDiagNs > 5000000000LL) {
+            lastDiagNs = diagNow;
+            ARLOG(LOG_INFO, "arLoop: updates=%{public}llu drawn=%{public}llu analysis=%{public}llu track=%{public}d pushed=%{public}llu accepted=%{public}llu rejected=%{public}llu surf=%{public}ux%{public}u",
+                (unsigned long long)g->updates.load(), (unsigned long long)g->framesDrawn.load(),
+                (unsigned long long)g->analysisFrames.load(), g->lastTracking.load(),
+                (unsigned long long)g->pushed.load(), (unsigned long long)g->accepted.load(),
+                (unsigned long long)g->rejected.load(), g->surfW, g->surfH);
+        }
         AREngine_ARStatus st = api.update(g->session, g->frame);
         if (st != ARENGINE_SUCCESS) { usleep(30 * 1000); continue; }
         ++g->updates;
@@ -409,8 +481,16 @@ Json arCameraOpen(void* napiEnv, void* arktsContext, const Json& request) {
         if (request["surfaceId"].is_number_unsigned()) g.surfaceId = request["surfaceId"].get<uint64_t>();
         else if (request["surfaceId"].is_string()) g.surfaceId = std::stoull(request["surfaceId"].get<std::string>());
     }
+    g.wantW = g.wantH = 0;
+    if (request.contains("width") && request["width"].is_number()) g.wantW = request["width"].get<uint32_t>();
+    if (request.contains("height") && request["height"].is_number()) g.wantH = request["height"].get<uint32_t>();
+    if (request.contains("maxWidth") && request["maxWidth"].is_number()) g.maxW = request["maxWidth"].get<uint32_t>();
+    if (request.contains("maxHeight") && request["maxHeight"].is_number()) g.maxH = request["maxHeight"].get<uint32_t>();
+    if (request.contains("previewFlipH") && request["previewFlipH"].is_number()) g.flipH = request["previewFlipH"].get<float>() != 0.f ? 1.f : 0.f;
+    if (request.contains("previewFlipV") && request["previewFlipV"].is_number()) g.flipV = request["previewFlipV"].get<float>() != 0.f ? 1.f : 0.f;
     if (request.contains("sensorOffset") && request["sensorOffset"].is_number()) g.sensorOffset = request["sensorOffset"].get<int>();
     if (request.contains("displayDegrees") && request["displayDegrees"].is_number()) g.displayDegrees = request["displayDegrees"].get<int>();
+    ARLOG(LOG_INFO, "open: surfaceId=%{public}llu px=%{public}ux%{public}u", (unsigned long long)g.surfaceId, g.wantW, g.wantH);
     // Session creation wants the napi env + ArkTS context on the JS thread; two documented
     // attempts, both recorded (verified probe pattern).
     AREngine_ARStatus created = g.api.sessionCreate(napiEnv, arktsContext, &g.session);
@@ -438,7 +518,9 @@ Json arCameraOpen(void* napiEnv, void* arktsContext, const Json& request) {
     // Attach the preview surface now if known; the loop re-binds after resize as well.
     if (g.window) { OH_NativeWindow_DestroyNativeWindow(g.window); g.window = nullptr; }
     if (g.surfaceId) {
-        if (OH_NativeWindow_CreateNativeWindowFromSurfaceId(g.surfaceId, &g.window) != 0 || !g.window) {
+        const auto rc = OH_NativeWindow_CreateNativeWindowFromSurfaceId(g.surfaceId, &g.window);
+        ARLOG(LOG_INFO, "CreateNativeWindowFromSurfaceId rc=%{public}d window=%{public}p", rc, (void*)g.window);
+        if (rc != 0 || !g.window) {
             guard(); return {{"ok", false}, {"message", "预览表面绑定失败"}};
         }
     }
@@ -494,8 +576,20 @@ Json arCameraCommand(const Json& request) {
         }
         if (request.contains("displayDegrees") && request["displayDegrees"].is_number())
             g.displayDegrees = request["displayDegrees"].get<int>();
+        if (request.contains("width") && request["width"].is_number()) g.wantW = request["width"].get<uint32_t>();
+        if (request.contains("height") && request["height"].is_number()) g.wantH = request["height"].get<uint32_t>();
+        if (request.contains("maxWidth") && request["maxWidth"].is_number()) g.maxW = request["maxWidth"].get<uint32_t>();
+        if (request.contains("maxHeight") && request["maxHeight"].is_number()) g.maxH = request["maxHeight"].get<uint32_t>();
         if (id && g.surfaceId == id && !g.window && OH_NativeWindow_CreateNativeWindowFromSurfaceId(id, &g.window) == 0 && g.window)
             g.texBound = false; // loop re-binds the camera texture on the new window
+        if (g.window && g.wantW && g.wantH) {
+            // Rotation/resize: re-apply the capped real pixel geometry so buffers and
+            // SetDisplayGeometry follow the actual surface (verified probe behavior).
+            clampGeometry(g);
+            OH_NativeWindow_NativeWindowHandleOpt(g.window, SET_BUFFER_GEOMETRY,
+                static_cast<int32_t>(g.wantW), static_cast<int32_t>(g.wantH));
+            ARLOG(LOG_INFO, "surface: geometry -> %{public}ux%{public}u", g.wantW, g.wantH);
+        }
         EGLint w = 0, h = 0;
         if (g.eglReady && eglQuerySurface(g.display, g.surface, EGL_WIDTH, &w) && eglQuerySurface(g.display, g.surface, EGL_HEIGHT, &h)) {
             g.surfW = static_cast<uint32_t>(w); g.surfH = static_cast<uint32_t>(h);
