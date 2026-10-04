@@ -91,7 +91,11 @@ export struct CameraCaptureView {
   if(result.covered.some((value:boolean,index:number)=>value!==this.coverageFlags[index]))this.coverageFlags=result.covered;
   this.coverageActive=result.active;this.coverageCount=result.count;this.coverageHint=result.hint;this.coverageAngle=result.angle;
  }
- private seek():void{this.motionGuide.reset();this.faceSeen=false;this.faceAnchorVisible=false;this.featureX=[];this.featureY=[];this.getUIContext().animateTo({duration:this.motion?420:0,curve:Curve.EaseOut},()=>{this.faceLocked=false;this.ringSize=this.ring();this.trackX=0;this.trackY=0;this.faceRoll=0;this.faceYaw=0;});}
+ private seek():void{
+  // Once capturing, the locked ring must never collapse back to the big
+  // alignment circle; brief tracking gaps hold the last marker instead.
+  if(this.recording){this.motionGuide.reset();return;}
+  this.motionGuide.reset();this.faceSeen=false;this.faceAnchorVisible=false;this.featureX=[];this.featureY=[];this.getUIContext().animateTo({duration:this.motion?420:0,curve:Curve.EaseOut},()=>{this.faceLocked=false;this.ringSize=this.ring();this.trackX=0;this.trackY=0;this.faceRoll=0;this.faceYaw=0;});}
  private async checkReconstruction(epoch:number):Promise<void>{
   this.reconstructionState='checking';this.captureIssue='';
   try{
@@ -120,16 +124,27 @@ export struct CameraCaptureView {
     this.onCapture(name);
     this.onClose();
    }else{
-    if(this.hostContext)await LocalReconstructionService.shared().beginCapture(this.hostContext);
+    // Never block the shutter on reconstruction bookkeeping: a slow/stuck native
+    // task must not surface a blocking panel or kill the session mid-capture.
+    if(this.hostContext){
+     try{await LocalReconstructionService.shared().beginCapture(this.hostContext);}
+     catch(e){console.error('SELF_RECON_BEGIN_FAILED_NONFATAL '+String(e));}
+    }
     await this.capture.start();this.clipSaved=false;this.recording=true;
     this.coverage.reset();this.coverageMilestoneSeen=false;this.updateCoverage(undefined);this.showCoverage(2300);
     console.info('SELF_CAMERA_CAPTURE_STARTED '+JSON.stringify({source:'ar-engine-rear-world'}));
    }
-  }catch(e){this.status=(e as Error).message;this.info=true;this.recording=false;}
+  }catch(e){
+   // A failed stop keeps the recording alive for retry; a failed start keeps the
+   // preview alive. Neither may pop the blocking capture-info panel.
+   console.error('SELF_CAMERA_TOGGLE_FAILED '+String(e));
+   if(this.recording)this.captureIssue=this.tr('还没有完全停止，请再轻触一次。','Not fully stopped yet; tap once more.');
+   else this.captureIssue=this.tr('这次拍摄没能开始，请再试一次。','This capture could not start; please try again.');
+  }
   finally{this.busy=false;}
  }
  private async leave():Promise<void>{
-  if(this.recording){this.captureIssue=this.tr('拍摄还在继续。轻触下方方形按钮，结束后会回到星空。','Capture is still running. Tap the square button below to finish.');this.info=true;return;}
+  if(this.recording){console.info('SELF_CAMERA_LEAVE_BLOCKED_RECORDING');return;}
   this.onClose();
  }
  private async discardLastClip():Promise<void>{
@@ -164,7 +179,13 @@ export struct CameraCaptureView {
     console.info('SELF_CAMERA_COORDINATES '+JSON.stringify({rawWidth:w,rawHeight:h,previewRotation:rotation,lensOrientation:lens,displayRotation:displayDegrees,front,mirrored:this.mirrorOverlay,viewportWidth:this.viewportWidth,viewportHeight:this.viewportHeight}));
    }
   };
-  capture.onError=(message:string)=>{if(epoch!==this.epoch)return;this.ready=false;this.recording=false;this.status=message;this.info=true;capture.dispose();};
+  capture.onError=(message:string)=>{
+   if(epoch!==this.epoch)return;
+   console.error('SELF_CAMERA_SESSION_ERROR '+message);
+   // Mid-capture errors never pop the blocking panel and never terminate the
+   // session; the clip stays submittable and the ring keeps its locked look.
+   if(this.recording)return;
+   this.ready=false;this.recording=false;this.status=message;this.info=true;capture.dispose();};
   try{const context=this.getUIContext().getHostContext() as common.UIAbilityContext;
    this.hostContext=context;
    capture.onViewport(this.previewVpW||this.viewportWidth,this.previewVpH||this.viewportHeight,this.viewportWidth,this.viewportHeight);
@@ -172,7 +193,10 @@ export struct CameraCaptureView {
    if(!this.expired&&epoch===this.epoch){
     this.status=label;
     this.localGuide.onAvailable=(ok:boolean)=>{if(epoch===this.epoch)this.detection=ok;};
-    this.localGuide.onError=(message:string)=>{if(epoch===this.epoch){this.status=message;this.detection=false;this.info=true;this.seek();}};
+    this.localGuide.onError=(message:string)=>{if(epoch===this.epoch){
+     console.error('SELF_GUIDE_ERROR '+message);
+     if(this.recording)return;
+     this.status=message;this.detection=false;this.info=true;this.seek();}};
     this.localGuide.onResult=(face)=>{
      if(epoch!==this.epoch||this.expired)return;
      const geometry=previewGeometry(this.rawWidth,this.rawHeight,this.cameraRotation,this.viewportWidth,this.viewportHeight,this.actualFront&&this.mirrorOverlay);
@@ -282,7 +306,7 @@ export struct CameraCaptureView {
     if(this.ready){Text(this.tr('拍摄仅用于这次建模','This capture is used only for this model')).id('camera-preview-active').fontSize(12).fontColor('#EFFFFFFF').textShadow({radius:2,color:'#90000000',offsetY:1}).margin({top:12,bottom:28})}
     else{Text(this.tr('正在连接相机…','Connecting camera…')).fontSize(12).fontColor('#D6FFFFFF').margin({bottom:28})}
    }.width('100%').height('100%')
-   if(this.info||(!this.ready&&!this.busy)){
+   if(this.info||(!this.ready&&!this.busy&&!this.recording&&!this.clipSaved)){
     Column({space:14}){
      Text(this.tr('拍摄说明','Capture info')).fontSize(20).fontColor(Color.White)
      Text(this.tr('保持表情自然，让另一人缓慢移动镜头，留下多个视角。','Keep a relaxed expression while someone slowly moves the camera around you.')).fontSize(15).fontColor('#EEFFFFFF')

@@ -58,7 +58,8 @@ export class LocalFaceGuide {
    await this.processBytes(bytes,w,h,format,rotation,began,frame);
   }catch(e){
    console.info('SELF_CAMERA_READ_ERROR '+stage+' '+JSON.stringify(e));this.onResult(undefined);this.tracker.reset();
-   if(++this.errors>=3){this.onAvailable(false);this.stopped=true;await this.cancelRecording();this.onError('相机画面读取失败（'+stage+'），请重新打开：'+JSON.stringify(e));}
+   if(++this.errors>=3&&!this.recording){this.onAvailable(false);this.stopped=true;await this.cancelRecording();this.onError('相机画面读取失败（'+stage+'），请重新打开：'+JSON.stringify(e));}
+   if(this.recording&&this.errors===3)console.info('SELF_GUIDE_ERROR_HELD_DURING_RECORDING '+stage);
    try{await frame.release();}catch(_){}
   }
  }
@@ -72,7 +73,10 @@ export class LocalFaceGuide {
   try{await this.task;}
   catch(e){
    console.info('SELF_CAMERA_READ_ERROR ar-bytes '+JSON.stringify(e));this.onResult(undefined);this.tracker.reset();
-   if(++this.errors>=3){this.onAvailable(false);this.stopped=true;await this.cancelRecording();this.onError('相机画面读取失败（AR），请重新打开：'+JSON.stringify(e));}
+   // Never kill an active recording: the clip stays submittable and reconstruction
+   // (SLAM-driven) is unaffected; degrade guidance only.
+   if(++this.errors>=3&&!this.recording){this.onAvailable(false);this.stopped=true;await this.cancelRecording();this.onError('相机画面读取失败（AR），请重新打开：'+JSON.stringify(e));}
+   if(this.recording&&this.errors===3)console.info('SELF_GUIDE_ERROR_HELD_DURING_RECORDING ar');
   }
  }
  private statsAt:number=0;
@@ -168,7 +172,8 @@ export class LocalFaceGuide {
    }
   }catch(e){
    console.info('SELF_CAMERA_READ_ERROR '+stage+' '+JSON.stringify(e));this.onResult(undefined);this.tracker.reset();
-   if(++this.errors>=3){this.onAvailable(false);this.stopped=true;await this.cancelRecording();this.onError('相机画面读取失败（'+stage+'），请重新打开：'+JSON.stringify(e));}
+   if(++this.errors>=3&&!this.recording){this.onAvailable(false);this.stopped=true;await this.cancelRecording();this.onError('相机画面读取失败（'+stage+'），请重新打开：'+JSON.stringify(e));}
+   if(this.recording&&this.errors===3)console.info('SELF_GUIDE_ERROR_HELD_DURING_RECORDING '+stage);
   }finally{try{await pixel?.release();}catch(_){}if(frame){try{await frame.release();}catch(_){}}}
  }
  async startRecording(filesDir:string):Promise<void>{

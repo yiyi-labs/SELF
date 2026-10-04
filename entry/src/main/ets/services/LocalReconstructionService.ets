@@ -30,7 +30,14 @@ export class LocalReconstructionService {
   async beginCapture(context:common.UIAbilityContext):Promise<string>{
     if(this.jobId){await this.quietClose();}
     const jobId=util.generateRandomUUID(false).replace(/-/g,'');
-    await this.client.create(context.filesDir,jobId,256*1024*1024);
+    // The previous build command can still be settling in the native gate; one
+    // short retry absorbs the transient so the shutter is never blocked long.
+    try{await this.client.create(context.filesDir,jobId,256*1024*1024);}
+    catch(error){
+      if(!String(error).includes('in flight'))throw new Error(String(error));
+      await new Promise<void>((resolve)=>setTimeout(resolve,2000));
+      await this.client.create(context.filesDir,jobId,256*1024*1024);
+    }
     this.jobId=jobId;this.lastError='';
     console.info('SELF_LOCAL_RECON_CREATED '+jobId);
     return jobId;
