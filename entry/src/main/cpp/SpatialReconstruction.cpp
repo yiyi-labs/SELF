@@ -366,7 +366,10 @@ void SpatialReconstruction::doReplay(const Json& j) {
         frame.imageWidth = pushW; frame.imageHeight = pushH;
         frame.focalX = intr.at("fx").get<float>(); frame.focalY = intr.at("fy").get<float>();
         frame.principalX = intr.at("cx").get<float>(); frame.principalY = intr.at("cy").get<float>();
-        for (int d = 0; d < 8; ++d) frame.distortionCoef[d] = intr.at("distortion8")[d].get<float>();
+        // distortion8 is absent in records sealed by the brief string-record build
+        // (2026-10-05 11:40-11:51): treat as zero distortion for those packages.
+        const Json& dist = intr.contains("distortion8") ? intr.at("distortion8") : Json::array({0.f,0.f,0.f,0.f,0.f,0.f,0.f,0.f});
+        for (int d = 0; d < 8; ++d) frame.distortionCoef[d] = d < static_cast<int>(dist.size()) ? dist[d].get<float>() : 0.f;
         frame.position[0] = trans[0]; frame.position[1] = trans[1]; frame.position[2] = trans[2];
         frame.rotation[0] = quat[0]; frame.rotation[1] = quat[1]; frame.rotation[2] = quat[2]; frame.rotation[3] = quat[3];
         int64_t ts = std::stoll(record.at("timestamps").at("imageTsNs").get<std::string>());

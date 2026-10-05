@@ -490,7 +490,10 @@ std::string frameRecordJson(const ArchiveCandidate& c) {
         "],\"quatNorm\":" + std::to_string(c.quatNorm) + ",\"kind\":\"camera-raw-c2w\"}" +
         ",\"intrinsics\":{\"fx\":" + std::to_string(c.fx) + ",\"fy\":" + std::to_string(c.fy) +
         ",\"cx\":" + std::to_string(c.cx) + ",\"cy\":" + std::to_string(c.cy) +
-        ",\"w\":" + std::to_string(c.intrW) + ",\"h\":" + std::to_string(c.intrH) + "}" +
+        ",\"w\":" + std::to_string(c.intrW) + ",\"h\":" + std::to_string(c.intrH) +
+        ",\"distortion8\":[" + std::to_string(c.distortion[0]) + "," + std::to_string(c.distortion[1]) + "," +
+        std::to_string(c.distortion[2]) + "," + std::to_string(c.distortion[3]) + "," + std::to_string(c.distortion[4]) + "," +
+        std::to_string(c.distortion[5]) + "," + std::to_string(c.distortion[6]) + "," + std::to_string(c.distortion[7]) + "]}" +
         ",\"timestamps\":{\"imageTsNs\":\"" + std::to_string(c.imageTsNs) + "\",\"arTsNs\":\"" + std::to_string(c.arTsNs) + "\"" +
         ",\"videoSample\":null,\"videoSampleNote\":\"analysis-encoded-video-has-no-verified-exposure-binding\"}" + face + "}\n";
     return s;
