@@ -1,9 +1,16 @@
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { webview } from '@kit.ArkWeb';
-import { RendererBridge, Envelope, MessagePayload, GsViewSnapshot } from '../bridge/RendererBridge';
+import native from 'libself_native.so';
+import { common } from '@kit.AbilityKit';
+import { RendererBridge, Envelope, MessagePayload, GsViewSnapshot, GsFaceBox, GsFacePoint } from '../bridge/RendererBridge';
 
 export interface GsSelection {regionId:string;count:number;total:number;x:number;y:number;}
 export interface GsCapture {width:number;height:number;images:number;view?:GsViewSnapshot;}
+interface DetectFacePoint {x:number;y:number;}
+interface DetectFaceBox {x:number;y:number;width:number;height:number;confidence?:number;landmarks?:DetectFacePoint[];}
+interface DetectFrameResult {faces?:DetectFaceBox[];rawFaces?:number;peakScore?:number;processingMs?:number;}
+interface PendingDetect {snapshotId:string;width:number;height:number;}
+interface ProfileSidecar {schemaVersion:number;savedAt:number;assetId:string;viewer:string;portraitView:Record<string,Object>;}
 
 /** App-private 3DGS bytes served only to the bundled, offline viewer. */
 @Component
@@ -28,7 +35,10 @@ export struct GaussianPortraitSurface {
   private capture:GsCapture|undefined=undefined;
   private clean:ArrayBuffer|undefined=undefined;
   private lastCommand:string='';
-  aboutToDisappear():void{this.bridge.dispose();this.clean=undefined;this.selection=undefined;this.capture=undefined;}
+  private pendingDetect:PendingDetect|undefined=undefined;
+  private detectBusy:boolean=false;
+  private snapshotDumpCount:number=0;
+  aboutToDisappear():void{this.bridge.dispose();this.clean=undefined;this.selection=undefined;this.capture=undefined;this.pendingDetect=undefined;}
 
   private commandChanged():void {
     if(!this.bridge.ready||!this.editCommand||this.editCommand===this.lastCommand)return;
@@ -39,6 +49,81 @@ export struct GaussianPortraitSurface {
     try{this.controller.runJavaScript('window.selfViewerLanguage&&selfViewerLanguage('+JSON.stringify(this.language)+')');}catch(_){}
   }
   private languageChanged():void{this.pushLanguage();}
+  /** Viewer asked for a face detection on a rendered snapshot: run the SAME
+   *  device-local detector the capture pipeline uses (no new camera, no AR
+   *  session, pixels never leave the device). */
+  private async runPendingDetect(bytes:ArrayBuffer):Promise<void>{
+    const pending=this.pendingDetect;
+    this.pendingDetect=undefined;
+    if(!pending||this.detectBusy)return;
+    this.detectBusy=true;
+    try{
+      // One-time diagnostic dump of the first two snapshots (raw RGBA, device
+      // files only): lets on-device investigations verify what the detector
+      // actually saw without any image leaving the device.
+      if(this.snapshotDumpCount<2){
+        this.snapshotDumpCount++;
+        try{
+          const hostContext=this.getUIContext().getHostContext() as common.UIAbilityContext;
+          const dump=fs.openSync(hostContext.filesDir+'/snapshot-debug-'+pending.snapshotId+'.rgba',
+            fs.OpenMode.READ_WRITE|fs.OpenMode.CREATE|fs.OpenMode.TRUNC);
+          try{fs.writeSync(dump.fd,bytes);}finally{fs.closeSync(dump);}
+          console.info('SELF_GS_SNAPSHOT_DUMP '+pending.snapshotId+' '+pending.width+'x'+pending.height+' '+bytes.byteLength);
+        }catch(error){console.warn('SELF_GS_SNAPSHOT_DUMP_FAILED '+String(error));}
+      }
+      const request=JSON.stringify({op:'frame',width:pending.width,height:pending.height,
+        timestamp:Date.now(),record:false,detect:true,minScore:55});
+      const result=JSON.parse((await native.camera(request,bytes)).json) as DetectFrameResult;
+      const faces:GsFaceBox[]=[];
+      for(const face of result.faces??[]){
+        const landmarks:GsFacePoint[]=[];
+        for(const point of face.landmarks??[])landmarks.push({x:Number(point.x),y:Number(point.y)});
+        faces.push({x:Number(face.x),y:Number(face.y),width:Number(face.width),height:Number(face.height),
+          confidence:Number(face.confidence??0),landmarks});
+      }
+      console.info('SELF_GS_SNAPSHOT_DETECT '+JSON.stringify({snapshotId:pending.snapshotId,
+        faces:faces.length,rawFaces:result.rawFaces??0,ms:Math.round(result.processingMs??0)}));
+      this.bridge.send('DETECT_RESULT',{snapshotId:pending.snapshotId,faces,peakScore:result.peakScore??0});
+    }catch(error){
+      console.error('SELF_GS_SNAPSHOT_DETECT_FAILED '+String(error));
+      try{this.bridge.send('DETECT_RESULT',{snapshotId:pending.snapshotId,faces:[]});}catch(_){}
+    }finally{
+      this.detectBusy=false;
+    }
+  }
+  /** Persist the compact portrait profile the viewer derived from THIS ply:
+   *  full detail to the sidecar, and a merged view.json so the next open
+   *  starts framed without re-running localization. view.json must stay
+   *  within the 4KB serving guard — oversized merges keep the sidecar only. */
+  private persistPortraitProfile(portraitView:Record<string,Object>):void{
+    try{
+      const directory=this.viewPath.substring(0,this.viewPath.lastIndexOf('/'));
+      if(!directory)return;
+      const envelope:ProfileSidecar={schemaVersion:1,savedAt:Date.now(),assetId:this.bridge.assetId,
+        viewer:'portrait-focus-v1',portraitView:portraitView};
+      this.writeTextAtomic(directory+'/portrait.profile.json',JSON.stringify(envelope));
+      if(fs.accessSync(this.viewPath)){
+        const merged=JSON.parse(fs.readTextSync(this.viewPath)) as Record<string,Object>;
+        merged['portraitView']=portraitView;
+        const text=JSON.stringify(merged);
+        if(text.length<=3800){
+          this.writeTextAtomic(this.viewPath,text);
+          console.info('SELF_GS_PROFILE_SAVED '+JSON.stringify({viewBytes:text.length,dir:directory}));
+        }else{
+          console.warn('SELF_GS_PROFILE_VIEW_SKIPPED size '+text.length);
+        }
+      }
+    }catch(error){console.error('SELF_GS_PROFILE_SAVE_FAILED '+String(error));}
+  }
+  private writeTextAtomic(path:string,text:string):void{
+    const temporary=path+'.tmp';
+    const file=fs.openSync(temporary,fs.OpenMode.READ_WRITE|fs.OpenMode.CREATE|fs.OpenMode.TRUNC);
+    try{
+      fs.writeSync(file.fd,text);
+      fs.fsyncSync(file.fd);
+    }finally{fs.closeSync(file);}
+    fs.renameSync(temporary,path);
+  }
   private connected():void {
     const match=/\/models\/([a-f0-9]{32})\//.exec(this.gaussianPath.replace(/\\/g,'/'));
     if(!match){this.onFailure('个人模型路径不正确');return;}
@@ -47,6 +132,19 @@ export struct GaussianPortraitSurface {
     this.bridge.onMessage=(message:Envelope)=>{
       if(message.type==='READY'){this.onReady();this.commandChanged();}
       if(message.type==='GS_FAILED')this.onEditFailure(message.payload.message||'圈选暂时不可用');
+      if(message.type==='GS_DETECT_REQUEST'){
+        const payload=message.payload;
+        if(payload.snapshotId&&payload.width&&payload.height){
+          const pending:PendingDetect={snapshotId:payload.snapshotId,width:payload.width,height:payload.height};
+          this.pendingDetect=pending;
+        }
+        return;
+      }
+      if(message.type==='GS_PROFILE'){
+        const portraitView=message.payload.portraitView;
+        if(portraitView)this.persistPortraitProfile(portraitView as Record<string,Object>);
+        return;
+      }
       if(message.type==='GS_SELECTION'&&message.payload.count!==undefined&&message.payload.total!==undefined&&
         message.payload.x!==undefined&&message.payload.y!==undefined)
         this.selection={regionId:message.payload.regionId||'gs-selected',count:message.payload.count,total:message.payload.total,x:message.payload.x,y:message.payload.y};
@@ -57,6 +155,10 @@ export struct GaussianPortraitSurface {
       if(message.type==='GS_TONE'&&message.payload.light!==undefined)this.onBackgroundTone(message.payload.light);
     };
     this.bridge.onBytes=(kind:string,bytes:ArrayBuffer)=>{
+      if(kind==='gs-snapshot'){
+        if(this.pendingDetect)this.runPendingDetect(bytes);
+        return;
+      }
       if(kind==='gs-mask'&&this.selection){
         const selection=this.selection;this.selection=undefined;
         if(bytes.byteLength!==selection.total)return;
