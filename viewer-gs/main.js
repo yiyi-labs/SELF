@@ -258,12 +258,12 @@ async function start(){
       let lastInteraction=-2000;
       const interaction=()=>{if(performance.now()-lastInteraction>1800){lastInteraction=performance.now();console.log('SELF_GS_VIEWER_INTERACTION');}};
       const pointer=event=>{const r=canvas.getBoundingClientRect();return {x:event.clientX-r.left,y:event.clientY-r.top};};
-      const movePointers=new Map();let pinchDistance=0;
+      const movePointers=new Map();let pinchDistance=0,pinchStartZoom=0,pinchStartGap=0;
       const pointerGap=()=>{const points=[...movePointers.values()];return Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y);};
       canvas.addEventListener('pointerdown',event=>{interaction();touching=true;lastX=event.clientX;lastY=event.clientY;canvas.setPointerCapture(event.pointerId);
         if(mode==='move'){
           movePointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
-          if(movePointers.size===2)pinchDistance=pointerGap();
+          if(movePointers.size===2){pinchDistance=pointerGap();pinchStartZoom=zoom;pinchStartGap=pinchDistance;}
           return;
         }
         if(mode==='lasso'){polygon=[pointer(event)];drawOutline();}});
@@ -276,8 +276,12 @@ async function start(){
           movePointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
           if(movePointers.size>=2){
             const distance=pointerGap();
-            if(pinchDistance>4&&distance>4)targetZoom=clampZoom(targetZoom*pinchDistance/distance);
-            pinchDistance=distance;
+            // Anchored pinch: distance from THIS gesture's start, not cumulative.
+            // Both current and target stay in sync — no interpolation lag causes drift.
+            if(pinchStartGap>4&&distance>4){
+              const next=clampZoom(pinchStartZoom*pinchStartGap/distance);
+              zoom=next;targetZoom=next;
+            }
           }else{
             targetYaw=Math.max(yawBounds[0],Math.min(yawBounds[1],targetYaw+(event.clientX-lastX)*.008));
             targetPitch=Math.max(pitchBounds[0],Math.min(pitchBounds[1],targetPitch+(event.clientY-lastY)*.008));
@@ -285,7 +289,9 @@ async function start(){
         }
         lastX=event.clientX;lastY=event.clientY;});
       canvas.addEventListener('pointerup',event=>{if(mode==='move'){
+        const wasPinch=movePointers.size>=2;
         movePointers.delete(event.pointerId);touching=movePointers.size>0;pinchDistance=0;
+        if(wasPinch)lastPinchEnd=performance.now(); // suppress double-tap after pinch release
         if(touching){const remaining=movePointers.values().next().value;lastX=remaining.x;lastY=remaining.y;}
         return;
       }if(!touching)return;touching=false;if(mode!=='lasso')return;
@@ -310,15 +316,17 @@ async function start(){
           report('SELECTED',t('selected',selections.length));
         }catch(error){send('GS_FAILED',{message:String(error)});report('SELECTION_FAILED',String(error));}
         polygon=[];drawOutline();});
-      canvas.addEventListener('pointercancel',event=>{movePointers.delete(event.pointerId);touching=movePointers.size>0;pinchDistance=0;
+      canvas.addEventListener('pointercancel',event=>{if(movePointers.size>=2)lastPinchEnd=performance.now();movePointers.delete(event.pointerId);touching=movePointers.size>0;pinchDistance=0;
         if(touching){const remaining=movePointers.values().next().value;lastX=remaining.x;lastY=remaining.y;}
         polygon=[];drawOutline();});
       canvas.addEventListener('wheel',event=>{targetZoom=clampZoom(targetZoom*Math.exp(event.deltaY*.001));event.preventDefault();},{passive:false});
-      // Double-tap resets to the portrait framing; a late async focus result can
-      // never fight the user because reset only acts on the CURRENT view state.
-      let lastTap=0;
+      // Double-tap resets to the portrait framing. Must NOT fire after a pinch:
+      // lifting two fingers looks like two rapid taps to a naive timer.
+      // Track whether multi-touch was active; suppress reset for 400ms after.
+      let lastTap=0,lastPinchEnd=-10000;
       canvas.addEventListener('pointerup',event=>{
         const now=performance.now();
+        if(now-lastPinchEnd<400)return; // pinch just ended — this is a finger release, not a tap
         if(now-lastTap<320&&movePointers.size===0){
           targetYaw=0;targetPitch=0;targetZoom=openingZoom;app.renderNextFrame=true;
         }
