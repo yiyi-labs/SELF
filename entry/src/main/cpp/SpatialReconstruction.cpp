@@ -286,7 +286,12 @@ void SpatialReconstruction::doReplay(const Json& j) {
     int64_t t0 = 0, base = 0;
     if (rebaseTime) { t0 = 0; base = std::chrono::duration_cast<std::chrono::nanoseconds>(
         std::chrono::system_clock::now().time_since_epoch()).count(); }
-    std::vector<uint8_t> rgb;
+    // OWNED per-frame RGB buffers, retained until this session is destroyed:
+    // PushFrame's imageData ownership is unspecified by the header — the SDK may
+    // defer reads. Reusing one vector made all 29 frames contain the LAST frame's
+    // pixels by the time the SDK processed them (zero parallax -> BUILD failure
+    // 1023700007 on 2026-10-05). This mirrors the live path's frames_ retention.
+    std::vector<std::vector<uint8_t>> ownedFrames;
     int64_t lastTs = 0;
     // Portrait framing evidence: run the same device-local face detector on each
     // replayed frame and persist normalized boxes + the frame's own pose/K sidecar.
@@ -326,7 +331,8 @@ void SpatialReconstruction::doReplay(const Json& j) {
             quat[2] = qw * rz + qz * rw;
             quat[3] = qw * rw - qz * rz;
         }
-        rgb.assign(static_cast<size_t>(pushW) * pushH * 3, 0);
+        ownedFrames.emplace_back(static_cast<size_t>(pushW) * pushH * 3, 0);
+        uint8_t* rgb = ownedFrames.back().data();
         const uint8_t* yPlane = nv21.data();
         const uint8_t* cPlane = yPlane + static_cast<size_t>(w) * h;
         // NV21 -> BT.601 limited-range RGB, then optional 90-deg CW rotation into the
@@ -340,9 +346,9 @@ void SpatialReconstruction::doReplay(const Json& j) {
                 const int g = static_cast<int>(1.164f * (yy - 16) - 0.813f * v - 0.391f * u);
                 const int b = static_cast<int>(1.164f * (yy - 16) + 2.018f * u);
                 uint8_t* dst;
-                if (rotate && orientation == "cw") dst = rgb.data() + (static_cast<size_t>(x) * pushW + (h - 1 - y)) * 3;
-                else if (rotate) dst = rgb.data() + (static_cast<size_t>(pushH - 1 - x) * pushW + y) * 3;
-                else dst = rgb.data() + (static_cast<size_t>(y) * w + x) * 3;
+                if (rotate && orientation == "cw") dst = rgb + (static_cast<size_t>(x) * pushW + (h - 1 - y)) * 3;
+                else if (rotate) dst = rgb + (static_cast<size_t>(pushH - 1 - x) * pushW + y) * 3;
+                else dst = rgb + (static_cast<size_t>(y) * w + x) * 3;
                 dst[0] = static_cast<uint8_t>(r < 0 ? 0 : r > 255 ? 255 : r);
                 dst[1] = static_cast<uint8_t>(g < 0 ? 0 : g > 255 ? 255 : g);
                 dst[2] = static_cast<uint8_t>(b < 0 ? 0 : b > 255 ? 255 : b);
@@ -398,7 +404,7 @@ void SpatialReconstruction::doReplay(const Json& j) {
         check(ts > lastTs, "Archive timestamps out of order at frame " + std::to_string(i));
         lastTs = ts;
         frame.timestamp = ts;
-        frame.imageData = rgb.data();
+        frame.imageData = ownedFrames.back().data();
         frame.format = SPATIAL_RECON_IMAGEDATA_FORMAT_RGB;
         const auto pushResult = api_.push(session_, &frame);
         if (pushResult != SPATIAL_RECON_STATUS_SUCCESS) {

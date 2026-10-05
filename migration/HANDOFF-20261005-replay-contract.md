@@ -118,3 +118,20 @@ SDK 错误码。
 3. distortion8 缺失包是否应先排除（等一个带完整字段的新包再定论）；
 4. 若全部方位变体失败，是否回退主路径为 PushARFrame live（归档继续保留，
    重放作为后续任务）。
+
+
+## 勘误（2026-10-05 12:30，本轮实施时发现）
+
+1. **第三节 vs 第六节矩阵矛盾**：第三节正确描述了代码实际（CW 加补偿 q'=q⊗qz(-90°)）；
+   第六节矩阵行 #1 的"原始q"是**文档笔误**——12:06 和 12:10 两次失败实验实际都用了
+   补偿 q。矩阵行 #4"显示向q"从未测试。
+
+2. **新发现的更可能根因**（优先级高于方向假说）：doReplay 循环中复用单一
+   std::vector<uint8_t> 作为 RGB 缓冲——每帧 assign() 覆写 + data() 传指针。
+   SDK 头文件不保证 PushFrame 同步深拷贝 imageData。若延迟读取，全部 29 帧
+   内容=最后一帧（零视差）→ 构建初始化必然失败（1023700007）。
+   原 S 工程 live PushFrame 路径专门保留了逐帧缓冲（frames_ 成员，
+   注释"RGB ownership is unspecified by PushFrame documentation:
+   retain exact buffers until DestroySession"），重放路径遗漏了此关键设计。
+   **修复**：改为 per-frame owned buffer（ownedFrames vector-of-vectors），
+   保留到会话销毁。此修复与方向无关——即使方向也错，缓冲修复仍是必要前提。
