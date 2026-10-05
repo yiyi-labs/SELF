@@ -63,6 +63,7 @@ struct SelfMirrorPage {
   @State legacyEditorOpen:boolean=false;
   @State personalReady:boolean=false;
   @State personalBackdropLight:boolean=false;
+  @State carePanelOpen:boolean=false;
   @State originMode:boolean=true;
   @State skyOpen:boolean=false;
   @State starItems:PortraitStar[]=[];
@@ -728,6 +729,7 @@ struct SelfMirrorPage {
     this.clearStarNameFocus();this.starNameController.stopEditing();
     if(this.reconTimer>=0)clearInterval(this.reconTimer);this.reconTimer=-1;this.reconJob='';
     this.reconstructionActive=false;this.syncReconstructionActivity();
+    LocalReconstructionService.shared().buildSettled();
     const path=this.context.filesDir+'/reconstruction-pending.json';if(fs.accessSync(path))fs.unlinkSync(path);
   }
   private async pollReconstruction():Promise<void>{
@@ -805,17 +807,17 @@ struct SelfMirrorPage {
       if(this.cancelledSubmissionId===attempt)throw new Error('recon_cancelled');
       const path=this.context.filesDir+'/captures/'+name;
       if(!fs.accessSync(path))throw new Error('拍摄文件没有找到');
-      // Only the clip bound to the current synchronized package can build; older
-      // clips carry no pose archive and are answered honestly, never faked.
-      const boundClip=service.currentClip();
-      if(!boundClip||boundClip!==name){
-        this.captureStatus=this.tr('这段拍摄没有同步采集包，暂时无法重建；请再拍一段新的。');
+      // ONE resolution entry for every path (fresh capture, history, retry):
+      // live binding first, then the disk package registry with hash identity.
+      const resolution=await service.resolve(this.context,name,path);
+      if(!resolution.ok||!resolution.package){
+        this.captureStatus=this.tr(resolution.message);
         this.subtitle=this.captureStatus;this.journey='failed';this.reconCanRetry=false;
-        console.info('SELF_RECON_CLIP_NOT_REPLAYABLE '+JSON.stringify({name,boundClip,package:service.packageInfo()}));
+        console.info('SELF_RECON_RESOLVE_FAILED '+JSON.stringify({name,failure:resolution.failure}));
         return;
       }
       // The phone builds this capture itself; no PC health probe, no upload.
-      const jobId=await service.build(this.context);
+      const jobId=await service.build(this.context,resolution.package);
       if(this.cancelledSubmissionId===attempt)throw new Error('recon_cancelled');
       this.trackReconstruction(jobId);
     }catch(error){
@@ -1506,6 +1508,7 @@ struct SelfMirrorPage {
           viewportWidth:this.surfaceWidth,viewportHeight:this.surfaceHeight,
           onBackgroundTone:(light:boolean)=>{if(this.personalBackdropLight!==light){
             this.getUIContext().animateTo({duration:this.motion?650:0,curve:Curve.EaseInOut},()=>{this.personalBackdropLight=light;});}},
+          onLibraryOpenChange:(open:boolean)=>{this.carePanelOpen=open;},
           onEnableCloud:()=>this.setCloudConsent(true),onDeclineCloud:()=>{this.setCloudConsent(false);},
           onReady:()=>{this.personalReady=true;this.captureStatus='';
             if(this.skyTransition==='loading'){this.finishGalaxyArrival();return;}
@@ -1571,7 +1574,7 @@ struct SelfMirrorPage {
       }.padding({left:this.wide?40:22,right:this.wide?40:22,top:42,bottom:12}).width('100%').position({x:0,y:0}).zIndex(30)
         .opacity(this.galaxyTravelId?0:1).enabled(!this.galaxyTravelId)
         .animation({duration:this.motion?650:0,curve:Curve.EaseInOut})
-      if(this.personalActive()&&!this.detail&&this.journey!=='forming'&&this.skyTransition==='idle'){
+      if(this.personalActive()&&!this.detail&&this.journey!=='forming'&&this.skyTransition==='idle'&&!this.carePanelOpen){
         Row({space:0}){
           Button({type:ButtonType.Normal,stateEffect:false}){
             Row({space:8}){
@@ -1600,7 +1603,7 @@ struct SelfMirrorPage {
           .shadow({radius:9,color:'#42101B31',offsetY:2})
           .position({x:Math.max(14,(this.surfaceWidth-277)/2),y:this.hasProgressCapsule()?(this.wide?104:164):(this.wide?42:105)}).zIndex(31)
       }
-      if(this.journey==='idle'&&!this.detail&&!this.galaxyTravelId){
+      if(this.journey==='idle'&&!this.detail&&!this.galaxyTravelId&&!this.carePanelOpen){
         Column({space:12}){
           if(this.skyOpen){
             Text(this.tr(this.galaxyCaption)).id('galaxy-caption').fontSize(this.wide?27:21).letterSpacing(2)
@@ -1623,7 +1626,7 @@ struct SelfMirrorPage {
             .textShadow({radius:5,color:'#7D101528',offsetY:2})}
         }.alignItems(HorizontalAlign.Start).width(Math.min(this.surfaceWidth-48,this.wide?460:340))
           .position({x:this.wide?50:26,y:Math.max(this.surfaceHeight*(this.skyOpen?.145:this.wide?.22:.18),
-            this.hasProgressCapsule()&&!this.wide?(this.personalActive()?224:178):0)})
+            this.hasProgressCapsule()&&!this.wide?(this.personalActive()?224:178):(!this.wide&&this.personalActive()?172:0))})
           .hitTestBehavior(HitTestMode.None).zIndex(5)
       }
       if(this.skyOpen&&!this.detail&&!this.galaxyTravelId){
@@ -1728,7 +1731,7 @@ struct SelfMirrorPage {
             }
           }.justifyContent(FlexAlign.Center)
           if(!this.detail&&!this.skyOpen&&!this.personalActive()){Text(this.journey==='forming'?'':this.tr('从一次轻轻的拍摄开始。')).fontSize(12).fontColor('#AFC1D6').textAlign(TextAlign.Center)}
-        }.width('100%').position({x:0,y:Math.max(0,this.surfaceHeight-(this.skyOpen?178:154))})
+        }.width('100%').position({x:0,y:Math.max(0,this.surfaceHeight-(this.skyOpen?132:154))})
           .hitTestBehavior(HitTestMode.Transparent).zIndex(10)
       }
       if(this.detail){Column(){this.panelCard()}.id('detail-panel').width(this.panelWidth()).height(this.panelHeight()).position({x:this.panelX(),y:this.panelY()})

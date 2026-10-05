@@ -126,6 +126,10 @@ Json detect(const std::vector<uint8_t>& rgba, int width, int height, int& rawFac
     return faces;
 }
 }
+Json detectFaces(const std::vector<uint8_t>& rgba, int width, int height) {
+    int rawFaces = 0, peakScore = 0;
+    return detect(rgba, width, height, rawFaces, peakScore);
+}
 nlohmann::json cameraProcess(const Json& request, const std::vector<uint8_t>& rgba) {
     std::lock_guard<std::mutex> lock(cameraMutex);
     const auto op = request.at("op").get<std::string>();

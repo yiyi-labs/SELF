@@ -8,15 +8,28 @@ import { ReconstructionCapability, ReconstructionClient, ReconstructionProgress 
 
 interface PlyHeader { vertexCount:number; strideBytes:number; xOffset:number; yOffset:number; zOffset:number; dataOffset:number; }
 interface RobustBounds { center:number[]; radius:number; }
+interface FaceObservation {
+  cx:number; cy:number; w:number; h:number;                 // normalized, image space
+  quat:number[]; translation:number[];                       // camera C2W (pushed/recorded space)
+  fx:number; fy:number; cx0:number; cy0:number; imgW:number; imgH:number;
+}
+interface PortraitFocus { center:number[]; distance:number; front:number[]; up:number[]; source:string; }
+interface ActiveBuild { pkgDir:string; jobId:string; }
+interface FocusSummary { center:number[]; distance:number; source:string; }
 interface AxisRange { low:number; high:number; }
 interface ReconstructionViewInit {
   schemaVersion:number; target:number[]; camera:number[]; up:number[];
   fovDegrees:number; targetFaceFraction:number; reconstructionMethod:string;
   viewerInit:string; pointCount:number; assetSha256:string; sourceSha256:string;
-  qualityWarnings?:string[];
+  sceneRadius?:number; qualityWarnings?:string[];
 }
 interface ArchiveBeginResult { ok:boolean; message?:string; }
 interface ArchiveEndResult { ok:boolean; state:string; captureId:string; candidates:number; written:number; dropped:number; error:string; }
+interface PackageManifest { captureId:string; state:string; videoFile?:string; videoSha256?:string; candidates?:number; written?:number; epochs?:number; }
+interface ResolvedPackage { dir:string; captureId:string; state:string; frames:number; source:'memory'|'disk'; }
+
+export type ResolveFailure='PACKAGE_NOT_FOUND'|'VIDEO_HASH_MISMATCH'|'PACKAGE_INVALID'|'INPUT_NOT_USABLE';
+export interface PackageResolution { ok:boolean; failure?:ResolveFailure; package?:ResolvedPackage; message:string; }
 
 /** Device-local reconstruction: package-first capture, serialized native tasks, honest states. */
 export interface LocalReconStatus { state:'capturing'|'building'|'paused'|'saved'|'failed'|'idle'; progress:number; frames:number; message:string; modelPath:string; }
@@ -28,6 +41,13 @@ export class LocalReconstructionService {
   // Single coordinator: heavy rebuild sequences run through one promise chain so a
   // busy verification build can never be raced by our own next command.
   private chain:Promise<void>=Promise.resolve();
+  // Disk package registry: rebuilt from capture-packages/*/manifest.json; the
+  // manifest is the source of truth, this index is always repairable from it.
+  private packagesReady:Promise<void>|undefined=undefined;
+  private packagesByClip:Map<string,ResolvedPackage>=new Map();
+  private jobQueue:string[]=[];
+  private activeBuild:ActiveBuild|null=null;
+  private waitingBuilds:Array<()=>void>=[];
   private jobId:string='';
   private jobClip:string='';
   private captureId:string='';
@@ -43,7 +63,65 @@ export class LocalReconstructionService {
     return attempt;
   }
   async probe():Promise<ReconstructionCapability>{return this.client.probe();}
-  currentJobId():string{return this.jobId;}
+  /**
+   * Disk registry for sealed capture packages. The manifest in each package dir is
+   * the source of truth; this index is derived and always rebuildable from it, so
+   * a crash between SEALED and registration is recovered on the next load.
+   */
+  private ensurePackagesLoaded(context:common.UIAbilityContext):Promise<void>{
+    if(!this.packagesReady){
+      this.packagesReady=(async():Promise<void>=>{
+        const root=context.filesDir+'/capture-packages';
+        if(!fs.accessSync(root))return;
+        for(const name of fs.listFileSync(root)){
+          const dir=root+'/'+name;
+          const manifestPath=dir+'/manifest.json';
+          try{
+            if(!fs.accessSync(manifestPath))continue;
+            const manifest=JSON.parse(fs.readTextSync(manifestPath)) as PackageManifest;
+            if(!manifest.captureId||!(manifest.videoFile))continue;
+            const pkg:ResolvedPackage={dir,captureId:manifest.captureId,
+              state:manifest.state??'',frames:manifest.written??0,source:'disk'};
+            // First registration wins; never overwrite a newer live registration
+            // with a stale scan result (scan and seal can overlap).
+            if(!this.packagesByClip.has(manifest.videoFile))this.packagesByClip.set(manifest.videoFile,pkg);
+            console.info('SELF_PACKAGE_INDEXED '+JSON.stringify({clip:manifest.videoFile,captureId:manifest.captureId,state:pkg.state,frames:pkg.frames}));
+          }catch(error){console.warn('SELF_PACKAGE_INDEX_SKIP '+name+' '+String(error));}
+        }
+      })();
+    }
+    return this.packagesReady;
+  }
+  /** Single resolution entry for every submit path (fresh capture / history / retry). */
+  async resolve(context:common.UIAbilityContext,clipName:string,videoPath:string|undefined):Promise<PackageResolution>{
+    // 1. Live in-memory binding from the capture that just finished.
+    if(this.jobClip===clipName&&(this.packageState==='SEALED'||this.packageState==='PARTIAL')&&this.packageFrames>=2){
+      return {ok:true,package:{dir:this.packageDir,captureId:this.captureId,state:this.packageState,frames:this.packageFrames,source:'memory'},message:''};
+    }
+    // 2. Disk registry (index loads once; a temporarily empty index is "loading",
+    //    never "not found").
+    await this.ensurePackagesLoaded(context);
+    const candidates=this.packagesByClip.get(clipName);
+    if(!candidates)return {ok:false,failure:'PACKAGE_NOT_FOUND',message:'这段拍摄没有对应的封存采集包。'};
+    if(candidates.state!=='SEALED'&&candidates.state!=='PARTIAL')
+      return {ok:false,failure:'PACKAGE_INVALID',message:'采集包状态异常（'+candidates.state+'）。'};
+    if(candidates.frames<2)return {ok:false,failure:'INPUT_NOT_USABLE',message:'采集包有效帧不足（'+candidates.frames+'）。'};
+    // Identity is captureId+manifest hash chain; the clip name is only a lookup
+    // key. Verify the manifest's video hash against the actual file.
+    const actualVideo=videoPath??(context.filesDir+'/captures/'+clipName);
+    if(!fs.accessSync(actualVideo))return {ok:false,failure:'VIDEO_HASH_MISMATCH',message:'找不到对应的原视频文件，无法核验采集包身份。'};
+    try{
+      const manifest=JSON.parse(fs.readTextSync(candidates.dir+'/manifest.json')) as PackageManifest;
+      if(manifest.videoSha256){
+        const sha=await this.sha256File(actualVideo);
+        if(sha!==manifest.videoSha256)
+          return {ok:false,failure:'VIDEO_HASH_MISMATCH',message:'原视频与采集包记录不一致（可能被替换或转码）。'};
+      }
+    }catch(error){
+      return {ok:false,failure:'PACKAGE_INVALID',message:'采集包清单读取失败。'};
+    }
+    return {ok:true,package:candidates,message:''};
+  }
   /** Binds the just-finished recording file to the capture package that can rebuild it. */
   markClip(name:string):void{this.jobClip=name;}
   currentClip():string{return this.jobClip;}
@@ -75,39 +153,64 @@ export class LocalReconstructionService {
     }
     return this.captureId;
   }
-  /** Capture stop: seal the package with the recording's hash, then bind the clip. */
+  /** Capture stop: seal the package with the recording's hash, then bind + register. */
   async finishCapture(clipName:string,videoPath:string,durationMs:number):Promise<ArchiveEndResult>{
     const sha=await this.sha256File(videoPath);
     const end=JSON.parse((await native.arCamera(JSON.stringify({op:'archiveEnd',videoSha256:sha,videoFile:clipName,durationMs}))).json) as ArchiveEndResult;
     this.packageState=end.state;this.packageFrames=end.written;
     this.markClip(clipName);
+    // Register immediately: the disk registry must reflect new seals without
+    // waiting for the next launch scan (manifest stays the source of truth).
+    this.packagesByClip.set(clipName,{dir:this.packageDir,captureId:this.captureId,
+      state:end.state,frames:end.written,source:'memory'});
     console.info('SELF_ARCHIVE_SEALED '+JSON.stringify(end));
     return end;
   }
   /**
-   * User-facing build. Preferred: the live PushARFrame control session (verified
-   * path, A). Fallback when no live session exists: offline PushFrame replay of
-   * the sealed package (B) - this also survives app exit and device restart.
+   * User-facing build with a single-owner queue. Same package re-clicked reuses
+   * the active job; a different package waits its turn instead of failing. The
+   * live PushARFrame session is preferred when it belongs to THIS package;
+   * anything else (history, restart, busy) replays the sealed package.
    */
-  async build(context:common.UIAbilityContext):Promise<string>{
-    if(this.liveJobId){
-      const id=this.liveJobId;this.liveJobId='';this.jobId=id;this.lastError='';
-      try{await native.arCamera('{"op":"close"}');}catch(_){}
-      await this.client.start();
-      console.info('SELF_RECON_LIVE_STARTED '+id);
-      return id;
+  async build(context:common.UIAbilityContext,pkg:ResolvedPackage):Promise<string>{
+    if(this.activeBuild&&this.activeBuild.pkgDir===pkg.dir)return this.activeBuild.jobId;
+    const useLive=this.liveJobId&&pkg.source==='memory';
+    const jobId=useLive?this.liveJobId!:util.generateRandomUUID(false).replace(/-/g,'');
+    if(useLive)this.liveJobId='';
+    if(this.activeBuild){
+      console.info('SELF_RECON_QUEUED '+jobId+' behind '+this.activeBuild.jobId+' pkg='+pkg.captureId);
+      await new Promise<void>((resolve)=>{this.waitingBuilds.push(resolve);});
     }
-    if(this.packageState!=='SEALED'&&this.packageState!=='PARTIAL')
-      throw new Error(this.packageState===''?'这段拍摄没有同步采集包，无法重建；请再拍一段新的。':'采集包尚未封存（'+this.packageState+'）');
-    if(this.packageFrames<2)throw new Error('采集包有效帧不足（'+this.packageFrames+'），请重新拍摄');
-    const replayJobId=util.generateRandomUUID(false).replace(/-/g,'');
-    this.jobId=replayJobId;this.lastError='';
-    try{await native.arCamera('{"op":"close"}');}catch(_){}
-    await this.run(async():Promise<ReconstructionProgress>=>{
-      return await this.freshClient().replay(context.filesDir,replayJobId,256*1024*1024,this.packageDir,false);
-    });
-    console.info('SELF_RECON_REPLAY_STARTED '+replayJobId+' pkg='+this.captureId+' frames='+this.packageFrames);
-    return replayJobId;
+    this.activeBuild={pkgDir:pkg.dir,jobId};
+    this.jobId=jobId;this.lastError='';
+    try{
+      if(useLive){
+        try{await native.arCamera('{"op":"close"}');}catch(_){}
+        await this.client.start();
+        console.info('SELF_RECON_LIVE_STARTED '+jobId);
+      }else{
+        try{await native.arCamera('{"op":"close"}');}catch(_){}
+        await this.run(async():Promise<ReconstructionProgress>=>{
+          return await this.freshClient().replay(context.filesDir,jobId,256*1024*1024,pkg.dir,false);
+        });
+        console.info('SELF_RECON_REPLAY_STARTED '+jobId+' pkg='+pkg.captureId+' frames='+pkg.frames);
+      }
+      return jobId;
+    }catch(error){
+      this.activeBuild=null;this.jobId='';this.releaseNextBuild();
+      throw error instanceof Error?error:new Error(String(error));
+    }
+  }
+  /** Releases the queued build lock when the current job settles (page calls on terminal states). */
+  buildSettled():void{
+    if(!this.activeBuild)return;
+    console.info('SELF_RECON_BUILD_SETTLED '+this.activeBuild.jobId);
+    this.activeBuild=null;
+    this.releaseNextBuild();
+  }
+  private releaseNextBuild():void{
+    const next=this.waitingBuilds.shift();
+    if(next)next();
   }
   /**
    * Verification leg B (task order: A completes and releases first): after the
@@ -227,11 +330,13 @@ export class LocalReconstructionService {
     const directory=context.filesDir+'/models/'+jobId;
     this.ensureDir(directory);
     assets.writeAtomic(directory+'/portrait.gaussian.ply',bytes.buffer as ArrayBuffer);
-    const view=this.viewJson(header,bounds,sha,warnings);
+    const focus=this.portraitFocus(context,jobId,bytes,header,bounds);
+    const view=this.viewJson(header,bounds,focus,sha,warnings);
     assets.writeAtomic(directory+'/portrait.view.json',JSON.stringify(view));
     console.info('SELF_LOCAL_RECON_FINALIZED '+JSON.stringify({jobId,
       points:header?header.vertexCount:0,bytes:bytes.byteLength,sha256:sha.substring(0,16),
-      warnings,bounds:bounds?bounds.center.concat([bounds.radius]):[]}));
+      warnings,bounds:bounds?bounds.center.concat([bounds.radius]):[],
+      focus:focus?this.focusSummary(focus):null}));
   }
   /** mkdir -p equivalent: single-level mkdirSync cannot create parents. */
   private ensureDir(path:string):void{
@@ -335,24 +440,174 @@ export class LocalReconstructionService {
     const bounds:RobustBounds={center,radius};
     return bounds;
   }
-  private viewJson(header:PlyHeader|undefined,bounds:RobustBounds|undefined,sha:string,warnings:string[]):ReconstructionViewInit{
-    const center=bounds?bounds.center:[0,0,0];
+  private viewJson(header:PlyHeader|undefined,bounds:RobustBounds|undefined,focus:PortraitFocus|undefined,sha:string,warnings:string[]):ReconstructionViewInit{
+    // Priority: verified portrait focus (real face rays into this point cloud);
+    // fallback: robust scene framing. The PLY itself is never modified.
+    const target=focus?focus.center:(bounds?bounds.center:[0,0,0]);
     const radius=bounds?bounds.radius:1;
-    const distance=radius*2.4;
+    const distance=focus?focus.distance:radius*2.4;
+    const front=focus?focus.front:[0,0,1];
+    const up=focus?focus.up:[0,1,0];
     const view:ReconstructionViewInit={
       schemaVersion:1,
-      target:center,
-      camera:[center[0],center[1],center[2]+distance],
-      up:[0,1,0],
+      target,
+      camera:[target[0]+front[0]*distance,target[1]+front[1]*distance,target[2]+front[2]*distance],
+      up,
       fovDegrees:60,
       targetFaceFraction:0.5,
       reconstructionMethod:'device-huawei-spatial-recon-v1',
-      viewerInit:bounds?'robust-bounds':'fallback-unit',
+      viewerInit:focus?('portrait-ray-focus-'+focus.source):(bounds?'robust-bounds':'fallback-unit'),
       pointCount:header?header.vertexCount:0,
       assetSha256:sha,
       sourceSha256:sha};
+    if(bounds)view.sceneRadius=bounds.radius;
     if(warnings.length>0)view.qualityWarnings=warnings;
     return view;
+  }
+  /**
+   * Portrait focus from REAL evidence: detected face boxes on archived/replayed
+   * frames + each frame's actual camera pose. Each face pixel casts a ray in the
+   * capture world; the first dense point cluster along that ray marks the face
+   * surface in the PLY world (this VERIFIES the AR->PLY mapping by intersection,
+   * it does not assume it). Median of hits = orbit pivot; average camera bearing
+   * = front; average camera up = up. Falls back to null (scene framing) when the
+   * evidence is missing or inconsistent.
+   */
+  private portraitFocus(context:common.UIAbilityContext,jobId:string,bytes:Uint8Array,header:PlyHeader|undefined,bounds:RobustBounds|undefined):PortraitFocus|undefined{
+    if(!header||!bounds)return undefined;
+    const faces=this.loadFaceObservations(context,jobId);
+    if(faces.length<3)return undefined;
+    // Coarse point grid (cell 5cm) over the robust scene box.
+    const cell=0.05;
+    const gx:number=Math.max(8,Math.ceil(bounds.radius*2.6/cell));
+    const grid=new Map<number,number>();
+    const view=new DataView(bytes.buffer as ArrayBuffer,bytes.byteOffset,bytes.byteLength);
+    const samples=Math.min(header.vertexCount,60000);
+    const step=Math.max(1,Math.floor(header.vertexCount/samples));
+    const minOf=[bounds.center[0]-bounds.radius,bounds.center[1]-bounds.radius,bounds.center[2]-bounds.radius];
+    const key=(xi:number,yi:number,zi:number)=>((xi*gx)+yi)*gx+zi;
+    const inBounds=(p:number[])=>p.every((v:number,i:number)=>v>=minOf[i]&&v<minOf[i]+cell*gx);
+    for(let i=0;i<header.vertexCount&&samples>0;i+=step){
+      const base=header.dataOffset+i*header.strideBytes;
+      if(base+header.strideBytes>bytes.byteLength)break;
+      const px=view.getFloat32(base+header.xOffset,true);
+      const py=view.getFloat32(base+header.yOffset,true);
+      const pz=view.getFloat32(base+header.zOffset,true);
+      if(!Number.isFinite(px)||!Number.isFinite(py)||!Number.isFinite(pz))continue;
+      const p=[px,py,pz];
+      if(!inBounds(p))continue;
+      const k=key(Math.floor((px-minOf[0])/cell),Math.floor((py-minOf[1])/cell),Math.floor((pz-minOf[2])/cell));
+      grid.set(k,(grid.get(k)??0)+1);
+    }
+    // Ray-march each face observation: first depth with enough nearby points.
+    const hits:number[][]=[];const camPositions:number[][]=[];const camUps:number[][]=[];const faceAngular:number[]=[];
+    for(const f of faces){
+      const q=f.quat; // [x,y,z,w] C2W
+      const R=this.quatToMatrix(q);
+      const dirCam=[(f.cx*f.imgW-f.cx0)/f.fx,(f.cy*f.imgH-f.cy0)/f.fy,1];
+      const dc=Math.hypot(dirCam[0],dirCam[1],dirCam[2]);
+      const d=[dirCam[0]/dc,dirCam[1]/dc,dirCam[2]/dc];
+      const dir=[R[0]*d[0]+R[1]*d[1]+R[2]*d[2],R[3]*d[0]+R[4]*d[1]+R[5]*d[2],R[6]*d[0]+R[7]*d[1]+R[8]*d[2]];
+      const c=f.translation;
+      camPositions.push(c);
+      camUps.push([-(R[3]),-(R[4]),-(R[5])]); // camera up = -Y row (image y down)
+      faceAngular.push(f.h*f.imgH/f.fy);
+      let hit:number[]|undefined;
+      const maxDepth=bounds.radius*2.2;
+      for(let t=cell*2;t<maxDepth;t+=cell){
+        const p=[c[0]+dir[0]*t,c[1]+dir[1]*t,c[2]+dir[2]*t];
+        if(!inBounds(p))break;
+        let count=0;
+        const xi=Math.floor((p[0]-minOf[0])/cell),yi=Math.floor((p[1]-minOf[1])/cell),zi=Math.floor((p[2]-minOf[2])/cell);
+        for(let dx=-1;dx<=1&&count<10;dx++)for(let dy=-1;dy<=1&&count<10;dy++)for(let dz=-1;dz<=1&&count<10;dz++)
+          count+=grid.get(key(xi+dx,yi+dy,zi+dz))??0;
+        if(count>=10){hit=p;break;}
+      }
+      if(hit)hits.push(hit);
+    }
+    if(hits.length<3)return undefined;
+    const median=(values:number[]):number=>{
+      const s=values.filter((v:number)=>Number.isFinite(v)).sort((a:number,b:number)=>a-b);
+      return s[Math.floor(s.length/2)]??0;
+    };
+    const center=[median(hits.map((h:number[])=>h[0])),median(hits.map((h:number[])=>h[1])),median(hits.map((h:number[])=>h[2]))];
+    // Front: from the average camera position toward the face (a REAL capture bearing).
+    const camMean=[median(camPositions.map((c:number[])=>c[0])),median(camPositions.map((c:number[])=>c[1])),median(camPositions.map((c:number[])=>c[2]))];
+    let front=[camMean[0]-center[0],camMean[1]-center[1],camMean[2]-center[2]];
+    const fl=Math.hypot(front[0],front[1],front[2]);
+    if(fl<1e-6)return undefined;
+    front=[front[0]/fl,front[1]/fl,front[2]/fl];
+    // Up: average camera up, projected orthogonal to front.
+    const upRaw=[median(camUps.map((u:number[])=>u[0])),median(camUps.map((u:number[])=>u[1])),median(camUps.map((u:number[])=>u[2]))];
+    const dot=upRaw[0]*front[0]+upRaw[1]*front[1]+upRaw[2]*front[2];
+    let up=[upRaw[0]-dot*front[0],upRaw[1]-dot*front[1],upRaw[2]-dot*front[2]];
+    const ul=Math.hypot(up[0],up[1],up[2]);
+    if(ul<0.2)return undefined; // nearly parallel: not trustworthy
+    up=[up[0]/ul,up[1]/ul,up[2]/ul];
+    // Distance: fit head+hair+neck+shoulders (face box angular size at hit depth)
+    // to ~72% of frame height at fov 60 (both-axis margin via width check).
+    const hitDepths=hits.map((h:number[])=>Math.hypot(h[0]-camMean[0],h[1]-camMean[1],h[2]-camMean[2]));
+    const depth=median(hitDepths);
+    const faceH=median(faceAngular)*depth;              // face height, world units
+    const subjectExtent=Math.max(0.25,faceH*2.1);       // head+hair+neck+upper shoulders
+    const halfFov=Math.tan(30*Math.PI/180);
+    const distance=Math.max(0.45,Math.min(bounds.radius*2.0,(subjectExtent/2)/(halfFov*0.72)));
+    console.info('SELF_PORTRAIT_FOCUS '+JSON.stringify({faces:faces.length,hits:hits.length,center:center.map((v:number)=>Math.round(v*1000)/1000),depth:Math.round(depth*1000)/1000,faceH:Math.round(faceH*1000)/1000,distance:Math.round(distance*1000)/1000}));
+    const focus:PortraitFocus={center,distance,front,up,source:hits.length>=faces.length*0.5?'strong':'weak'};
+    return focus;
+  }
+  /** Face observations for a build: prefer replay sidecar, fall back to its package frame index. */
+  private loadFaceObservations(context:common.UIAbilityContext,jobId:string):FaceObservation[]{
+    const lines:string[]=[];
+    const sidecar=context.filesDir+'/self-reconstruction/'+jobId+'/replay-faces.jsonl';
+    try{
+      if(fs.accessSync(sidecar))lines.push(...fs.readTextSync(sidecar).split('\n'));
+    }catch(_){}
+    if(lines.length===0&&this.packageDir){
+      const index=this.packageDir+'/frame-index.jsonl';
+      try{
+        if(fs.accessSync(index)){
+          for(const line of fs.readTextSync(index).split('\n')){
+            if(!line.includes('"face"'))continue;
+            const r=JSON.parse(line) as Record<string,Object>;
+            if(!r['face'])continue;
+            const face=r['face'] as Record<string,Object>;
+            const pose=r['pose'] as Record<string,Object>;
+            const intr=r['intrinsics'] as Record<string,Object>;
+            const entry:FaceObservation={cx:Number(face['cx']),cy:Number(face['cy']),w:Number(face['w']),h:Number(face['h']),
+              quat:(pose['quatXYZW'] as number[]).map((v:number)=>Number(v)),
+              translation:(pose['translation'] as number[]).map((v:number)=>Number(v)),
+              fx:Number(intr['fx']),fy:Number(intr['fy']),cx0:Number(intr['cx']),cy0:Number(intr['cy']),
+              imgW:Number(intr['w']),imgH:Number(intr['h'])};
+            lines.push(JSON.stringify(entry));
+          }
+        }
+      }catch(_){}
+    }
+    const out:FaceObservation[]=[];
+    for(const line of lines){
+      try{
+        const r=JSON.parse(line) as Record<string,Object>;
+        const o:FaceObservation={cx:Number(r.cx),cy:Number(r.cy),w:Number(r.w),h:Number(r.h),
+          quat:(r.quat as number[]).map((v:number)=>Number(v)),
+          translation:(r.translation as number[]).map((v:number)=>Number(v)),
+          fx:Number(r.fx),fy:Number(r.fy),cx0:Number(r.cx0),cy0:Number(r.cy0),
+          imgW:Number(r.imgW),imgH:Number(r.imgH)};
+        if(o.quat.length===4&&o.translation.length===3&&o.fx>0&&o.imgW>0)out.push(o);
+      }catch(_){}
+    }
+    return out;
+  }
+  private focusSummary(f:PortraitFocus):FocusSummary{
+    const s:FocusSummary={center:f.center.map((v:number)=>Math.round(v*100)/100),
+      distance:Math.round(f.distance*100)/100,source:f.source};
+    return s;
+  }
+  private quatToMatrix(q:number[]):number[]{
+    const x=q[0],y=q[1],z=q[2],w=q[3];
+    return [1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w),
+      2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w),
+      2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)];
   }
   private sha256(bytes:Uint8Array):string{
     const md=cryptoFramework.createMd('SHA256');

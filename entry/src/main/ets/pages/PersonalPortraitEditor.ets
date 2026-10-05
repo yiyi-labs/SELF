@@ -58,6 +58,7 @@ export struct PersonalPortraitEditor {
   onEnableCloud:()=>boolean=()=>false;
   onDeclineCloud:()=>void=()=>{};
   onBackgroundTone:(light:boolean)=>void=()=>{};
+  onLibraryOpenChange:(open:boolean)=>void=()=>{};
   private context:common.UIAbilityContext=this.getUIContext().getHostContext() as common.UIAbilityContext;
   private assets:AssetStore=new AssetStore(this.context);
   private planner:PlannerClient=new PlannerClient();
@@ -99,6 +100,8 @@ export struct PersonalPortraitEditor {
   private dialogue:DialogueTurn[]=[];
   @State editCommand:string='';
   @State ready:boolean=false;
+  @State actionsRevealed:boolean=false;
+  private actionsRevealTimer:number=-1;
   @State tool:string='move';
   @State toolPressed:boolean=false;
   @State bubble:boolean=false;
@@ -433,6 +436,8 @@ export struct PersonalPortraitEditor {
   private viewerReady():void{
     this.ready=true;this.restore();this.storyObservations=this.observationStore.list(this.assetId);
     this.revealStoryHint();this.onReady();
+    this.actionsRevealTimer=setTimeout(()=>{this.actionsRevealTimer=-1;
+      this.getUIContext().animateTo({duration:520,curve:Curve.EaseOut},()=>{this.actionsRevealed=true;});},1350);
   }
   private selectedRegion(info:GsSelection,mask:ArrayBuffer):void{
     console.info('SELF_GS_SELECTION_READY '+info.count+' '+info.total+' '+mask.byteLength);
@@ -638,8 +643,9 @@ export struct PersonalPortraitEditor {
     this.careProductId='';this.careWhy='';this.careHow='';this.careWeek=0;
     this.command('CLEAR_SELECTION');this.bubble=false;this.revision++;
   }
-  aboutToDisappear():void{this.planner.cancel();this.storyClient.cancel();this.storyGeneration++;
+  aboutToDisappear():void{this.onLibraryOpenChange(false);this.planner.cancel();this.storyClient.cancel();this.storyGeneration++;
     this.storyHintToken++;this.replyToken++;this.composerDustToken++;
+    if(this.actionsRevealTimer>=0){clearTimeout(this.actionsRevealTimer);this.actionsRevealTimer=-1;}
     if(this.appWindow){this.appWindow.off('keyboardHeightChange',this.keyboardHeightListener);this.appWindow=undefined;}
     this.getUIContext().setKeyboardAvoidMode(this.previousKeyboardAvoidMode);
   }
@@ -951,46 +957,48 @@ export struct PersonalPortraitEditor {
             .onTouch((event:TouchEvent)=>{this.historyPressed=event.type===TouchType.Down;})
             .onClick(()=>{this.getUIContext().animateTo({duration:210,curve:Curve.EaseOut},()=>{
               this.historyOpen=true;this.bubble=false;});})
-            .position({x:18,y:Math.max(120,Math.min(this.viewportHeight*.36,
+            .position({x:Math.max(18,this.viewportWidth-66),y:Math.max(120,Math.min(this.viewportHeight*.36,
               this.viewportHeight-this.historyPanelHeight()-20))}).zIndex(7)
         }
-        if(!this.historyOpen){
+        if(!this.historyOpen&&this.actionsRevealed){
           Button({type:ButtonType.Capsule,stateEffect:false}){
             Row({space:8}){
               Image($rawfile('ui/portrait_care.svg')).width(24).height(24)
               Text(this.tr('护理星图')).fontSize(13).fontColor('#E8F2FF')
                 .fontWeight(FontWeight.Medium)
             }
-          }.id('personal-olay-library').height(52).padding({left:14,right:17})
-            .backgroundColor('#D3253C59').border({width:1,color:'#7896B4'}).borderRadius(26)
+          }.id('personal-olay-library').height(46).padding({left:14,right:17})
+            .backgroundColor('#D3253C59').border({width:1,color:'#7896B4'}).borderRadius(23)
             .shadow({radius:6,color:'#263D57',offsetY:2})
             .stateStyles({pressed:{.scale({x:.96,y:.96})},normal:{.scale({x:1,y:1})}})
             .animation({duration:180,curve:Curve.EaseOut})
-            .onClick(()=>{this.bubble=false;this.historyOpen=false;
+            .onClick(()=>{this.bubble=false;this.historyOpen=false;this.onLibraryOpenChange(true);
               this.getUIContext().animateTo({duration:220,curve:Curve.EaseOut},()=>{this.libraryOpen=true;});})
-            .position({x:18,y:Math.max(150,this.viewportHeight-(this.viewportWidth>=840?160:228))}).zIndex(7)
+            .position({x:18,y:this.viewportWidth>=840?
+              Math.max(150,this.viewportHeight-160):Math.max(150,this.viewportHeight*.808)})
+            .transition({opacity:0,translate:{y:14}}).zIndex(7)
         }
-        if(!this.historyOpen){
+        if(!this.historyOpen&&this.actionsRevealed){
           Button({type:ButtonType.Capsule,stateEffect:false}){
             Stack({alignContent:Alignment.Center}){
-              Row({space:10}){
-                Image($rawfile('ui/portrait_move.svg')).width(30).height(30)
+              Row({space:8}){
+                Image($rawfile('ui/portrait_move.svg')).width(26).height(26)
                 Text(this.tr('移动')).fontSize(15).fontWeight(FontWeight.Medium).fontColor('#F6F3FF')
               }.opacity(this.tool==='move'?1:0).scale({x:this.tool==='move'?1:.88,y:this.tool==='move'?1:.88})
                 .animation({duration:220,curve:Curve.EaseOut})
-              Row({space:10}){
-                Image($rawfile('ui/portrait_lasso.svg')).width(30).height(30)
+              Row({space:8}){
+                Image($rawfile('ui/portrait_lasso.svg')).width(26).height(26)
                 Text(this.tr('圈选')).fontSize(15).fontWeight(FontWeight.Medium).fontColor('#FAF5FF')
               }.opacity(this.tool==='lasso'?1:0).scale({x:this.tool==='lasso'?1:.88,y:this.tool==='lasso'?1:.88})
                 .animation({duration:220,curve:Curve.EaseOut})
-            }.width(136).height(56)
-          }.id('personal-gs-tool').width(136).height(56)
+            }.width(106).height(46)
+          }.id('personal-gs-tool').width(106).height(46)
             .backgroundColor(this.tool==='lasso'?'#7957B3':'#294764')
             .linearGradient({angle:145,colors:this.tool==='lasso'?
               [['#EAAE91E0',0],['#E17E5DBD',.52],['#EB47377E',1]]:
               [['#DA597794',0],['#E0365272',.52],['#EC1C304B',1]]})
             .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THIN)
-            .border({width:1,color:this.tool==='lasso'?'#E5D1FF':'#9DBAD6'}).borderRadius(28)
+            .border({width:1,color:this.tool==='lasso'?'#E5D1FF':'#9DBAD6'}).borderRadius(23)
             .shadow({radius:this.tool==='lasso'?12:7,color:this.tool==='lasso'?'#7352A0':'#294563',offsetY:3})
             .scale({x:this.toolPressed?.96:1,y:this.toolPressed?.96:1})
             .animation({duration:190,curve:Curve.EaseOut})
@@ -998,13 +1006,16 @@ export struct PersonalPortraitEditor {
             .onClick(()=>this.toggleTool())
             .accessibilityText(this.tool==='lasso'?this.tr('当前圈选，点按切换移动'):
               this.tr('当前移动，点按切换圈选'))
-            .position({x:Math.max(18,this.viewportWidth-154),
-              y:Math.max(150,this.viewportHeight-(this.viewportWidth>=840?164:230))}).zIndex(7)
+            .position({x:Math.max(18,this.viewportWidth-124),
+              y:this.viewportWidth>=840?
+                Math.max(150,this.viewportHeight-164):Math.max(150,this.viewportHeight*.808)})
+            .transition({opacity:0,translate:{y:14}}).zIndex(7)
         }
       }
       if(this.libraryOpen){
         OlayLibrary({language:this.language,viewportWidth:this.viewportWidth,viewportHeight:this.viewportHeight,initialProductId:this.libraryProductId,
-          onClose:()=>this.getUIContext().animateTo({duration:200,curve:Curve.EaseOut},()=>{this.libraryOpen=false;})})
+          onClose:()=>{this.onLibraryOpenChange(false);
+            this.getUIContext().animateTo({duration:200,curve:Curve.EaseOut},()=>{this.libraryOpen=false;});}})
           .position({x:this.viewportWidth>=840?18:12,
             y:Math.max(80,this.viewportHeight-(this.viewportHeight>this.viewportWidth?
               Math.min(this.viewportHeight*.74,900):Math.min(this.viewportHeight*.62,520))-90)})

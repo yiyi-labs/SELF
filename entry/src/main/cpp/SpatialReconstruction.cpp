@@ -1,4 +1,5 @@
 #include "SpatialReconstruction.h"
+#include "CameraPipeline.h"
 #include <dlfcn.h>
 #include <cmath>
 #include <chrono>
@@ -260,6 +261,8 @@ void SpatialReconstruction::doReplay(const Json& j) {
     require(State::Idle, "replay");
     const auto packageDir = j.at("packageDir").get<std::string>();
     const bool rebaseTime = j.value("rebaseTimestamps", false);
+    const std::string workRoot = (std::filesystem::canonical(j.at("root").get<std::string>()) /
+        "self-reconstruction" / j.at("jobId").get<std::string>()).string();
     std::ifstream manifestIn(packageDir + "/manifest.json");
     check(manifestIn.good(), "Capture package manifest missing");
     Json manifest; manifestIn >> manifest;
@@ -276,6 +279,10 @@ void SpatialReconstruction::doReplay(const Json& j) {
         std::chrono::system_clock::now().time_since_epoch()).count(); }
     std::vector<uint8_t> rgb;
     int64_t lastTs = 0;
+    // Portrait framing evidence: run the same device-local face detector on each
+    // replayed frame and persist normalized boxes + the frame's own pose/K sidecar.
+    // This gives the finalizer REAL camera observations to anchor the viewer.
+    std::ofstream facesOut(workRoot + "/replay-faces.jsonl", std::ios::trunc);
     for (size_t i = 0; i < lines.size(); ++i) {
         Json record = Json::parse(lines[i]);
         const int w = record.at("image").at("w").get<int>();
@@ -327,6 +334,32 @@ void SpatialReconstruction::doReplay(const Json& j) {
                 dst[0] = static_cast<uint8_t>(r < 0 ? 0 : r > 255 ? 255 : r);
                 dst[1] = static_cast<uint8_t>(g < 0 ? 0 : g > 255 ? 255 : g);
                 dst[2] = static_cast<uint8_t>(b < 0 ? 0 : b > 255 ? 255 : b);
+            }
+        }
+        // Portrait framing evidence: detect on this exact replayed image (pushed
+        // space: intrinsics + adjusted pose + face box all share one contract).
+        if (facesOut.good()) {
+            static std::vector<uint8_t> rgbaScratch;
+            rgbaScratch.assign(static_cast<size_t>(pushW) * pushH * 4, 255);
+            for (size_t p = 0; p < static_cast<size_t>(pushW) * pushH; ++p) {
+                rgbaScratch[p * 4] = rgb[p * 3];
+                rgbaScratch[p * 4 + 1] = rgb[p * 3 + 1];
+                rgbaScratch[p * 4 + 2] = rgb[p * 3 + 2];
+            }
+            Json detected = detectFaces(rgbaScratch, pushW, pushH);
+            Json best = Json::value_t::null;
+            for (const auto& f : detected)
+                if (best.is_null() || f.value("width", 0.0) > best.value("width", 0.0)) best = f;
+            if (!best.is_null()) {
+                facesOut << Json{{"frame", i},
+                    {"cx", best.value("x", 0.0) + best.value("width", 0.0) / 2},
+                    {"cy", best.value("y", 0.0) + best.value("height", 0.0) / 2},
+                    {"w", best.value("width", 0.0)}, {"h", best.value("height", 0.0)},
+                    {"quatXYZW", Json::array({quat[0], quat[1], quat[2], quat[3]})},
+                    {"translation", Json::array({trans[0], trans[1], trans[2]})},
+                    {"fx", intr.at("fx").get<float>()}, {"fy", intr.at("fy").get<float>()},
+                    {"cx0", intr.at("cx").get<float>()}, {"cy0", intr.at("cy").get<float>()},
+                    {"imgW", pushW}, {"imgH", pushH}}.dump() << "\n";
             }
         }
         HMS_SpatialRecon_DataFrame frame{};

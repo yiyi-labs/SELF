@@ -1,5 +1,6 @@
 #include "ARCameraSession.h"
 #include "SpatialReconstruction.h"
+#include "CameraPipeline.h"
 #include <napi/native_api.h>
 #include <hilog/log.h>
 #include <ar/ar_engine_core.h>
@@ -439,6 +440,8 @@ struct ArchiveCandidate {
     float distortion[8] = {0};
     int trackingState = 0, epoch = 0;
     int imageW = 0, imageH = 0;
+    bool hasFace = false;
+    double faceCx = 0, faceCy = 0, faceW = 0, faceH = 0; // normalized, raw-image space
     std::vector<uint8_t> nv21; // tight full-resolution NV21
 };
 struct Archive {
@@ -464,7 +467,7 @@ static Archive g_archive;
 std::string frameRecordJson(const ArchiveCandidate& c) {
     // int64 nanosecond fields are written as decimal strings: JS Numbers would
     // silently lose precision across NAPI (task contract).
-    char pose[220], intr[260], ts[150];
+    char pose[220], intr[260], ts[150], face[160];
     snprintf(pose, sizeof(pose), "\"quatXYZW\":[%.9g,%.9g,%.9g,%.9g],\"translation\":[%.9g,%.9g,%.9g],\"quatNorm\":%.6g,\"kind\":\"camera-raw-c2w\"",
         c.poseRaw7[0], c.poseRaw7[1], c.poseRaw7[2], c.poseRaw7[3],
         c.poseRaw7[4], c.poseRaw7[5], c.poseRaw7[6], c.quatNorm);
@@ -474,13 +477,16 @@ std::string frameRecordJson(const ArchiveCandidate& c) {
         c.distortion[4], c.distortion[5], c.distortion[6], c.distortion[7]);
     snprintf(ts, sizeof(ts), "\"imageTsNs\":\"%lld\",\"arTsNs\":\"%lld\",\"wallMsNote\":\"diagnostic-only\"",
         (long long)c.imageTsNs, (long long)c.arTsNs);
-    char line[1024];
+    if (c.hasFace)
+        snprintf(face, sizeof(face), ",\"face\":{\"cx\":%.6f,\"cy\":%.6f,\"w\":%.6f,\"h\":%.6f}", c.faceCx, c.faceCy, c.faceW, c.faceH);
+    else face[0] = '\0';
+    char line[1152];
     snprintf(line, sizeof(line),
         "{\"seq\":%lld,\"frameId\":\"f%06lld\",\"epoch\":%d,\"trackingState\":%d,"
         "\"image\":{\"file\":\"frames/f%06lld.nv21\",\"format\":\"nv21\",\"w\":%d,\"h\":%d,\"bytes\":%zu},"
-        "\"pose\":{%s},\"intrinsics\":{%s},\"intrinsicsSpaceNote\":\"sdk-reported-space\",\"timestamps\":{%s}}\n",
+        "\"pose\":{%s},\"intrinsics\":{%s},\"intrinsicsSpaceNote\":\"sdk-reported-space\",\"timestamps\":{%s}%s}\n",
         (long long)c.seq, (long long)c.seq, c.epoch, c.trackingState,
-        (long long)c.seq, c.imageW, c.imageH, c.nv21.size(), pose, intr, ts);
+        (long long)c.seq, c.imageW, c.imageH, c.nv21.size(), pose, intr, ts, face);
     return std::string(line);
 }
 
@@ -582,6 +588,24 @@ Json archiveEnd(const Json& request) {
     return out;
 }
 
+void nv21ToRgbaFull(const std::vector<uint8_t>& nv21, int w, int h, std::vector<uint8_t>& rgba) {
+    rgba.assign(static_cast<size_t>(w) * h * 4, 255);
+    const uint8_t* yP = nv21.data();
+    const uint8_t* cP = yP + static_cast<size_t>(w) * h;
+    for (int y = 0; y < h; ++y) {
+        for (int x = 0; x < w; ++x) {
+            const int Y = yP[static_cast<size_t>(y) * w + x];
+            const size_t ci = static_cast<size_t>(y / 2) * w + (x / 2) * 2;
+            const int u = cP[ci + 1] - 128, v = cP[ci] - 128;
+            auto* d = &rgba[(static_cast<size_t>(y) * w + x) * 4];
+            const int r = Y + 1.402f * v, gg = Y - 0.344f * u - 0.714f * v, b = Y + 1.772f * u;
+            d[0] = static_cast<uint8_t>(r < 0 ? 0 : r > 255 ? 255 : r);
+            d[1] = static_cast<uint8_t>(gg < 0 ? 0 : gg > 255 ? 255 : gg);
+            d[2] = static_cast<uint8_t>(b < 0 ? 0 : b > 255 ? 255 : b);
+        }
+    }
+}
+
 void makeArchiveCandidate(ArCamera& g, AREngine_ARCamera* camera) {
     const ArApi& api = g.api;
     auto cand = std::make_shared<ArchiveCandidate>();
@@ -619,6 +643,23 @@ void makeArchiveCandidate(ArCamera& g, AREngine_ARCamera* camera) {
         packNV21(g, image, 1, cand->nv21, w, h); // full resolution, no resampling
         cand->imageW = w; cand->imageH = h;
         api.imageRelease(image);
+    }
+    // Portrait framing evidence: run the same device-local detector on this exact
+    // archived frame (raw-image space; pose/K above share the raw contract).
+    if (!cand->nv21.empty() && cand->imageW > 0) {
+        static std::vector<uint8_t> rgbaScratch;
+        nv21ToRgbaFull(cand->nv21, cand->imageW, cand->imageH, rgbaScratch);
+        nlohmann::json faces = detectFaces(rgbaScratch, cand->imageW, cand->imageH);
+        const nlohmann::json* best = nullptr;
+        for (const auto& f : faces)
+            if (!best || f.value("width", 0.0) > best->value("width", 0.0)) best = &f;
+        if (best) {
+            cand->hasFace = true;
+            cand->faceCx = best->value("x", 0.0) + best->value("width", 0.0) / 2;
+            cand->faceCy = best->value("y", 0.0) + best->value("height", 0.0) / 2;
+            cand->faceW = best->value("width", 0.0);
+            cand->faceH = best->value("height", 0.0);
+        }
     }
     if (cand->nv21.empty() || cand->imageW <= 0) {
         g_archive.dropped.fetch_add(1); g_archive.lastDropReason = "capture-failed";
