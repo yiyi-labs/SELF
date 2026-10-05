@@ -430,7 +430,7 @@ async function start(){
       if(!preview){setTimeout(sampleTone,450);setInterval(sampleTone,3200);}
       report('READY',t('ready',data.numSplats));
       setTimeout(()=>status.classList.add('quiet'),1300);
-      console.log(`SELF_GS_VIEWER_VIEW ${view.sourceFrame} ${view.faceTrackCount} ${view.fovDegrees}`);
+      console.log(`SELF_GS_VIEWER_VIEW ${view.sourceFrame} ${view.faceTrackCount} ${view.fovDegrees} init=${view.viewerInit||"none"} radius=${Number.isFinite(view.sceneRadius)?Math.round(view.sceneRadius*1000)/1000:"?"}`);
       window.addEventListener('resize',()=>{app.resizeCanvas();adjustRecordedFraming();resizeOutline();drawOutline();app.renderNextFrame=true;});
     }catch(error){report('ERROR',t('drawFail')+String(error));}
   });app.assets.load(asset);

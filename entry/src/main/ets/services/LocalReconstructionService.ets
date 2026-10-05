@@ -578,7 +578,10 @@ export class LocalReconstructionService {
     // fallback: robust scene framing. The PLY itself is never modified.
     const target=focus?focus.center:(bounds?bounds.center:[0,0,0]);
     const radius=bounds?bounds.radius:1;
-    const distance=focus?focus.distance:radius*2.4;
+    // Fallback when no face focus: use a much closer default than radius*2.4.
+    // radius*1.3 puts the camera just outside the main content, suitable for
+    // portrait viewing even without face-detection metadata.
+    const distance=focus?focus.distance:radius*1.3;
     const front=focus?focus.front:[0,0,1];
     const up=focus?focus.up:[0,1,0];
     const view:ReconstructionViewInit={
