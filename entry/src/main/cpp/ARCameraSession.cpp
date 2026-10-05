@@ -702,17 +702,37 @@ void makeArchiveCandidate(ArCamera& g, AREngine_ARCamera* camera) {
         cand->imageW = w; cand->imageH = h;
         api.imageRelease(image);
     }
-    // Portrait framing evidence: run the same device-local detector on this exact
-    // archived frame (raw-image space; pose/K above share the raw contract).
+    // Portrait framing evidence: rotate the detection copy 90° CW to match the
+    // working analysis orientation (landscape sensor → portrait upright face).
+    // The raw NV21/pose/K are NOT modified — only the detection input rotates.
+    // Face coordinates are stored in the ROTATED (portrait) space, matching the
+    // SDK-reported intrinsics dimensions (intrW × intrH).
     if (!cand->nv21.empty() && cand->imageW > 0) {
         static std::vector<uint8_t> rgbaScratch;
         nv21ToRgbaFull(cand->nv21, cand->imageW, cand->imageH, rgbaScratch);
-        nlohmann::json faces = detectFaces(rgbaScratch, cand->imageW, cand->imageH);
+        // Rotate 90° CW: dst(x',y') = src(y, H-1-x) where x'=H-1-y, y'=x
+        const int srcW = cand->imageW, srcH = cand->imageH;
+        const int rotW = srcH, rotH = srcW;
+        static std::vector<uint8_t> rotatedScratch;
+        rotatedScratch.assign(static_cast<size_t>(rotW) * rotH * 4, 255);
+        for (int y = 0; y < srcH; ++y) {
+            for (int x = 0; x < srcW; ++x) {
+                const int dstX = srcH - 1 - y, dstY = x;
+                const size_t srcIdx = (static_cast<size_t>(y) * srcW + x) * 4;
+                const size_t dstIdx = (static_cast<size_t>(dstY) * rotW + dstX) * 4;
+                rotatedScratch[dstIdx] = rgbaScratch[srcIdx];
+                rotatedScratch[dstIdx + 1] = rgbaScratch[srcIdx + 1];
+                rotatedScratch[dstIdx + 2] = rgbaScratch[srcIdx + 2];
+            }
+        }
+        nlohmann::json faces = detectFaces(rotatedScratch, rotW, rotH);
         const nlohmann::json* best = nullptr;
         for (const auto& f : faces)
             if (!best || f.value("width", 0.0) > best->value("width", 0.0)) best = &f;
         if (best) {
             cand->hasFace = true;
+            // Coordinates are already normalized in the ROTATED (portrait) space.
+            // They match the SDK intrinsics w/h (intrW × intrH = portrait).
             cand->faceCx = best->value("x", 0.0) + best->value("width", 0.0) / 2;
             cand->faceCy = best->value("y", 0.0) + best->value("height", 0.0) / 2;
             cand->faceW = best->value("width", 0.0);

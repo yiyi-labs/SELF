@@ -663,10 +663,13 @@ export class LocalReconstructionService {
       const s=values.filter((v:number)=>Number.isFinite(v)).sort((a:number,b:number)=>a-b);
       return s[Math.floor(s.length/2)]??0;
     };
-    const center=[median(hits.map((h:number[])=>h[0])),median(hits.map((h:number[])=>h[1])),median(hits.map((h:number[])=>h[2]))];
+    // Face surface center (median of ray hits): this is ON the face surface (nose/cheek),
+    // NOT the 3D head center. Push it inward along the front axis by ~0.35× face height
+    // to land inside the head (between nose bridge and back of skull).
+    const faceCenter=[median(hits.map((h:number[])=>h[0])),median(hits.map((h:number[])=>h[1])),median(hits.map((h:number[])=>h[2]))];
     // Front: from the average camera position toward the face (a REAL capture bearing).
     const camMean=[median(camPositions.map((c:number[])=>c[0])),median(camPositions.map((c:number[])=>c[1])),median(camPositions.map((c:number[])=>c[2]))];
-    let front=[camMean[0]-center[0],camMean[1]-center[1],camMean[2]-center[2]];
+    let front=[camMean[0]-faceCenter[0],camMean[1]-faceCenter[1],camMean[2]-faceCenter[2]];
     const fl=Math.hypot(front[0],front[1],front[2]);
     if(fl<1e-6)return undefined;
     front=[front[0]/fl,front[1]/fl,front[2]/fl];
@@ -685,7 +688,12 @@ export class LocalReconstructionService {
     const subjectExtent=Math.max(0.25,faceH*2.1);       // head+hair+neck+upper shoulders
     const halfFov=Math.tan(30*Math.PI/180);
     const distance=Math.max(0.45,Math.min(bounds.radius*2.0,(subjectExtent/2)/(halfFov*0.72)));
-    console.info('SELF_PORTRAIT_FOCUS '+JSON.stringify({faces:faces.length,hits:hits.length,center:center.map((v:number)=>Math.round(v*1000)/1000),depth:Math.round(depth*1000)/1000,faceH:Math.round(faceH*1000)/1000,distance:Math.round(distance*1000)/1000}));
+    // Pivot: push the face-surface center INWARD along -front by 0.35× face height.
+    // This lands inside the head (between nose bridge and back of skull) rather
+    // than on the face surface where orbiting would feel like circling the nose.
+    const pivotOffset=faceH*0.35;
+    const center=[faceCenter[0]-front[0]*pivotOffset,faceCenter[1]-front[1]*pivotOffset,faceCenter[2]-front[2]*pivotOffset];
+    console.info('SELF_PORTRAIT_FOCUS '+JSON.stringify({faces:faces.length,hits:hits.length,faceCenter:faceCenter.map((v:number)=>Math.round(v*1000)/1000),center:center.map((v:number)=>Math.round(v*1000)/1000),depth:Math.round(depth*1000)/1000,faceH:Math.round(faceH*1000)/1000,distance:Math.round(distance*1000)/1000,pivotOffset:Math.round(pivotOffset*1000)/1000}));
     const focus:PortraitFocus={center,distance,front,up,source:hits.length>=faces.length*0.5?'strong':'weak'};
     return focus;
   }
