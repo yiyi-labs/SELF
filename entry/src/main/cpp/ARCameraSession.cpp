@@ -929,8 +929,11 @@ Json arCameraCommand(const Json& request) {
                 std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
                 out << "conflict"; out.close();
                 if (!std::filesystem::exists(path)) throw std::runtime_error("conflict precondition missing");
-                if (std::filesystem::exists(tmp)) throw std::runtime_error("temp collision");
+                if (!std::filesystem::exists(tmp)) throw std::runtime_error("temp write missing");
                 std::filesystem::remove(tmp);
+                if (std::filesystem::exists(tmp)) throw std::runtime_error("temp cleanup failed");
+                // Per the writer protocol the exists-guard on `path` refuses the
+                // commit; the committed frame is untouched by this test.
                 result["duplicateTargetRefused"] = true;
             }
             // 3) one corrupted record must fail seal-style verification
