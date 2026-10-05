@@ -557,7 +557,7 @@ Json archiveBegin(const Json& request) {
     if (ec) return {{"ok", false}, {"message", "采集包目录创建失败: " + ec.message()}};
     Json manifest{{"schemaVersion", 1}, {"captureId", g_archive.captureId},
         {"state", "CAPTURING"}, {"createdAtMs", g_archive.startedWallMs},
-        {"candidateIntervalMs", 450}, {"poseKind", "camera-raw-c2w"},
+        {"candidateIntervalMs", 100}, {"poseKind", "camera-raw-c2w"},
         {"imageFormat", "nv21-tight-fullres"}, {"note", "intrinsics in SDK-reported space; timestamps in ns strings"}};
     std::ofstream m(g_archive.dir + "/manifest.json", std::ios::trunc);
     m << manifest.dump(); m.close();
@@ -616,7 +616,7 @@ Json archiveEnd(const Json& request) {
         {"createdAtMs", g_archive.startedWallMs},
         {"sealedAtMs", std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::system_clock::now().time_since_epoch()).count()},
-        {"candidateIntervalMs", 450}, {"poseKind", "camera-raw-c2w"},
+        {"candidateIntervalMs", 100}, {"poseKind", "camera-raw-c2w"},
         {"imageFormat", "nv21-tight-fullres"},
         {"candidates", enq}, {"written", wr}, {"verified", verified}, {"dropped", dr},
         {"dropReason", g_archive.lastDropReason},
@@ -716,7 +716,7 @@ void makeArchiveCandidate(ArCamera& g, AREngine_ARCamera* camera) {
     }
     {
         std::lock_guard<std::mutex> lock(g_archive.queueMutex);
-        if (g_archive.queue.size() >= 6) {
+        if (g_archive.queue.size() >= 20) {
             g_archive.dropped.fetch_add(1); g_archive.lastDropReason = "queue-full";
             return;
         }
@@ -779,7 +779,7 @@ void arLoop(ArCamera* g) {
             }
             if (tracking && g_archive.enabled.load() && !g_archive.sealing.load()) {
                 const int64_t nowNs = steadyNs();
-                if (nowNs - g_archive.lastCandidateNs >= 450000000LL) {
+                if (nowNs - g_archive.lastCandidateNs >= 100000000LL) {
                     g_archive.lastCandidateNs = nowNs;
                     makeArchiveCandidate(*g, camera);
                 }
