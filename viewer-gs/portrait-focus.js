@@ -228,7 +228,10 @@ function landmarkQuality(point,obsRays,faceWidthPx){
   if(errs.length<2)return false;
   const med=errs[Math.floor(errs.length/2)];
   const p90=errs[Math.min(errs.length-1,Math.floor(errs.length*.9))];
-  return med<=Math.max(2,faceWidthPx*.015)&&p90<=Math.max(4,faceWidthPx*.03);
+  // Tolerances measured on GS renders (camera-image values 2px/1.5% reject
+  // every real face: landmark jitter at minScore 55 is larger; multi-view
+  // consistency at 4%/8% still excludes wrong orientation hypotheses).
+  return med<=Math.max(4,faceWidthPx*.04)&&p90<=Math.max(8,faceWidthPx*.08);
 }
 
 function pickSubject(faces,previousEstimate,snap){
