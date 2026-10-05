@@ -97,8 +97,15 @@ async function start(){
       const pitchBounds=hasPitchBounds?
         [Math.min(-85,view.safePitchDegrees[0])*Math.PI/180,
           Math.max(85,view.safePitchDegrees[1])*Math.PI/180]:[-85*Math.PI/180,85*Math.PI/180];
-      let openingZoom=preview?.9:view.targetFaceFraction===.5?1:1.36;
-      let yaw=0,pitch=0,zoom=openingZoom,targetYaw=0,targetPitch=0,targetZoom=openingZoom;
+      // === Orbit camera model: pivot + yaw/pitch/distance ===
+      // The camera ALWAYS orbits around `pivot` at `distance` with yaw/pitch.
+      // zoom is eliminated — distance is in world units, directly controllable.
+      const pivot=[...target]; // start from view.target (portrait focus or scene center)
+      const baseDistance=radius; // initial distance from view metadata
+      let distance=baseDistance,targetDistance=baseDistance;
+      const distMin=Math.max(.02,baseDistance*.05);
+      const distMax=Math.max(baseDistance*5,Number.isFinite(view.sceneRadius)?view.sceneRadius*4:baseDistance*5);
+      let yaw=0,pitch=0,targetYaw=0,targetPitch=0;
       // Keep the face sharp when still; reduce fill rate only during camera motion.
       // On high-resolution tablets the transparent splats overdraw millions of pixels.
       const movingPixelRatio=()=>{
@@ -125,16 +132,12 @@ async function start(){
       // Zoom range spans close-up face inspection to the full captured scene.
       // The lower bound allows filling the frame with the face; the upper bound
       // scales with the honest scene radius (background stays reachable).
-      const zoomMax=recordedFov?openingZoom*1.2:Math.max(4,Number.isFinite(view.sceneRadius)?view.sceneRadius/Math.max(.01,radius)*2.2:4);
-      const clampZoom=value=>Math.max(.04,Math.min(zoomMax,value));
+      const clampDist=value=>Math.max(distMin,Math.min(distMax,value));
       const adjustRecordedFraming=()=>{if(!recordedFov)return;
         const rect=canvas.getBoundingClientRect(),aspect=rect.width/Math.max(1,rect.height);
         const horizontal=Math.min(58,view.captureHorizontalFovDegrees*1.12);
         const vertical=2*Math.atan(Math.tan(horizontal*Math.PI/360)/aspect)*180/Math.PI;
         const nextFov=Math.min(view.fovDegrees,vertical);
-        const nextOpening=preview?.9:nextFov<view.fovDegrees-1?1.3:1;
-        const ratio=nextOpening/openingZoom;openingZoom=nextOpening;
-        zoom=clampZoom(zoom*ratio);targetZoom=clampZoom(targetZoom*ratio);
         camera.camera.fov=nextFov;app.renderNextFrame=true;};
       adjustRecordedFraming();
       let mode='move',touching=false,lastX=0,lastY=0,polygon=[],selectedPolygon=[],selectionYaw=0,selectionPitch=0,
@@ -235,21 +238,20 @@ async function start(){
       }};
       let firstCamera=true,lastOverlay=0,aimPoint=target;
       const update=(dt=1/60)=>{if(preview&&!touching)targetYaw=Math.max(yawBounds[0],Math.min(yawBounds[1],Math.sin(performance.now()*.00027)*.23));
-        const settling=Math.abs(targetYaw-yaw)>.002||Math.abs(targetPitch-pitch)>.002||Math.abs(targetZoom-zoom)>.002;
+        const settling=Math.abs(targetYaw-yaw)>.002||Math.abs(targetPitch-pitch)>.002||Math.abs(targetDistance-distance)>.002;
         setMotionResolution(touching||settling);
         if(!firstCamera&&!settling)return;
         firstCamera=false;
         // Preserve the 60 Hz response without letting a slow or resumed frame snap the camera.
         const elapsed=Number.isFinite(dt)?Math.max(0,Math.min(dt,.05)):1/60;
         const blend=1-Math.pow(.8,elapsed*60);
-        yaw+=(targetYaw-yaw)*blend;pitch+=(targetPitch-pitch)*blend;zoom+=(targetZoom-zoom)*blend;
+        yaw+=(targetYaw-yaw)*blend;pitch+=(targetPitch-pitch)*blend;distance+=(targetDistance-distance)*blend;
         const afterYaw=rotate(original,up,yaw),forward=normal(afterYaw.map(x=>-x));
         const right=normal([forward[1]*up[2]-forward[2]*up[1],forward[2]*up[0]-forward[0]*up[2],forward[0]*up[1]-forward[1]*up[0]]);
         const offset=rotate(afterYaw,right,pitch);
-        camera.setPosition(...offset.map((x,i)=>target[i]+x*zoom));
-        // The triangulated target sits near the upper face. Aim a little
-        // lower so the chin, neck and recorded room stay in one frame.
-        aimPoint=recordedFov?target.map((value,i)=>value-up[i]*radius*zoom*.075):target;
+        const d=distance/radius; // normalize to the original radius scale
+        camera.setPosition(...offset.map((x,i)=>pivot[i]+x*d));
+        aimPoint=[...pivot]; // always look at pivot
         camera.lookAt(...aimPoint,...up);cameraRevision++;app.renderNextFrame=true;
         if(selections.length&&performance.now()-lastOverlay>32){lastOverlay=performance.now();drawOutline();}};
       app.on('update',update);update();resizeOutline();drawOutline();
@@ -258,12 +260,12 @@ async function start(){
       let lastInteraction=-2000;
       const interaction=()=>{if(performance.now()-lastInteraction>1800){lastInteraction=performance.now();console.log('SELF_GS_VIEWER_INTERACTION');}};
       const pointer=event=>{const r=canvas.getBoundingClientRect();return {x:event.clientX-r.left,y:event.clientY-r.top};};
-      const movePointers=new Map();let pinchDistance=0,pinchStartZoom=0,pinchStartGap=0;
+      const movePointers=new Map();let pinchDistance=0,pinchStartDist=0,pinchStartGap=0,pinchLastCentroid=null;
       const pointerGap=()=>{const points=[...movePointers.values()];return Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y);};
       canvas.addEventListener('pointerdown',event=>{interaction();touching=true;lastX=event.clientX;lastY=event.clientY;canvas.setPointerCapture(event.pointerId);
         if(mode==='move'){
           movePointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
-          if(movePointers.size===2){pinchDistance=pointerGap();pinchStartZoom=zoom;pinchStartGap=pinchDistance;}
+          if(movePointers.size===2){pinchDistance=pointerGap();pinchStartDist=distance;pinchStartGap=pinchDistance;}
           return;
         }
         if(mode==='lasso'){polygon=[pointer(event)];drawOutline();}});
@@ -276,15 +278,33 @@ async function start(){
           movePointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
           if(movePointers.size>=2){
             const distance=pointerGap();
-            // Anchored pinch: compute from THIS gesture's start values, set only
-            // the target — the update loop smoothly interpolates zoom toward it.
-            // This gives natural gesture-following without the jumpy raw snapping
-            // that setting zoom=targetZoom directly would cause.
+            // Pinch: anchored ratio from this gesture's start
             if(pinchStartGap>4&&distance>4){
-              targetZoom=clampZoom(pinchStartZoom*pinchStartGap/distance);
-              app.renderNextFrame=true;
+              targetDistance=clampDist(pinchStartDist*pinchStartGap/distance);
             }
+            // Pan: move pivot and camera together along the camera-facing plane
+            const points=[...movePointers.values()];
+            const cx=(points[0].x+points[1].x)/2,cy=(points[0].y+points[1].y)/2;
+            if(pinchLastCentroid){
+              const dx=(cx-pinchLastCentroid[0])/rect.width,dy=(cy-pinchLastCentroid[1])/rect.height;
+              if(Math.abs(dx)>1e-5||Math.abs(dy)>1e-5){
+                // Convert screen delta to world-space pan on the camera-facing plane
+                // scaled by distance and FOV for natural feel
+                const fovRad=camera.camera.fov*Math.PI/180;
+                const worldH=2*distance*Math.tan(fovRad/2);
+                const panRight=-dx*worldH;
+                const panUp=dy*worldH;
+                // Project onto camera's right and up vectors
+                const camPos=camera.getPosition();
+                const camFwd=normal([pivot[0]-camPos.x,pivot[1]-camPos.y,pivot[2]-camPos.z]);
+                const camRight=normal([camFwd[1]*up[2]-camFwd[2]*up[1],camFwd[2]*up[0]-camFwd[0]*up[2],camFwd[0]*up[1]-camFwd[1]*up[0]]);
+                for(let i=0;i<3;i++)pivot[i]+=camRight[i]*panRight+up[i]*panUp;
+              }
+            }
+            pinchLastCentroid=[cx,cy];
+            app.renderNextFrame=true;
           }else{
+            pinchLastCentroid=null;
             targetYaw=Math.max(yawBounds[0],Math.min(yawBounds[1],targetYaw+(event.clientX-lastX)*.008));
             targetPitch=Math.max(pitchBounds[0],Math.min(pitchBounds[1],targetPitch+(event.clientY-lastY)*.008));
           }
@@ -321,18 +341,8 @@ async function start(){
       canvas.addEventListener('pointercancel',event=>{if(movePointers.size>=2)lastPinchEnd=performance.now();movePointers.delete(event.pointerId);touching=movePointers.size>0;pinchDistance=0;
         if(touching){const remaining=movePointers.values().next().value;lastX=remaining.x;lastY=remaining.y;}
         polygon=[];drawOutline();});
-      canvas.addEventListener('wheel',event=>{targetZoom=clampZoom(targetZoom*Math.exp(event.deltaY*.001));event.preventDefault();},{passive:false});
-      // Double-tap resets to the portrait framing. Must NOT fire after a pinch:
-      // lifting two fingers looks like two rapid taps to a naive timer.
-      // Track whether multi-touch was active; suppress reset for 400ms after.
-      let lastTap=0,lastPinchEnd=-10000;
-      canvas.addEventListener('pointerup',event=>{
-        const now=performance.now();
-        if(now-lastPinchEnd<400)return; // pinch just ended — this is a finger release, not a tap
-        if(now-lastTap<320&&movePointers.size===0){
-          targetYaw=0;targetPitch=0;targetZoom=openingZoom;app.renderNextFrame=true;
-        }
-        lastTap=now;});
+      canvas.addEventListener('wheel',event=>{targetDistance=clampDist(targetDistance*Math.exp(event.deltaY*.001));app.renderNextFrame=true;event.preventDefault();},{passive:false});
+      // Double-tap intentionally removed per spec — no accidental resets.
       command=payload=>{
         if(payload.action==='VIEW_SNAPSHOT'){
           if(!lastRenderedView){send('GS_FAILED',{message:t('viewNotDrawn')});return;}
