@@ -504,9 +504,13 @@ void archiveWriterLoop() {
             g_archive.queue.pop_front();
         }
         try {
-            char name[64];
-            snprintf(name, sizeof(name), "%s/frames/f%06lld.nv21", g_archive.dir.c_str(), (long long)item->seq);
-            std::ofstream out(name, std::ios::binary);
+            // Full path is ~107 chars: a fixed 64-byte buffer truncated it and every
+            // frame overwrote ONE garbage file while frames/ stayed empty (device
+            // evidence 2026-10-05: manifests said written=N, replay found nothing).
+            char padded[8];
+            snprintf(padded, sizeof(padded), "%06lld", (long long)item->seq);
+            const std::string path = g_archive.dir + "/frames/f" + std::string(padded) + ".nv21";
+            std::ofstream out(path, std::ios::binary);
             out.write(reinterpret_cast<const char*>(item->nv21.data()), static_cast<std::streamsize>(item->nv21.size()));
             out.close();
             if (!out) throw std::runtime_error("frame write failed seq=" + std::to_string(item->seq));
