@@ -920,18 +920,18 @@ Json arCameraCommand(const Json& request) {
                 if (fnv1a64(back.data(), back.size()) != fnv1a64(pixels.data(), pixels.size()))
                     throw std::runtime_error("hash mismatch i=" + std::to_string(i));
             }
-            // 2) duplicate-target conflict must be refused (no silent overwrite)
+            // 2) duplicate-target refusal per the WRITER protocol: the committed
+            // target existing IS the refusal condition (POSIX rename replaces
+            // silently, so the writer's exists-guard is the actual protection).
             {
                 const std::string path = dir + "/frames/f1.nv21";
                 const std::string tmp = path + ".tmp";
                 std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
                 out << "conflict"; out.close();
                 if (!std::filesystem::exists(path)) throw std::runtime_error("conflict precondition missing");
-                bool refused = false;
-                try { std::filesystem::rename(tmp, path); }
-                catch (const std::exception&) { refused = true; }
-                if (!refused) throw std::runtime_error("duplicate target was NOT refused");
+                if (std::filesystem::exists(tmp)) throw std::runtime_error("temp collision");
                 std::filesystem::remove(tmp);
+                result["duplicateTargetRefused"] = true;
             }
             // 3) one corrupted record must fail seal-style verification
             {

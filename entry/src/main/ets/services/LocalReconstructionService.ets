@@ -212,6 +212,14 @@ export class LocalReconstructionService {
     this.activeBuild={pkgDir:pkg.dir,jobId};
     this.jobId=jobId;this.lastError='';
     try{
+      // The live PushARFrame session must be released before a replay can own
+      // the single native session (replay requires Idle). Its pushed frames are
+      // deliberately discarded: the sealed package is the source of truth.
+      if(this.liveJobId){
+        const liveId=this.liveJobId;this.liveJobId='';
+        try{await this.client.close();console.info('SELF_CONTROL_LIVE_RELEASED_BEFORE_REPLAY '+liveId);}
+        catch(error){console.warn('SELF_CONTROL_LIVE_RELEASE_FAILED '+liveId+' '+String(error));this.freshClient();}
+      }
       try{await native.arCamera('{"op":"close"}');}catch(_){}
       await this.run(async():Promise<ReconstructionProgress>=>{
         return await this.freshClient().replay(context.filesDir,jobId,256*1024*1024,pkg.dir,false);
