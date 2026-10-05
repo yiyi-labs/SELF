@@ -126,7 +126,7 @@ async function start(){
       // The lower bound allows filling the frame with the face; the upper bound
       // scales with the honest scene radius (background stays reachable).
       const zoomMax=recordedFov?openingZoom*1.2:Math.max(4,Number.isFinite(view.sceneRadius)?view.sceneRadius/Math.max(.01,radius)*2.2:4);
-      const clampZoom=value=>Math.max(.12,Math.min(zoomMax,value));
+      const clampZoom=value=>Math.max(.04,Math.min(zoomMax,value));
       const adjustRecordedFraming=()=>{if(!recordedFov)return;
         const rect=canvas.getBoundingClientRect(),aspect=rect.width/Math.max(1,rect.height);
         const horizontal=Math.min(58,view.captureHorizontalFovDegrees*1.12);
@@ -276,11 +276,13 @@ async function start(){
           movePointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
           if(movePointers.size>=2){
             const distance=pointerGap();
-            // Anchored pinch: distance from THIS gesture's start, not cumulative.
-            // Both current and target stay in sync — no interpolation lag causes drift.
+            // Anchored pinch: compute from THIS gesture's start values, set only
+            // the target — the update loop smoothly interpolates zoom toward it.
+            // This gives natural gesture-following without the jumpy raw snapping
+            // that setting zoom=targetZoom directly would cause.
             if(pinchStartGap>4&&distance>4){
-              const next=clampZoom(pinchStartZoom*pinchStartGap/distance);
-              zoom=next;targetZoom=next;
+              targetZoom=clampZoom(pinchStartZoom*pinchStartGap/distance);
+              app.renderNextFrame=true;
             }
           }else{
             targetYaw=Math.max(yawBounds[0],Math.min(yawBounds[1],targetYaw+(event.clientX-lastX)*.008));
