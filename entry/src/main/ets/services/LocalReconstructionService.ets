@@ -106,6 +106,25 @@ export class LocalReconstructionService {
     if(candidates.state!=='SEALED'&&candidates.state!=='PARTIAL')
       return {ok:false,failure:'PACKAGE_INVALID',message:'采集包状态异常（'+candidates.state+'）。'};
     if(candidates.frames<2)return {ok:false,failure:'INPUT_NOT_USABLE',message:'采集包有效帧不足（'+candidates.frames+'）。'};
+    // Frame-file precheck: confirm referenced bytes exist BEFORE a native replay
+    // (mid-replay throws are real but late); log actual dir contents on mismatch.
+    try{
+      const rows=fs.readTextSync(candidates.dir+'/frame-index.jsonl').split('\n').filter((row:string)=>row.length>0);
+      const first=JSON.parse(rows[0]) as Record<string,Object>;
+      const last=JSON.parse(rows[rows.length-1]) as Record<string,Object>;
+      const firstImage=first['image'] as Record<string,Object>;
+      const lastImage=last['image'] as Record<string,Object>;
+      if(!fs.accessSync(candidates.dir+'/'+String(firstImage['file']))||!fs.accessSync(candidates.dir+'/'+String(lastImage['file']))){
+        let framesListing='MISSING-DIR';
+        try{const framesDir=candidates.dir+'/frames';if(fs.accessSync(framesDir))framesListing=fs.listFileSync(framesDir).slice(0,12).join(',')||'(empty)';}catch(_){}
+        let rootListing='(unreadable)';
+        try{rootListing=fs.listFileSync(candidates.dir).join(',');}catch(_){}
+        console.error('SELF_PACKAGE_FRAMES_MISSING '+JSON.stringify({dir:candidates.dir,indexRows:rows.length,framesListing,rootListing}));
+        return {ok:false,failure:'PACKAGE_INVALID',message:'采集包的帧图像文件缺失（索引'+rows.length+'行），无法重放。'};
+      }
+    }catch(error){
+      return {ok:false,failure:'PACKAGE_INVALID',message:'采集包帧索引读取失败：'+String(error)};
+    }
     // Identity is captureId+manifest hash chain; the clip name is only a lookup
     // key. Verify the manifest's video hash against the actual file.
     const actualVideo=videoPath??(context.filesDir+'/captures/'+clipName);
