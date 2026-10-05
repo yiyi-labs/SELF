@@ -163,30 +163,45 @@ export class LocalReconstructionService {
    * and the package-based replay covers the rebuild. Nothing is swallowed.
    */
   async beginCapture(context:common.UIAbilityContext):Promise<string>{
-    if(this.jobId){await this.quietClose();}
+    await this.prepareForNewCapture(context);
     this.captureId=util.generateRandomUUID(false).replace(/-/g,'');
     this.liveJobId='';
     this.packageDir=context.filesDir+'/capture-packages/'+this.captureId;
     this.packageState='CAPTURING';this.packageFrames=0;this.lastError='';this.jobClip='';
     let begin=JSON.parse((await native.arCamera(JSON.stringify({op:'archiveBegin',dir:this.packageDir,captureId:this.captureId}))).json) as ArchiveBeginResult;
     if(!begin.ok&&(begin.message??'').includes('尚未封存')){
-      // A quick stop-start race left the previous archive unsealed; seal it now
-      // (the writer drains and verifies) and retry exactly once.
       console.warn('SELF_ARCHIVE_PENDING_SEALED_BEFORE_BEGIN '+String(begin.message));
       await native.arCamera('{"op":"archiveEnd"}').catch(()=>{});
       begin=JSON.parse((await native.arCamera(JSON.stringify({op:'archiveBegin',dir:this.packageDir,captureId:this.captureId}))).json) as ArchiveBeginResult;
     }
     if(!begin.ok)throw new Error(begin.message??'采集包启动失败');
     console.info('SELF_ARCHIVE_BEGIN '+this.captureId);
+    this.logSessionState('before-create');
     try{
       await this.freshClient().create(context.filesDir,this.captureId,256*1024*1024);
       this.liveJobId=this.captureId;
       console.info('SELF_RECON_LIVE_CREATED '+this.liveJobId);
     }catch(error){
-      // Honest degradation: this capture rebuilds from its sealed package.
-      this.liveJobId='';
-      console.warn('SELF_RECON_LIVE_CREATE_DEFERRED_TO_PACKAGE '+String(error));
+      const message=String(error);
+      // Stale session recovery: if create failed because native isn't Idle,
+      // close the owned session and retry ONCE (state recovery, not blind retry).
+      if(message.includes('Invalid reconstruction stage')){
+        console.warn('SELF_SESSION_RECOVERY '+message);
+        await this.closeOwnedSession('stale-before-create');
+        try{
+          await this.freshClient().create(context.filesDir,this.captureId,256*1024*1024);
+          this.liveJobId=this.captureId;
+          console.info('SELF_RECON_LIVE_CREATED_RECOVERED '+this.liveJobId);
+        }catch(retryError){
+          this.liveJobId='';
+          console.warn('SELF_RECON_LIVE_CREATE_FAILED_AFTER_RECOVERY '+String(retryError));
+        }
+      }else{
+        this.liveJobId='';
+        console.warn('SELF_RECON_LIVE_CREATE_DEFERRED_TO_PACKAGE '+message);
+      }
     }
+    this.logSessionState('after-create');
     return this.captureId;
   }
   /** Capture stop: seal the package with the recording's hash, then bind + register. */
@@ -262,7 +277,90 @@ export class LocalReconstructionService {
     if(!this.activeBuild)return;
     console.info('SELF_RECON_BUILD_SETTLED '+this.activeBuild.jobId);
     this.activeBuild=null;
+    this.closeOwnedSession('build-settled').then(()=>{},()=>{});
     this.releaseNextBuild();
+  }
+  /**
+   * UNIFIED session cleanup: checks ALL ownership indicators (not just jobId)
+   * and closes the native session if any of them shows a session exists.
+   * Only clears IDs after close succeeds. Never uses freshClient() to mask a
+   * failed close.
+   */
+  async closeOwnedSession(reason:string):Promise<void>{
+    const hadLive=this.liveJobId!=='';
+    const hadJob=this.jobId!=='';
+    const clientJob=this.client.currentJobId();
+    const needsClose=hadLive||hadJob||clientJob!=='';
+    console.info('SELF_SESSION_CLOSE_ATTEMPT '+JSON.stringify({reason,hadLive,hadJob,clientJob}));
+    if(!needsClose)return;
+    try{
+      if(clientJob){
+        await this.client.close();
+        console.info('SELF_SESSION_CLOSED '+clientJob+' reason='+reason);
+      }
+    }catch(error){
+      // Close failed: do NOT freshClient. Preserve ownership state for diagnosis.
+      console.error('SELF_SESSION_CLOSE_FAILED '+JSON.stringify({reason,hadLive,hadJob,clientJob,error:String(error)}));
+      // One recovery attempt: check if the native state is actually idle despite the error
+      try{
+        const status=await this.client.request({op:'status',jobId:clientJob});
+        if(status.state==='idle'){
+          console.info('SELF_SESSION_RECOVERED_IDLE '+clientJob);
+          this.client.clearJobId();
+        }else{
+          console.error('SELF_SESSION_STILL_ACTIVE '+status.state+' — cannot safely create new session');
+          throw error instanceof Error?error:new Error(String(error));
+        }
+      }catch(_){
+        throw error instanceof Error?error:new Error(String(error));
+      }
+    }
+    // Only clear IDs after confirmed close
+    this.liveJobId='';this.jobId='';
+    this.logSessionState('after-close');
+  }
+  /**
+   * Pre-capture preparation: ensures the native session is truly Idle before create.
+   * Handles leftover sessions from aborted captures, completed builds that weren't
+   * explicitly closed, and stale states.
+   */
+  async prepareForNewCapture(context:common.UIAbilityContext):Promise<void>{
+    // Check ALL ownership indicators, not just jobId
+    const hadLive=this.liveJobId!=='';
+    const hadJob=this.jobId!=='';
+    const clientJob=this.client.currentJobId();
+    if(hadLive||hadJob||clientJob!==''){
+      console.info('SELF_PREPARE_CLEANUP '+JSON.stringify({hadLive,hadJob,clientJob}));
+      await this.closeOwnedSession('prepare-for-new-capture');
+    }
+  }
+  /**
+   * Abort an in-progress capture (user left camera page mid-recording, cancelled, etc).
+   * Order: stop AR camera → seal/cancel archive → close native session → confirm Idle.
+   */
+  async abortCapture(context:common.UIAbilityContext):Promise<void>{
+    console.info('SELF_CAPTURE_ABORTED '+this.captureId);
+    // 1. Stop AR camera (no more frames to either archive or live session)
+    try{await native.arCamera('{"op":"close"}');}catch(_){}
+    // 2. Seal whatever archive data was collected (as PARTIAL if incomplete)
+    try{
+      if(this.packageState==='CAPTURING'){
+        await native.arCamera(JSON.stringify({op:'archiveEnd',durationMs:0}));
+        this.packageState='ABORTED';
+      }
+    }catch(_){}
+    // 3. Close the native SpatialRecon session
+    await this.closeOwnedSession('capture-aborted');
+    // 4. Clear capture state
+    this.captureId='';this.packageState='';this.packageFrames=0;this.jobClip='';
+    this.logSessionState('after-abort');
+  }
+  /** Diagnostic: log the complete session ownership state. */
+  private logSessionState(phase:string):void{
+    console.info('SELF_NATIVE_SESSION_STATE '+JSON.stringify({
+      phase,serviceJobId:this.jobId,liveJobId:this.liveJobId,
+      clientJobId:this.client.currentJobId(),activeBuild:!!this.activeBuild,
+      packageState:this.packageState}));
   }
   private releaseNextBuild():void{
     const next=this.waitingBuilds.shift();

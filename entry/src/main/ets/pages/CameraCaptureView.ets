@@ -235,10 +235,22 @@ export struct CameraCaptureView {
   finally{if(epoch===this.epoch)this.busy=false;}
  }
  private visibilityChanged():void{
-  if(!this.foreground){this.epoch++;this.ready=false;this.recording=false;clearTimeout(this.coverageTimer);this.coverageTimer=-1;clearTimeout(this.faceTimer);this.faceTimer=-1;this.localGuide.stop();this.capture.dispose();}
+  if(!this.foreground){
+   this.epoch++;this.ready=false;this.recording=false;clearTimeout(this.coverageTimer);this.coverageTimer=-1;clearTimeout(this.faceTimer);this.faceTimer=-1;this.localGuide.stop();this.capture.dispose();
+   // Abort the SpatialRecon session AND archive when the user leaves mid-capture
+   // (not after finishing, which hands off to build).
+   if(this.hostContext&&!this.clipSaved){
+    LocalReconstructionService.shared().abortCapture(this.hostContext).catch((e:Error)=>console.warn('SELF_ABORT_FAILED '+String(e)));
+   }
+  }
   else if(this.surfaceReady&&!this.expired)this.open();
  }
- aboutToDisappear():void{this.expired=true;this.epoch++;clearTimeout(this.coverageTimer);clearTimeout(this.faceTimer);this.localGuide.stop();this.capture.dispose();}
+ aboutToDisappear():void{
+  this.expired=true;this.epoch++;clearTimeout(this.coverageTimer);clearTimeout(this.faceTimer);this.localGuide.stop();this.capture.dispose();
+  if(this.hostContext&&!this.clipSaved){
+   LocalReconstructionService.shared().abortCapture(this.hostContext).catch((e:Error)=>console.warn('SELF_ABORT_FAILED '+String(e)));
+  }
+ }
  @Builder icon(symbol:string,label:string,action:()=>void){
   Button(symbol).id(symbol==='ⓘ'?'camera-info':symbol==='‹'?'camera-back':'camera-switch').width(48).height(48).fontSize(25).fontColor(Color.White).backgroundColor('#38FFFFFF')
    .border({width:1,color:'#55FFFFFF'}).borderRadius(24).stateStyles({pressed:{.scale({x:.90,y:.90})},normal:{.scale({x:1,y:1})}}).animation({duration:this.motion?160:0,curve:Curve.EaseOut}).accessibilityText(label).onClick(action)
