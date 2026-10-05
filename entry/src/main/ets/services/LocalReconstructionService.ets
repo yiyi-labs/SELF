@@ -2,7 +2,7 @@ import { common } from '@kit.AbilityKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
 import { cryptoFramework } from '@kit.CryptoArchitectureKit';
-import native from 'libself_native.so';
+import native,{NativeResult} from 'libself_native.so';
 import { AssetStore } from './AssetStore';
 import { ReconstructionCapability, ReconstructionClient, ReconstructionProgress } from './ReconstructionClient';
 
@@ -36,6 +36,7 @@ export interface LocalReconStatus { state:'capturing'|'building'|'paused'|'saved
 
 export class LocalReconstructionService {
   private static sole:LocalReconstructionService|undefined=undefined;
+  private static selfTested:boolean=false;
   static shared():LocalReconstructionService{if(!LocalReconstructionService.sole)LocalReconstructionService.sole=new LocalReconstructionService();return LocalReconstructionService.sole;}
   private client:ReconstructionClient=new ReconstructionClient();
   // Single coordinator: heavy rebuild sequences run through one promise chain so a
@@ -63,6 +64,14 @@ export class LocalReconstructionService {
     return attempt;
   }
   async probe():Promise<ReconstructionCapability>{return this.client.probe();}
+  /** Context-aware self-test (dir must live under the app files root). */
+  runSelfTest(context:common.UIAbilityContext):void{
+    if(LocalReconstructionService.selfTested)return;
+    LocalReconstructionService.selfTested=true;
+    native.arCamera(JSON.stringify({op:'archiveSelfTest',dir:context.filesDir+'/capture-packages/.selftest'}))
+      .then((result:NativeResult)=>console.info('SELF_ARCHIVE_SELFTEST '+result.json))
+      .catch((error:Error)=>console.warn('SELF_ARCHIVE_SELFTEST_FAILED '+String(error)));
+  }
   /**
    * Disk registry for sealed capture packages. The manifest in each package dir is
    * the source of truth; this index is derived and always rebuildable from it, so
@@ -187,15 +196,15 @@ export class LocalReconstructionService {
   }
   /**
    * User-facing build with a single-owner queue. Same package re-clicked reuses
-   * the active job; a different package waits its turn instead of failing. The
-   * live PushARFrame session is preferred when it belongs to THIS package;
-   * anything else (history, restart, busy) replays the sealed package.
+   * the active job; a different package waits its turn. PRIMARY PATH IS ALWAYS
+   * the sealed disk package replayed through a fresh PushFrame session - the
+   * first build and a history rebuild are the SAME code path, so live success
+   * can never mask archive failure. The live PushARFrame session (if present)
+   * is kept solely as the A/B control leg after the replay model completes.
    */
   async build(context:common.UIAbilityContext,pkg:ResolvedPackage):Promise<string>{
     if(this.activeBuild&&this.activeBuild.pkgDir===pkg.dir)return this.activeBuild.jobId;
-    const useLive=this.liveJobId&&pkg.source==='memory';
-    const jobId=useLive?this.liveJobId!:util.generateRandomUUID(false).replace(/-/g,'');
-    if(useLive)this.liveJobId='';
+    const jobId=util.generateRandomUUID(false).replace(/-/g,'');
     if(this.activeBuild){
       console.info('SELF_RECON_QUEUED '+jobId+' behind '+this.activeBuild.jobId+' pkg='+pkg.captureId);
       await new Promise<void>((resolve)=>{this.waitingBuilds.push(resolve);});
@@ -203,17 +212,11 @@ export class LocalReconstructionService {
     this.activeBuild={pkgDir:pkg.dir,jobId};
     this.jobId=jobId;this.lastError='';
     try{
-      if(useLive){
-        try{await native.arCamera('{"op":"close"}');}catch(_){}
-        await this.client.start();
-        console.info('SELF_RECON_LIVE_STARTED '+jobId);
-      }else{
-        try{await native.arCamera('{"op":"close"}');}catch(_){}
-        await this.run(async():Promise<ReconstructionProgress>=>{
-          return await this.freshClient().replay(context.filesDir,jobId,256*1024*1024,pkg.dir,false);
-        });
-        console.info('SELF_RECON_REPLAY_STARTED '+jobId+' pkg='+pkg.captureId+' frames='+pkg.frames);
-      }
+      try{await native.arCamera('{"op":"close"}');}catch(_){}
+      await this.run(async():Promise<ReconstructionProgress>=>{
+        return await this.freshClient().replay(context.filesDir,jobId,256*1024*1024,pkg.dir,false);
+      });
+      console.info('SELF_RECON_REPLAY_STARTED '+jobId+' pkg='+pkg.captureId+' frames='+pkg.frames);
       return jobId;
     }catch(error){
       this.activeBuild=null;this.jobId='';this.releaseNextBuild();
@@ -232,61 +235,40 @@ export class LocalReconstructionService {
     if(next)next();
   }
   /**
-   * Verification leg B (task order: A completes and releases first): after the
-   * live model is done, rebuild the SAME sealed package from a brand-new session
-   * via PushFrame. Logged for the A/B comparison; produces its own PLY under
-   * self-reconstruction/{replayId} without touching the user's star.
+   * A/B control leg. The user-facing model now comes from disk replay (primary);
+   * when a live PushARFrame session from the fresh capture still exists, run it
+   * AFTER the replay completes for the comparison evidence log. History rebuilds
+   * (no live session) simply skip - the replay result already stands on its own.
    */
   runVerificationReplay(context:common.UIAbilityContext):void{
-    const pkgState=this.packageState;
-    const pkgDir=this.packageDir;
-    const pkgFrames=this.packageFrames;
-    const captureId=this.captureId;
-    if(pkgState!=='SEALED'&&pkgState!=='PARTIAL'){console.warn('SELF_REPLAY_VERIFY_SKIP state='+pkgState);return;}
+    const liveId=this.liveJobId;
+    if(!liveId){console.info('SELF_CONTROL_LIVE_SKIP no live session (history path)');return;}
+    this.liveJobId='';
     const task=async():Promise<void>=>{
-      // The finalize just ran while the 5s poll timer may still hold the native
-      // gate for a moment; wait it out instead of racing (device log 22:26:59).
       await new Promise<void>((resolve)=>setTimeout(resolve,1200));
-      try{await this.client.close();}
-      catch(error){
-        if(!String(error).includes('in flight')){this.freshClient();}
-        await new Promise<void>((resolve)=>setTimeout(resolve,1500));
-        try{await this.client.close();}catch(_){this.freshClient();}
-      }
-      const replayId=util.generateRandomUUID(false).replace(/-/g,'');
       const client=this.freshClient();
-      let fed=false;
       try{
-        await client.replay(context.filesDir,replayId,256*1024*1024,pkgDir,false);
-        fed=true;
+        const started=await client.request({op:'start',jobId:liveId});
+        console.info('SELF_CONTROL_LIVE_STARTED '+liveId+' frames='+started.frames);
       }catch(error){
-        // Retry once with package-consistent time rebasing if the SDK rejects
-        // wall-clock-old absolute timestamps (contract verified on device only).
-        console.warn('SELF_REPLAY_VERIFY_FEED_RETRY '+String(error));
-        const retryId=util.generateRandomUUID(false).replace(/-/g,'');
-        const retryClient=this.freshClient();
-        await retryClient.replay(context.filesDir,retryId,256*1024*1024,pkgDir,true);
-        return await this.watchVerification(retryClient,retryId,captureId,pkgFrames);
-      }
-      if(fed)await this.watchVerification(client,replayId,captureId,pkgFrames);
-    };
-    const p=this.run<void>(task);
-    p.then(()=>{},(error:Error)=>{console.warn('SELF_REPLAY_VERIFY_FAILED '+String(error));});
-  }
-  private async watchVerification(client:ReconstructionClient,replayId:string,captureId:string,frames:number):Promise<void>{
-    console.info('SELF_REPLAY_VERIFY_FEEDING '+replayId+' pkg='+captureId+' frames='+frames);
-    for(let i=0;i<240;i++){
-      await new Promise<void>((resolve)=>setTimeout(resolve,3000));
-      let status:ReconstructionProgress;
-      try{status=await client.request({op:'status',jobId:replayId});}
-      catch(error){ if(String(error).includes('in flight'))continue; throw error instanceof Error?error:new Error(String(error)); }
-      if(status.state==='saved-unverified'||status.state==='failed'){
-        console.info('SELF_REPLAY_VERIFY_DONE '+replayId+' '+status.state+' frames='+status.frames+' model='+status.modelPath+' error='+status.error);
-        try{await client.close();}catch(_){}
+        console.warn('SELF_CONTROL_LIVE_START_FAILED '+liveId+' '+String(error));
         return;
       }
-    }
-    console.warn('SELF_REPLAY_VERIFY_TIMEOUT '+replayId);
+      for(let i=0;i<240;i++){
+        await new Promise<void>((resolve)=>setTimeout(resolve,3000));
+        let status:ReconstructionProgress;
+        try{status=await client.request({op:'status',jobId:liveId});}
+        catch(error){ if(String(error).includes('in flight'))continue; throw error instanceof Error?error:new Error(String(error)); }
+        if(status.state==='saved-unverified'||status.state==='failed'){
+          console.info('SELF_CONTROL_LIVE_DONE '+liveId+' '+status.state+' frames='+status.frames+' model='+status.modelPath+' error='+status.error);
+          try{await client.close();}catch(_){}
+          return;
+        }
+      }
+      console.warn('SELF_CONTROL_LIVE_TIMEOUT '+liveId);
+    };
+    const p=this.run<void>(task);
+    p.then(()=>{},(error:Error)=>{console.warn('SELF_CONTROL_LIVE_FAILED '+String(error));});
   }
   async status():Promise<LocalReconStatus>{
     if(!this.jobId)return {state:'idle',progress:0,frames:0,message:'',modelPath:''};

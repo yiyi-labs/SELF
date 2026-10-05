@@ -149,9 +149,22 @@ struct SelfMirrorPage {
   private readonly detailTop:number=110;
   private tr(value:string):string{return UiText.get(value,this.language);}
   private panelWidth():number{return Math.min(this.surfaceWidth-32,this.detail==='氛围'?360:this.detail==='留一句话'?470:520);}
+  private detailParent():string{
+    if(this.detail==='云端理解'||this.detail==='采集记录'||this.detail==='作品与记录'||this.detail==='关于 SELF')return '设置';
+    if(this.detail==='留一句话')return '作品与记录';
+    return '';
+  }
+  private captureTime(name:string):string{
+    const match=name.match(/^capture-(\d+)\.mp4$/);
+    if(!match)return name;
+    const date=new Date(Number(match[1])),pad=(v:number)=>v<10?'0'+v:String(v);
+    return pad(date.getMonth()+1)+'-'+pad(date.getDate())+' '+pad(date.getHours())+':'+pad(date.getMinutes());
+  }
   private panelPreferredHeight():number{
     if(this.detail==='氛围')return 552;
-    if(this.detail==='设置')return 610;
+    if(this.detail==='设置')return 500;
+    if(this.detail==='关于 SELF')return 400;
+    if(this.detail==='云端理解')return 420;
     if(this.detail==='留一句话')return 438;
     if(this.detail==='作品与记录')return Math.min(570,310+this.workItems.length*62+this.bill.length*24+(this.note.length>0?90:0));
     return 560;
@@ -165,6 +178,7 @@ struct SelfMirrorPage {
     return Math.max(top,Math.min(this.surfaceHeight-this.panelHeight()-20,this.anchorY<top?top:this.anchorY-this.panelHeight()-58));
   }
   private panelFromTop():boolean{return this.anchorY<this.progressAwareTop();}
+  private panelDark():boolean{return this.detail==='设置'||this.detail==='关于 SELF'||this.detail==='采集记录'||this.detail==='云端理解';}
   private panelEntranceY():number{return this.panelFromTop()?-17:22;}
   private saveUi():void{UiPreference.save(this.context,{language:this.language,accent:this.accent,palette:this.palette,motion:this.motion,followChat:this.followChat,stylusHints:this.stylusHints});}
   private setLanguage(value:string):void{
@@ -878,6 +892,7 @@ struct SelfMirrorPage {
     const ui=UiPreference.load(this.context);this.language=ui.language;this.accent=ui.accent;this.palette=ui.palette;this.motion=ui.motion;this.followChat=ui.followChat;this.stylusHints=ui.stylusHints;UiText.current=ui.language;AppStorage.setOrCreate('selfLanguage',ui.language);
     this.cloudConsentDecision=CloudConsentStore.load(this.context);
     this.cloudSessionEnabled=this.cloudConsentDecision==='allowed';
+    LocalReconstructionService.shared().runSelfTest(this.context);
     this.bridge.onSelectionAnchor=(x:number,y:number,halfWidth:number)=>{this.focusX=x;this.focusY=y;this.focusHalfWidth=halfWidth;};
     this.bridge.onToolChanged=(name:string)=>{this.tool=name;this.focusOpen=false;};
     this.audio.onStatus=(state:string)=>{this.audioState=state;if(state!=='playing')this.musicPulse=0;if(this.context.applicationInfo.debug)console.info('SELF_AUDIO_STATE '+state);if(state==='error'){this.musicOn=false;this.subtitle=this.tr('音乐暂时无法播放，你可以继续安静地使用镜面。');}};
@@ -1123,24 +1138,44 @@ struct SelfMirrorPage {
   @Builder ambienceTile(mode:string,label:string,color:string){
     Button(){Column({space:8}){Stack(){Circle().width(48).height(48).fill(color);Circle().width(26).height(26).fill('#BBFFFFFF').blur(7).offset({x:8,y:-4})}.width(62).height(60);Text(this.tr(label)).fontSize(13).fontColor('#3B4665')}}.id('palette-'+mode).layoutWeight(1).height(102).backgroundColor(this.palette===mode?'#B9E1EAF8':'#72D1DDEF').border({width:this.palette===mode?1.5:1,color:this.palette===mode?'#CDEBFA':'#88E5F0FF'}).borderRadius(22).stateStyles({pressed:{.scale({x:.96,y:.96})},normal:{.scale({x:1,y:1})}}).animation({duration:this.motion?180:0,curve:Curve.EaseOut}).onClick(()=>this.chooseAtmosphere(mode))
   }
+  @Builder settingsEntry(id:string,icon:string,label:string,action:(event:ClickEvent)=>void){
+    Button(){
+      Row({space:12}){
+        Row(){Image($rawfile('ui/'+icon)).width(19).height(19)}
+          .width(32).height(32).borderRadius(11).backgroundColor('#4E6E96')
+          .justifyContent(FlexAlign.Center)
+        Text(this.tr(label)).fontSize(15).fontColor('#E6EEF7').fontWeight(FontWeight.Medium).layoutWeight(1)
+        Text('›').fontSize(17).fontColor('#7E93AD')
+      }.width('100%').padding({left:12,right:12})
+    }.id(id).height(50).backgroundColor('#27374E').border({width:1,color:'#3C5170'}).borderRadius(16)
+      .shadow({radius:8,color:'#00000040',offsetY:3})
+      .stateStyles({pressed:{.scale({x:.97,y:.95})},normal:{.scale({x:1,y:1})}})
+      .animation({duration:this.motion?170:0,curve:Curve.EaseOut})
+      .onClick(action)
+  }
+  @Builder aboutFeature(textKey:string){
+    Row({space:10}){
+      Text('✦').fontSize(11).fontColor('#7E93AD').margin({top:2})
+      Text(this.tr(textKey)).fontSize(13).fontColor('#C6D4E4').lineHeight(20).layoutWeight(1)
+    }.width('100%')
+  }
   @Builder
   details(){
     Scroll(){Column({space:12}){
-      Row({space:10}){
-        Stack(){Circle().width(28).height(28).fill('#355574').opacity(.16);Text(this.panelFromTop()?'✧':'✦').fontSize(21).fontColor('#425E89')}.width(32).height(32)
+      Row(){
         Text(this.detail==='作品与记录'?(this.tr('足迹')):this.tr(this.detail))
-          .fontSize(22).fontWeight(FontWeight.Medium).fontColor('#263951').layoutWeight(1)
+          .fontSize(20).fontWeight(FontWeight.Medium).fontColor(this.panelDark()?'#E6EEF7':'#263951').layoutWeight(1).textAlign(TextAlign.Center)
         StarCloseButton({diameter:38,label:this.tr('关闭'),onClose:()=>this.close()})
       }.width('100%').height(44)
-      Rect().width('100%').height(1).fill('#768FAFC0').opacity(.52)
+      Rect().width('100%').height(1).fill(this.panelDark()?'#FFFFFF':'#768FAF').opacity(this.panelDark()?.18:.52)
       if(this.detail==='完整回复'){Text(this.tr(this.subtitle)).fontSize(17).lineHeight(28)}
       if(this.detail==='云端理解'){
-        Text(CloudConsentStore.introduction(this.language)).fontSize(16).fontColor('#665A72')
-        Text(this.tr('服务端不保留面容画面；第三方的处理与留存依其条款。')).fontSize(14).fontColor('#766C80')
+        Text(CloudConsentStore.introduction(this.language)).fontSize(16).fontColor('#C6D4E4')
+        Text(this.tr('服务端不保留面容画面；第三方的处理与留存依其条款。')).fontSize(14).fontColor('#8FA3BC')
         Toggle({type:ToggleType.Switch,isOn:this.cloudSessionEnabled}).id('cloud-session-toggle').onChange((v:boolean)=>{
           if(this.setCloudConsent(v)&&v&&this.pendingCloudText)this.requestCloud();})
-        TextInput({text:this.backendAddress,placeholder:this.tr('自己的后端地址')}).onChange((v:string)=>this.backendAddress=v)
-        TextInput({text:this.backendToken,placeholder:this.tr('后端访问口令（不是 DeepSeek 密钥）')}).type(InputType.Password).onChange((v:string)=>this.backendToken=v)
+        TextInput({text:this.backendAddress,placeholder:this.tr('自己的后端地址')}).backgroundColor('#27374E').fontColor('#E6EEF7').placeholderColor('#7E93AD').onChange((v:string)=>this.backendAddress=v)
+        TextInput({text:this.backendToken,placeholder:this.tr('后端访问口令（不是 DeepSeek 密钥）')}).type(InputType.Password).backgroundColor('#27374E').fontColor('#E6EEF7').placeholderColor('#7E93AD').onChange((v:string)=>this.backendToken=v)
       }
       if(this.detail==='氛围'){
         Row({space:10}){
@@ -1158,46 +1193,92 @@ struct SelfMirrorPage {
         if(this.legacyEditorOpen&&this.bridge.ready&&this.session.sourceKind==='MESH'){Button(this.tr('缓慢转动人像')).softButton().onClick(()=>{this.close();this.bridge.send('VIEW_ORBIT',{});})}
       }
       if(this.detail==='设置'){
-        Text(this.tr('语言 / Language')).fontSize(14).fontColor('#81758D')
+        Text(this.tr('语言 / Language')).fontSize(12).letterSpacing(2).fontColor('#7E93AD').fontWeight(FontWeight.Medium)
         Column({space:10}){
           Row({space:10}){
-            Button(this.tr('中文')).id('language-zh').softButton().layoutWeight(1).backgroundColor(this.language==='zh'?'#B9E2EAF6':'#79CDD9EA').onClick(()=>this.setLanguage('zh'))
-            Button('English').id('language-en').softButton().layoutWeight(1).backgroundColor(this.language==='en'?'#B9E2EAF6':'#79CDD9EA').onClick(()=>this.setLanguage('en'))
+            Button(this.tr('中文')).id('language-zh').layoutWeight(1).height(44).fontSize(14).fontColor(this.language==='zh'?'#FFFFFF':'#C6D4E4')
+              .backgroundColor(this.language==='zh'?'#4E6E96':'#27374E').border({width:1,color:this.language==='zh'?'#6E8CB4':'#3C5170'}).borderRadius(22)
+              .stateStyles({pressed:{.opacity(.75).scale({x:.96,y:.96})},normal:{.opacity(1).scale({x:1,y:1})}})
+              .animation({duration:150,curve:Curve.EaseOut})
+              .onClick(()=>this.setLanguage('zh'))
+            Button('English').id('language-en').layoutWeight(1).height(44).fontSize(14).fontColor(this.language==='en'?'#FFFFFF':'#C6D4E4')
+              .backgroundColor(this.language==='en'?'#4E6E96':'#27374E').border({width:1,color:this.language==='en'?'#6E8CB4':'#3C5170'}).borderRadius(22)
+              .stateStyles({pressed:{.opacity(.75).scale({x:.96,y:.96})},normal:{.opacity(1).scale({x:1,y:1})}})
+              .animation({duration:150,curve:Curve.EaseOut})
+              .onClick(()=>this.setLanguage('en'))
           }.width('100%')
           Row({space:10}){
-            Button(this.tr('日本語')).id('language-ja').softButton().layoutWeight(1).backgroundColor(this.language==='ja'?'#B9E2EAF6':'#79CDD9EA').onClick(()=>this.setLanguage('ja'))
-            Button('한국어').id('language-ko').softButton().layoutWeight(1).backgroundColor(this.language==='ko'?'#B9E2EAF6':'#79CDD9EA').onClick(()=>this.setLanguage('ko'))
+            Button(this.tr('日本語')).id('language-ja').layoutWeight(1).height(44).fontSize(14).fontColor(this.language==='ja'?'#FFFFFF':'#C6D4E4')
+              .backgroundColor(this.language==='ja'?'#4E6E96':'#27374E').border({width:1,color:this.language==='ja'?'#6E8CB4':'#3C5170'}).borderRadius(22)
+              .stateStyles({pressed:{.opacity(.75).scale({x:.96,y:.96})},normal:{.opacity(1).scale({x:1,y:1})}})
+              .animation({duration:150,curve:Curve.EaseOut})
+              .onClick(()=>this.setLanguage('ja'))
+            Button('한국어').id('language-ko').layoutWeight(1).height(44).fontSize(14).fontColor(this.language==='ko'?'#FFFFFF':'#C6D4E4')
+              .backgroundColor(this.language==='ko'?'#4E6E96':'#27374E').border({width:1,color:this.language==='ko'?'#6E8CB4':'#3C5170'}).borderRadius(22)
+              .stateStyles({pressed:{.opacity(.75).scale({x:.96,y:.96})},normal:{.opacity(1).scale({x:1,y:1})}})
+              .animation({duration:150,curve:Curve.EaseOut})
+              .onClick(()=>this.setLanguage('ko'))
           }.width('100%')
         }.width('100%')
-        Row(){Text(this.tr('使用手写笔')).layoutWeight(1);Toggle({type:ToggleType.Switch,isOn:this.stylusHints}).id('stylus-hints-toggle').selectedColor(this.accent).onChange((value:boolean)=>{this.stylusHints=value;this.saveUi();})}.height(48)
-        Text(this.tr('可用手写笔或触控在个人立体面容上圈选；先从小范围开始。')).fontSize(12).fontColor('#81758D')
-        Button(this.tr('重温最初的微光')).id('replay-intro').softButton().backgroundColor('#8ED4E1F0').width('100%').onClick(()=>{this.close();this.returnOrigin();this.startIntro(true);})
-        Button(this.tr('隐私与云端')).softButton().backgroundColor('#8ED4E1F0').width('100%').onClick((event:ClickEvent)=>this.open('云端理解',event))
-        Button(this.tr('采集记录')).id('open-captures').softButton().backgroundColor('#8ED4E1F0').width('100%').onClick((event:ClickEvent)=>this.open('采集记录',event))
-        Button(this.tr('作品与记录')).softButton().backgroundColor('#8ED4E1F0').width('100%').onClick((event:ClickEvent)=>this.open('作品与记录',event))
-        Button(this.tr('关于 SELF')).softButton().backgroundColor('#8ED4E1F0').width('100%').onClick((event:ClickEvent)=>this.open('关于 SELF',event))
+        Row(){Text(this.tr('使用手写笔')).fontSize(15).fontColor('#E6EEF7').layoutWeight(1);Toggle({type:ToggleType.Switch,isOn:this.stylusHints}).id('stylus-hints-toggle').selectedColor(this.accent).onChange((value:boolean)=>{this.stylusHints=value;this.saveUi();})}.height(44)
+        Text(this.tr('可用手写笔或触控在个人立体面容上圈选；先从小范围开始。')).fontSize(12).fontColor('#7E93AD')
+        this.settingsEntry('replay-intro','star_light.svg','重温最初的微光',()=>{this.close();this.returnOrigin();this.startIntro(true);})
+        this.settingsEntry('open-cloud','cloud_lock_light.svg','隐私与云端',(event:ClickEvent)=>this.open('云端理解',event))
+        this.settingsEntry('open-captures','camera_light.svg','采集记录',(event:ClickEvent)=>this.open('采集记录',event))
+        this.settingsEntry('open-about','info_light.svg','关于 SELF',(event:ClickEvent)=>this.open('关于 SELF',event))
       }
       if(this.detail==='关于 SELF'){
-        Text(this.tr('每一种样子，都值得被看见')).fontSize(19).fontColor(this.accent)
-        Text(this.tr('不抹去你的特点。保留现在，或尝试一点不同，都由你决定。')).fontSize(15).lineHeight(24)
-        Text(this.tr(this.personalGaussianPath?'这里显示你的立体面容。圈选可跟随模型转动；数字试色不代表护肤品的真实效果。':'可以从一次轻轻的拍摄开始。只有完成重建并通过显示核验后，立体面容才会出现在这里。')).fontSize(13).fontColor('#81758D')
-        Text(this.tr('SELF · API 26')).fontSize(12).fontColor('#81758D')
+        Column({space:0}){
+          Stack(){Image($rawfile('ui/star_light.svg')).width(40).height(40)}
+            .width(80).height(80).borderRadius(22).backgroundColor('#3D5A7E')
+            .shadow({radius:18,color:'#4E6E9680',offsetY:6})
+          Text('SELF').fontSize(22).letterSpacing(8).fontWeight(FontWeight.Bold).fontColor('#EAF1F8').margin({top:14})
+          Text('v0.1.0 · API 26').fontSize(12).fontColor('#8FA3BC').margin({top:4})
+          Rect().width('100%').height(1).fill('#FFFFFF').opacity(.16).margin({top:18,bottom:18})
+          Text(this.tr('每一种样子，都值得被看见')).fontSize(17).fontColor(this.accent).fontWeight(FontWeight.Medium)
+          Text(this.tr('不抹去你的特点。保留现在，或尝试一点不同，都由你决定。')).fontSize(13).fontColor('#A9BCD2').lineHeight(21).textAlign(TextAlign.Center)
+          Column({space:10}).margin({top:16}).width('100%'){
+            this.aboutFeature('关于·拍摄')
+            this.aboutFeature('关于·圈选')
+            this.aboutFeature('关于·私密')
+          }
+          Text(this.tr('循光，遇见自己')).fontSize(11).letterSpacing(4).fontColor('#7E93AD').margin({top:20})
+        }.width('100%')
       }
       if(this.detail==='采集记录'){
-        if(this.selectedCapture){Video({src:fileUri.getUriFromPath(this.context.filesDir+'/captures/'+this.selectedCapture)}).id('capture-playback').onStart(()=>console.info('SELF_CAPTURE_PLAYBACK_STARTED')).onError(()=>console.info('SELF_CAPTURE_PLAYBACK_ERROR')).width('100%').height(230).autoPlay(true).controls(true).objectFit(ImageFit.Contain).borderRadius(18)}
-          Text(this.tr('原片留在这里；完成后会显示建模进度。')).fontSize(14).fontColor('#81758D')
-        Text(this.tr('想再拍一次？返回主页，循着那粒光继续。')).fontSize(13).fontColor('#81758D')
-        if(this.captureStatus){Text(this.tr(this.captureStatus)).fontSize(14)}
-        Button(this.tr('检查设备重建能力')).softButton().onClick(()=>this.checkReconstruction())
-          ForEach(this.captures,(clip:CaptureRecord)=>{
-            Column({space:6}){
-              Row(){Text(this.tr('私密视频')+' · '+Math.round(clip.bytes/1024)+' KB').fontSize(14).layoutWeight(1);Button('▶').id('play-'+clip.name).softButton().width(48).accessibilityText(this.tr('播放视频')).onClick(()=>this.selectedCapture=clip.name)}.width('100%')
-              Row({space:8}){
-                Button(this.reconJob||this.reconSubmitting?this.tr('正在寻找中'):this.tr('开始建模')).id('model-'+clip.name).softButton().layoutWeight(1).enabled(!this.reconJob&&!this.reconSubmitting).onClick(()=>this.submitCapture(clip.name))
-                Button(this.tr('删除原片')).id('delete-'+clip.name).softButton().layoutWeight(1).onClick(()=>{if(this.selectedCapture===clip.name)this.selectedCapture='';new CaptureService(this.context).delete(clip.name);this.captures=new CaptureService(this.context).list();})
-              }.width('100%')
-            }.padding(10).width('100%').backgroundColor('#B8FFFFFF').borderRadius(18)
-          },(clip:CaptureRecord)=>clip.name)
+        if(this.selectedCapture){Video({src:fileUri.getUriFromPath(this.context.filesDir+'/captures/'+this.selectedCapture)}).id('capture-playback').onStart(()=>console.info('SELF_CAPTURE_PLAYBACK_STARTED')).onError(()=>console.info('SELF_CAPTURE_PLAYBACK_ERROR')).width('100%').height(210).autoPlay(true).controls(true).objectFit(ImageFit.Contain).borderRadius(16)}
+        if(this.captureStatus){Text(this.tr(this.captureStatus)).fontSize(14).fontColor('#9AB2CC')}
+        if(this.captures.length===0){
+          Column({space:6}){
+            Text('✧').fontSize(22).fontColor('#8FA9C9')
+            Text(this.tr('还没有采集的原片。')).fontSize(14).fontColor('#8FA9C9')
+          }.width('100%').padding({top:26,bottom:26})
+        }
+        ForEach(this.captures,(clip:CaptureRecord)=>{
+          Row({space:8}){
+            Text(this.captureTime(clip.name)).fontSize(14).fontColor('#2E4460').fontWeight(FontWeight.Medium).layoutWeight(1)
+            Button(this.tr('预览')).id('play-'+clip.name).fontSize(12).fontColor('#3D5A7C')
+              .height(32).padding({left:12,right:12}).backgroundColor('#C4EAF5F8')
+              .border({width:1,color:'#93DEF0FF'}).borderRadius(16)
+              .stateStyles({pressed:{.scale({x:.93,y:.93})},normal:{.scale({x:1,y:1})}})
+              .animation({duration:150,curve:Curve.EaseOut})
+              .accessibilityText(this.tr('播放视频'))
+              .onClick(()=>this.selectedCapture=clip.name)
+            Button(this.reconJob||this.reconSubmitting?this.tr('正在寻找中'):this.tr('建模')).id('model-'+clip.name).fontSize(12).fontColor('#3D5A7C')
+              .height(32).padding({left:12,right:12}).backgroundColor('#C4EAF5F8')
+              .border({width:1,color:'#93DEF0FF'}).borderRadius(16)
+              .stateStyles({pressed:{.scale({x:.93,y:.93})},normal:{.scale({x:1,y:1})}})
+              .animation({duration:150,curve:Curve.EaseOut})
+              .enabled(!this.reconJob&&!this.reconSubmitting)
+              .onClick(()=>this.submitCapture(clip.name))
+            Button(this.tr('删除')).id('delete-'+clip.name).fontSize(12).fontColor('#8A4A56')
+              .height(32).padding({left:12,right:12}).backgroundColor('#F2D9DEF8')
+              .border({width:1,color:'#EBC4CDFF'}).borderRadius(16)
+              .stateStyles({pressed:{.scale({x:.93,y:.93})},normal:{.scale({x:1,y:1})}})
+              .animation({duration:150,curve:Curve.EaseOut})
+              .onClick(()=>{if(this.selectedCapture===clip.name)this.selectedCapture='';new CaptureService(this.context).delete(clip.name);this.captures=new CaptureService(this.context).list();})
+          }.padding({left:14,right:10,top:6,bottom:6}).width('100%').backgroundColor('#B8FFFFFF').borderRadius(16)
+        },(clip:CaptureRecord)=>clip.name)
       }
       if(this.detail==='工具'){
         Button(this.tr('拍摄面容视频')).softButton().onClick(()=>{this.open('拍摄面容');})
@@ -1271,12 +1352,14 @@ struct SelfMirrorPage {
           .fontSize(12).fontColor('#4B5F79')
       }
     }.padding(22).width('100%').alignItems(HorizontalAlign.Start)}.align(Alignment.TopStart).width('100%').height('100%')
-      .backgroundColor(this.panelFromTop()?'#D0A6B7D2':'#CCAFA9C7')
-      .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THIN,{colorMode:ThemeColorMode.LIGHT})
-      .linearGradient({angle:150,colors:this.panelFromTop()?
+      .backgroundColor(this.panelDark()?'#E01B2536':(this.panelFromTop()?'#D0A6B7D2':'#CCAFA9C7'))
+      .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THIN,{colorMode:this.panelDark()?ThemeColorMode.DARK:ThemeColorMode.LIGHT})
+      .linearGradient({angle:150,colors:this.panelDark()?
+        [['#202C3FEB',0],['#182233EB',.55],['#1E2A3DEB',1]]:
+        (this.panelFromTop()?
         [['#C7B7C9E1',0],['#C0A5B8D5',.58],['#C8BAC9E0',1]]:
-        [['#C9C0B9D8',0],['#C2B3AACE',.56],['#C8CABDE1',1]]})
-      .border({width:1,color:this.panelFromTop()?'#A0DFEAF7':'#A5E6DDF5'})
+        [['#C9C0B9D8',0],['#C2B3AACE',.56],['#C8CABDE1',1]])})
+      .border({width:1,color:this.panelDark()?'#4E6486':(this.panelFromTop()?'#A0DFEAF7':'#A5E6DDF5')})
       .shadow({radius:22,color:'#61405477',offsetY:10}).borderRadius(this.panelFromTop()?28:32)
   }
   @Builder
@@ -1544,20 +1627,6 @@ struct SelfMirrorPage {
           .animation({duration:this.motion?170:0,curve:Curve.EaseOut})
           .onTouch((event:TouchEvent)=>{this.navPressed=event.type===TouchType.Down?'music':'';})
           .accessibilityText(this.tr(this.musicOn?'音乐开':'音乐关')).onClick(()=>this.toggleMusic(!this.musicOn))
-        Button({type:ButtonType.Circle,stateEffect:false}){
-          Image($rawfile('ui/nav_ambience.svg')).width(28).height(28)
-            .rotate({angle:this.buttonPulse==='氛围'?10:0})
-            .scale({x:this.buttonPulse==='氛围'?1.1:1,y:this.buttonPulse==='氛围'?1.1:1})
-            .animation({duration:this.motion?230:0,curve:Curve.EaseOut})
-        }.id('open-ambience').width(48).height(48).padding(0).borderRadius(24)
-          .backgroundColor(this.navPressed==='ambience'?'#EDEDF0FA':'#D6DFE6F2')
-          .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THIN)
-          .border({width:1,color:'#B5F8FAFF'})
-          .shadow({radius:6,color:'#3C405878',offsetY:2})
-          .stateStyles({pressed:{.scale({x:.9,y:.9})},normal:{.scale({x:1,y:1})}})
-          .animation({duration:this.motion?190:0,curve:Curve.EaseOut})
-          .onTouch((event:TouchEvent)=>{this.navPressed=event.type===TouchType.Down?'ambience':'';})
-          .accessibilityText(this.tr('氛围')).onClick((event:ClickEvent)=>this.open('氛围',event))
         Button({type:ButtonType.Capsule,stateEffect:false}){
           Image($rawfile('ui/nav_settings.svg')).width(28).height(28)
             .scale({x:this.buttonPulse==='设置'?1.1:1,y:this.buttonPulse==='设置'?1.1:1})

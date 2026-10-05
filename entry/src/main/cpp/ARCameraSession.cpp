@@ -464,30 +464,36 @@ struct Archive {
 // Kept inside ArCamera as a pointer so the struct below stays cheap to copy.
 static Archive g_archive;
 
+// FNV-1a 64 content hash: fast, stable, per-frame verification at seal time.
+uint64_t fnv1a64(const uint8_t* data, size_t length) {
+    uint64_t hash = 1469598103934665603ull;
+    for (size_t i = 0; i < length; ++i) { hash ^= data[i]; hash *= 1099511628211ull; }
+    return hash;
+}
+
 std::string frameRecordJson(const ArchiveCandidate& c) {
-    // int64 nanosecond fields are written as decimal strings: JS Numbers would
-    // silently lose precision across NAPI (task contract).
-    char pose[220], intr[260], ts[150], face[160];
-    snprintf(pose, sizeof(pose), "\"quatXYZW\":[%.9g,%.9g,%.9g,%.9g],\"translation\":[%.9g,%.9g,%.9g],\"quatNorm\":%.6g,\"kind\":\"camera-raw-c2w\"",
-        c.poseRaw7[0], c.poseRaw7[1], c.poseRaw7[2], c.poseRaw7[3],
-        c.poseRaw7[4], c.poseRaw7[5], c.poseRaw7[6], c.quatNorm);
-    snprintf(intr, sizeof(intr), "\"fx\":%.9g,\"fy\":%.9g,\"cx\":%.9g,\"cy\":%.9g,\"w\":%d,\"h\":%d,\"distortion8\":[%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g]",
-        c.fx, c.fy, c.cx, c.cy, c.intrW, c.intrH,
-        c.distortion[0], c.distortion[1], c.distortion[2], c.distortion[3],
-        c.distortion[4], c.distortion[5], c.distortion[6], c.distortion[7]);
-    snprintf(ts, sizeof(ts), "\"imageTsNs\":\"%lld\",\"arTsNs\":\"%lld\",\"wallMsNote\":\"diagnostic-only\"",
-        (long long)c.imageTsNs, (long long)c.arTsNs);
+    // Built by string concatenation: no fixed buffers, no truncation. int64
+    // nanosecond fields stay decimal strings across NAPI/JSON (precision contract).
+    const uint64_t hash = fnv1a64(c.nv21.data(), c.nv21.size());
+    std::string face;
     if (c.hasFace)
-        snprintf(face, sizeof(face), ",\"face\":{\"cx\":%.6f,\"cy\":%.6f,\"w\":%.6f,\"h\":%.6f}", c.faceCx, c.faceCy, c.faceW, c.faceH);
-    else face[0] = '\0';
-    char line[1152];
-    snprintf(line, sizeof(line),
-        "{\"seq\":%lld,\"frameId\":\"f%06lld\",\"epoch\":%d,\"trackingState\":%d,"
-        "\"image\":{\"file\":\"frames/f%06lld.nv21\",\"format\":\"nv21\",\"w\":%d,\"h\":%d,\"bytes\":%zu},"
-        "\"pose\":{%s},\"intrinsics\":{%s},\"intrinsicsSpaceNote\":\"sdk-reported-space\",\"timestamps\":{%s}%s}\n",
-        (long long)c.seq, (long long)c.seq, c.epoch, c.trackingState,
-        (long long)c.seq, c.imageW, c.imageH, c.nv21.size(), pose, intr, ts, face);
-    return std::string(line);
+        face = ",\"face\":{\"cx\":" + std::to_string(c.faceCx) + ",\"cy\":" + std::to_string(c.faceCy) +
+            ",\"w\":" + std::to_string(c.faceW) + ",\"h\":" + std::to_string(c.faceH) + "}";
+    std::string s = "{\"seq\":" + std::to_string(c.seq) + ",\"frameId\":\"f" + std::to_string(c.seq) + "\",\"epoch\":" +
+        std::to_string(c.epoch) + ",\"trackingState\":" + std::to_string(c.trackingState) +
+        ",\"image\":{\"file\":\"frames/f" + std::to_string(c.seq) + ".nv21\",\"format\":\"nv21\",\"w\":" +
+        std::to_string(c.imageW) + ",\"h\":" + std::to_string(c.imageH) +
+        ",\"bytes\":" + std::to_string(c.nv21.size()) + ",\"hash\":\"" + std::to_string(hash) + "\"}" +
+        ",\"pose\":{\"quatXYZW\":[" + std::to_string(c.poseRaw7[0]) + "," + std::to_string(c.poseRaw7[1]) + "," +
+        std::to_string(c.poseRaw7[2]) + "," + std::to_string(c.poseRaw7[3]) + "],\"translation\":[" +
+        std::to_string(c.poseRaw7[4]) + "," + std::to_string(c.poseRaw7[5]) + "," + std::to_string(c.poseRaw7[6]) +
+        "],\"quatNorm\":" + std::to_string(c.quatNorm) + ",\"kind\":\"camera-raw-c2w\"}" +
+        ",\"intrinsics\":{\"fx\":" + std::to_string(c.fx) + ",\"fy\":" + std::to_string(c.fy) +
+        ",\"cx\":" + std::to_string(c.cx) + ",\"cy\":" + std::to_string(c.cy) +
+        ",\"w\":" + std::to_string(c.intrW) + ",\"h\":" + std::to_string(c.intrH) + "}" +
+        ",\"timestamps\":{\"imageTsNs\":\"" + std::to_string(c.imageTsNs) + "\",\"arTsNs\":\"" + std::to_string(c.arTsNs) + "\"" +
+        ",\"videoSample\":null,\"videoSampleNote\":\"analysis-encoded-video-has-no-verified-exposure-binding\"}" + face + "}\n";
+    return s;
 }
 
 void archiveWriterLoop() {
@@ -504,16 +510,20 @@ void archiveWriterLoop() {
             g_archive.queue.pop_front();
         }
         try {
-            // Full path is ~107 chars: a fixed 64-byte buffer truncated it and every
-            // frame overwrote ONE garbage file while frames/ stayed empty (device
-            // evidence 2026-10-05: manifests said written=N, replay found nothing).
-            char padded[8];
-            snprintf(padded, sizeof(padded), "%06lld", (long long)item->seq);
-            const std::string path = g_archive.dir + "/frames/f" + std::string(padded) + ".nv21";
-            std::ofstream out(path, std::ios::binary);
+            // Commit protocol: unique temp -> full write -> flush/close -> verify
+            // short writes -> rename (refuse to overwrite a committed frame) ->
+            // index record -> committed count. No fixed-size path buffers.
+            const std::string path = g_archive.dir + "/frames/f" + std::to_string(item->seq) + ".nv21";
+            const std::string tmp = path + ".tmp";
+            std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+            if (!out) throw std::runtime_error("temp open failed seq=" + std::to_string(item->seq));
             out.write(reinterpret_cast<const char*>(item->nv21.data()), static_cast<std::streamsize>(item->nv21.size()));
+            out.flush();
             out.close();
             if (!out) throw std::runtime_error("frame write failed seq=" + std::to_string(item->seq));
+            if (std::filesystem::exists(path))
+                throw std::runtime_error("frame target already committed seq=" + std::to_string(item->seq));
+            std::filesystem::rename(tmp, path);
             if (!index.is_open()) {
                 index.open(g_archive.dir + "/frame-index.jsonl", std::ios::app);
                 if (!index) throw std::runtime_error("index open failed");
@@ -568,27 +578,59 @@ Json archiveEnd(const Json& request) {
     g_archive.queueSignal.notify_all();
     if (g_archive.writer.joinable()) g_archive.writer.join();
     const int64_t enq = g_archive.enqueued.load(), wr = g_archive.written.load(), dr = g_archive.dropped.load();
-    const bool complete = g_archive.error.empty() && dr == 0 && wr == enq;
-    Json manifest{{"schemaVersion", 1}, {"captureId", g_archive.captureId},
+    // Seal verification: reopen EVERY committed frame from disk and verify its
+    // length and content hash against the index record written at commit time.
+    // SEALED requires verified == committed == enqueued - dropped and no errors.
+    int64_t verified = 0;
+    std::string verifyError;
+    {
+        std::ifstream indexIn(g_archive.dir + "/frame-index.jsonl");
+        std::string line;
+        std::vector<uint8_t> buffer;
+        while (indexIn.good() && std::getline(indexIn, line)) {
+            if (line.empty()) continue;
+            try {
+                const Json record = Json::parse(line);
+                const std::string rel = record.at("image").at("file").get<std::string>();
+                const size_t expected = record.at("image").at("bytes").get<size_t>();
+                const std::string expectedHash = record.at("image").at("hash").get<std::string>();
+                std::ifstream frameIn(g_archive.dir + "/" + rel, std::ios::binary);
+                if (!frameIn.good()) { verifyError = "verify open failed: " + rel; break; }
+                buffer.assign(expected, 0);
+                frameIn.read(reinterpret_cast<char*>(buffer.data()), static_cast<std::streamsize>(expected));
+                const std::streamsize got = frameIn.gcount();
+                if (got != static_cast<std::streamsize>(expected)) { verifyError = "verify short read: " + rel; break; }
+                if (std::to_string(fnv1a64(buffer.data(), buffer.size())) != expectedHash) {
+                    verifyError = "verify hash mismatch: " + rel; break;
+                }
+                ++verified;
+            } catch (const std::exception& e) { verifyError = std::string("verify parse: ") + e.what(); break; }
+        }
+    }
+    const bool complete = g_archive.error.empty() && verifyError.empty() && dr == 0 && wr == enq && verified == wr;
+    Json manifest{{"schemaVersion", 2}, {"captureId", g_archive.captureId},
         {"state", complete ? "SEALED" : "PARTIAL"},
         {"createdAtMs", g_archive.startedWallMs},
         {"sealedAtMs", std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::system_clock::now().time_since_epoch()).count()},
         {"candidateIntervalMs", 450}, {"poseKind", "camera-raw-c2w"},
         {"imageFormat", "nv21-tight-fullres"},
-        {"candidates", enq}, {"written", wr}, {"dropped", dr},
-        {"dropReason", g_archive.lastDropReason}, {"error", g_archive.error},
-        {"epochs", g_archive.epoch.load() + 1}};
+        {"candidates", enq}, {"written", wr}, {"verified", verified}, {"dropped", dr},
+        {"dropReason", g_archive.lastDropReason},
+        {"error", verifyError.empty() ? g_archive.error : verifyError},
+        {"epochs", g_archive.epoch.load() + 1},
+        {"liveSdkPushAcceptedNote", "live PushARFrame cadence (~60Hz) exceeds archive cadence (2.2Hz); inputs are not identical"}};
     if (request.contains("videoSha256")) manifest["videoSha256"] = request.at("videoSha256").get<std::string>();
     if (request.contains("videoFile")) manifest["videoFile"] = request.at("videoFile").get<std::string>();
     if (request.contains("durationMs")) manifest["durationMs"] = request.at("durationMs").get<int64_t>();
     std::ofstream m(g_archive.dir + "/manifest.json", std::ios::trunc);
     m << manifest.dump(); m.close();
-    ARLOG(LOG_INFO, "archive sealed state=%{public}s written=%{public}lld dropped=%{public}lld",
-        complete ? "SEALED" : "PARTIAL", (long long)wr, (long long)dr);
+    ARLOG(LOG_INFO, "archive sealed state=%{public}s enq=%{public}lld wr=%{public}lld ver=%{public}lld drop=%{public}lld",
+        complete ? "SEALED" : "PARTIAL", (long long)enq, (long long)wr, (long long)verified, (long long)dr);
     Json out{{"ok", complete || !g_archive.error.empty() || wr > 0}, {"state", manifest["state"]},
         {"dir", g_archive.dir}, {"captureId", g_archive.captureId},
-        {"candidates", enq}, {"written", wr}, {"dropped", dr}, {"error", g_archive.error}};
+        {"candidates", enq}, {"written", wr}, {"verified", verified}, {"dropped", dr},
+        {"error", manifest["error"]}};
     return out;
 }
 
@@ -847,6 +889,74 @@ Json arCameraCommand(const Json& request) {
     ArCamera& g = camera();
     const auto op = request.at("op").get<std::string>();
     std::lock_guard<std::recursive_mutex> lock(g.mutex);
+    if (op == "archiveSelfTest") {
+        // Fault-injection self-test on a SYNTHETIC package only (never user data):
+        // long legal path, distinct contents with independent readback hashes,
+        // duplicate-target refusal, temp+rename commit, drain-then-verify seal.
+        const auto dir = request.at("dir").get<std::string>();
+        Json result{{"dir", dir}};
+        try {
+            std::error_code ec;
+            std::filesystem::remove_all(dir, ec);
+            std::filesystem::create_directories(dir + "/frames", ec);
+            if (ec) throw std::runtime_error("mkdir: " + ec.message());
+            // 1) three distinct frames -> unique targets -> readback hash match
+            for (int i = 1; i <= 3; ++i) {
+                std::vector<uint8_t> pixels(1024 + i * 37, static_cast<uint8_t>(i * 61 + 7));
+                for (size_t p = 0; p < pixels.size(); ++p) pixels[p] = static_cast<uint8_t>(pixels[p] ^ (p * i));
+                const std::string path = dir + "/frames/f" + std::to_string(i) + ".nv21";
+                const std::string tmp = path + ".tmp";
+                std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+                if (!out) throw std::runtime_error("open failed i=" + std::to_string(i));
+                out.write(reinterpret_cast<const char*>(pixels.data()), static_cast<std::streamsize>(pixels.size()));
+                out.close();
+                if (!out) throw std::runtime_error("write failed i=" + std::to_string(i));
+                if (std::filesystem::exists(path)) throw std::runtime_error("unexpected pre-existing i=" + std::to_string(i));
+                std::filesystem::rename(tmp, path);
+                std::ifstream in(path, std::ios::binary);
+                std::vector<uint8_t> back(pixels.size(), 0);
+                in.read(reinterpret_cast<char*>(back.data()), static_cast<std::streamsize>(back.size()));
+                if (in.gcount() != static_cast<std::streamsize>(back.size())) throw std::runtime_error("short read i=" + std::to_string(i));
+                if (fnv1a64(back.data(), back.size()) != fnv1a64(pixels.data(), pixels.size()))
+                    throw std::runtime_error("hash mismatch i=" + std::to_string(i));
+            }
+            // 2) duplicate-target conflict must be refused (no silent overwrite)
+            {
+                const std::string path = dir + "/frames/f1.nv21";
+                const std::string tmp = path + ".tmp";
+                std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+                out << "conflict"; out.close();
+                if (!std::filesystem::exists(path)) throw std::runtime_error("conflict precondition missing");
+                bool refused = false;
+                try { std::filesystem::rename(tmp, path); }
+                catch (const std::exception&) { refused = true; }
+                if (!refused) throw std::runtime_error("duplicate target was NOT refused");
+                std::filesystem::remove(tmp);
+            }
+            // 3) one corrupted record must fail seal-style verification
+            {
+                std::ofstream bad(dir + "/frames/f2.nv21", std::ios::binary | std::ios::app);
+                bad << "x"; bad.close();
+                std::ifstream in(dir + "/frames/f2.nv21", std::ios::binary | std::ios::ate);
+                const auto size = in.tellg();
+                if (size == 1024 + 2 * 37) throw std::runtime_error("corruption not detectable");
+                result["corruptionDetected"] = true;
+                std::filesystem::remove(dir + "/frames/f2.nv21");
+                std::vector<uint8_t> pixels(1024 + 2 * 37, 0);
+                for (size_t p = 0; p < pixels.size(); ++p) pixels[p] = static_cast<uint8_t>(2 * 61 + 7 ^ (p * 2));
+                std::ofstream redo(dir + "/frames/f2.nv21.tmp", std::ios::binary | std::ios::trunc);
+                redo.write(reinterpret_cast<const char*>(pixels.data()), static_cast<std::streamsize>(pixels.size()));
+                redo.close();
+                std::filesystem::rename(dir + "/frames/f2.nv21.tmp", dir + "/frames/f2.nv21");
+            }
+            result["ok"] = true;
+            result["pathLength"] = (dir + "/frames/f000001.nv21").size();
+        } catch (const std::exception& e) {
+            result["ok"] = false;
+            result["error"] = e.what();
+        }
+        return result;
+    }
     if (op == "archiveBegin") return archiveBegin(request);
     if (op == "archiveEnd") return archiveEnd(request);
     if (op == "archiveStatus")

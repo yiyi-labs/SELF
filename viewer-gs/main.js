@@ -91,9 +91,12 @@ async function start(){
       const yawBounds=hasYawBounds?view.safeYawDegrees.map(value=>value*Math.PI/180):[-Math.PI,Math.PI];
       // Pitch is a viewing control, not a claim that unrecorded surfaces were reconstructed.
       // Keep the source coverage as metadata, but allow looking above and below the face.
+      // Full natural pitch with only numerical pole protection: users can look at
+      // the top of the head and below the chin; unrecorded surfaces simply show
+      // whatever the model contains - never a billboard or a restricted arc.
       const pitchBounds=hasPitchBounds?
-        [Math.min(-30,view.safePitchDegrees[0])*Math.PI/180,
-          Math.max(30,view.safePitchDegrees[1])*Math.PI/180]:[-Math.PI/6,Math.PI/6];
+        [Math.min(-85,view.safePitchDegrees[0])*Math.PI/180,
+          Math.max(85,view.safePitchDegrees[1])*Math.PI/180]:[-85*Math.PI/180,85*Math.PI/180];
       let openingZoom=preview?.9:view.targetFaceFraction===.5?1:1.36;
       let yaw=0,pitch=0,zoom=openingZoom,targetYaw=0,targetPitch=0,targetZoom=openingZoom;
       // Keep the face sharp when still; reduce fill rate only during camera motion.
@@ -119,7 +122,11 @@ async function start(){
           motionFrames=0;motionStarted=now;
         }
       });
-      const clampZoom=value=>Math.max(.35,Math.min(recordedFov?openingZoom*1.2:4,value));
+      // Zoom range spans close-up face inspection to the full captured scene.
+      // The lower bound allows filling the frame with the face; the upper bound
+      // scales with the honest scene radius (background stays reachable).
+      const zoomMax=recordedFov?openingZoom*1.2:Math.max(4,Number.isFinite(view.sceneRadius)?view.sceneRadius/Math.max(.01,radius)*2.2:4);
+      const clampZoom=value=>Math.max(.12,Math.min(zoomMax,value));
       const adjustRecordedFraming=()=>{if(!recordedFov)return;
         const rect=canvas.getBoundingClientRect(),aspect=rect.width/Math.max(1,rect.height);
         const horizontal=Math.min(58,view.captureHorizontalFovDegrees*1.12);
@@ -307,6 +314,15 @@ async function start(){
         if(touching){const remaining=movePointers.values().next().value;lastX=remaining.x;lastY=remaining.y;}
         polygon=[];drawOutline();});
       canvas.addEventListener('wheel',event=>{targetZoom=clampZoom(targetZoom*Math.exp(event.deltaY*.001));event.preventDefault();},{passive:false});
+      // Double-tap resets to the portrait framing; a late async focus result can
+      // never fight the user because reset only acts on the CURRENT view state.
+      let lastTap=0;
+      canvas.addEventListener('pointerup',event=>{
+        const now=performance.now();
+        if(now-lastTap<320&&movePointers.size===0){
+          targetYaw=0;targetPitch=0;targetZoom=openingZoom;app.renderNextFrame=true;
+        }
+        lastTap=now;});
       command=payload=>{
         if(payload.action==='VIEW_SNAPSHOT'){
           if(!lastRenderedView){send('GS_FAILED',{message:t('viewNotDrawn')});return;}
@@ -403,7 +419,7 @@ async function start(){
       modelReady=true;if(port)port.postMessage(JSON.stringify({schemaVersion:1,type:'READY',payload:{webgl2:true}}));
       if(!preview){setTimeout(sampleTone,450);setInterval(sampleTone,3200);}
       report('READY',t('ready',data.numSplats));
-      setTimeout(()=>status.classList.add('quiet'),2200);
+      setTimeout(()=>status.classList.add('quiet'),1300);
       console.log(`SELF_GS_VIEWER_VIEW ${view.sourceFrame} ${view.faceTrackCount} ${view.fovDegrees}`);
       window.addEventListener('resize',()=>{app.resizeCanvas();adjustRecordedFraming();resizeOutline();drawOutline();app.renderNextFrame=true;});
     }catch(error){report('ERROR',t('drawFail')+String(error));}
