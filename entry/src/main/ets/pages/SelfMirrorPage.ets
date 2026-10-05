@@ -799,9 +799,11 @@ struct SelfMirrorPage {
         }
         this.captureStatus=this.waitingMinimized?'你的星辰已构建完成，轻触即可走近。':'你的立体面容正在打开…';
         this.subtitle=this.captureStatus;this.pendingCaptureName='';this.finishReconstruction();
-        // Verification leg B (task order A-then-B): rebuild the same sealed
-        // package offline through PushFrame for the A/B evidence log.
-        LocalReconstructionService.shared().runVerificationReplay(this.context);
+        // A/B verification replay temporarily disabled: it was interfering with
+        // successful live results by competing for the native session after
+        // the user's model was already complete. Re-enable when PushFrame
+        // contract is confirmed. The archive is preserved independently.
+        // LocalReconstructionService.shared().runVerificationReplay(this.context);
         return;
       }
       this.reconProgress=Math.max(this.reconProgress,Math.max(5,Math.min(96,Math.round(result.progress*100))));

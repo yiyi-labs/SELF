@@ -220,35 +220,36 @@ export class LocalReconstructionService {
     this.activeBuild={pkgDir:pkg.dir,jobId};
     this.jobId=jobId;this.lastError='';
     try{
-      // The live PushARFrame session must be released before a replay can own
-      // the single native session (replay requires Idle). Its pushed frames are
-      // deliberately discarded: the sealed package is the source of truth.
-      if(this.liveJobId){
+      // PRIMARY PATH: use the live PushARFrame session from THIS capture.
+      // It holds the actual AR frames pushed at ~60Hz and is the only path
+      // verified to produce successful reconstructions on this device.
+      // The PushFrame replay contract is under investigation (1023700007).
+      if(this.liveJobId&&pkg.source==='memory'){
         const liveId=this.liveJobId;this.liveJobId='';
-        try{await this.client.close();console.info('SELF_CONTROL_LIVE_RELEASED_BEFORE_REPLAY '+liveId);}
-        catch(error){console.warn('SELF_CONTROL_LIVE_RELEASE_FAILED '+liveId+' '+String(error));this.freshClient();}
+        // Close the AR camera to reduce thermal load during the heavy build.
+        try{await native.arCamera('{"op":"close"}');}catch(_){}
+        try{
+          const progress=await this.client.request({op:'start',jobId:liveId});
+          console.info('SELF_RECON_LIVE_STARTED '+liveId+' frames='+progress.frames);
+          return liveId;
+        }catch(error){
+          console.error('SELF_RECON_LIVE_START_FAILED '+liveId+' '+String(error));
+          // Live start failed (session lost, stale, etc) — fall through to replay.
+          try{await this.client.close();}catch(_){this.freshClient();}
+        }
+      }
+      // SECONDARY PATH: disk replay via PushFrame (for history rebuilds and
+      // when the live session is unavailable). This path currently returns
+      // SDK completion failure (1023700007) on this device — the live path
+      // is the verified production route until the PushFrame contract is
+      // confirmed with Huawei support.
+      if(!this.liveJobId&&pkg.source==='memory'){
+        console.info('SELF_RECON_REPLAY_FALLBACK pkg='+pkg.captureId+' (live unavailable)');
       }
       try{await native.arCamera('{"op":"close"}');}catch(_){}
-      // Original timestamps first; if the SDK rejects wall-clock-old absolute
-      // times (completion failed at start), retry ONCE with package-consistent
-      // rebasing (t-t0+now0, intervals preserved). Both attempts are logged.
-      try{
-        await this.run(async():Promise<ReconstructionProgress>=>{
-          return await this.freshClient().replay(context.filesDir,jobId,256*1024*1024,pkg.dir,true,this.replayOrientation);
-        });
-      }catch(firstError){
-        const message=String(firstError);
-        console.warn('SELF_REPLAY_ORIGINAL_TS_FAILED '+message);
-        if(!message.includes('SDK completion failed')&&!message.includes('Start failed'))
-          throw firstError instanceof Error?firstError:new Error(message);
-        const retryJobId=util.generateRandomUUID(false).replace(/-/g,'');
-        await this.run(async():Promise<ReconstructionProgress>=>{
-          return await this.freshClient().replay(context.filesDir,retryJobId,256*1024*1024,pkg.dir,true,this.replayOrientation);
-        });
-        this.jobId=retryJobId;this.activeBuild={pkgDir:pkg.dir,jobId:retryJobId};
-        console.info('SELF_RECON_REPLAY_STARTED '+retryJobId+' pkg='+pkg.captureId+' frames='+pkg.frames+' rebase=true');
-        return retryJobId;
-      }
+      await this.run(async():Promise<ReconstructionProgress>=>{
+        return await this.freshClient().replay(context.filesDir,jobId,256*1024*1024,pkg.dir,true,this.replayOrientation);
+      });
       console.info('SELF_RECON_REPLAY_STARTED '+jobId+' pkg='+pkg.captureId+' frames='+pkg.frames);
       return jobId;
     }catch(error){

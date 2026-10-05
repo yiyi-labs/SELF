@@ -1,5 +1,6 @@
 #include "SpatialReconstruction.h"
 #include "CameraPipeline.h"
+#include <hilog/log.h>
 #include <dlfcn.h>
 #include <cmath>
 #include <chrono>
@@ -260,12 +261,10 @@ void SpatialReconstruction::doStart() {
 // rebuild path (survives app exit / device restart); PushARFrame stays the
 // verified control path.
 void SpatialReconstruction::doReplay(const Json& j) {
-    // Fast re-capture races can leave the single native session in Capturing with
-    // no live handle on the ArkTS side (device evidence 11:54: replay refused).
-    // A Capturing session at replay time is by construction stale - the capture
-    // that owned it has ended - so release it here with an explicit log.
+    // Only release a Capturing session when explicitly entering replay — the
+    // live path (start) never calls doReplay. This is only reached from the
+    // replay op, meaning the caller already decided not to use the live session.
     if (state_ == State::Capturing) {
-        // Stale live session from a fast re-capture race; release before replay.
         release();
     }
     require(State::Idle, "replay");
@@ -406,6 +405,16 @@ void SpatialReconstruction::doReplay(const Json& j) {
         frame.timestamp = ts;
         frame.imageData = replayFrames_.back().data();
         frame.format = SPATIAL_RECON_IMAGEDATA_FORMAT_RGB;
+        // First-frame telemetry: exact values sent to the SDK (diagnostic only).
+        if (i == 0) {
+            OH_LOG_Print(LOG_APP, LOG_INFO, 0xD00F1E, "SelfRecon", "B1 first frame: W=%{public}d H=%{public}d fx=%.6f fy=%.6f cx=%.6f cy=%.6f "
+                "quat=[%.6f,%.6f,%.6f,%.6f] pos=[%.6f,%.6f,%.6f] ts=%{public}lld D0=%.8f rgb0=[%{public}d,%{public}d,%{public}d]",
+                pushW, pushH, kfx, kfy, kcx, kcy,
+                quat[0], quat[1], quat[2], quat[3],
+                trans[0], trans[1], trans[2],
+                (long long)ts, frame.distortionCoef[0],
+                replayFrames_.back()[0], replayFrames_.back()[1], replayFrames_.back()[2]);
+        }
         const auto pushResult = api_.push(session_, &frame);
         if (pushResult != SPATIAL_RECON_STATUS_SUCCESS) {
             state_ = State::Failed;
