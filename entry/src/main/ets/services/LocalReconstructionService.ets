@@ -57,6 +57,7 @@ export class LocalReconstructionService {
   private packageState:string='';
   private packageFrames:number=0;
   private lastError:string='';
+  private replayOrientation:string='cw';
   private freshClient():ReconstructionClient{this.client=new ReconstructionClient();return this.client;}
   private run<T>(task:()=>Promise<T>):Promise<T>{
     const attempt=this.chain.then(task,task);
@@ -233,7 +234,7 @@ export class LocalReconstructionService {
       // rebasing (t-t0+now0, intervals preserved). Both attempts are logged.
       try{
         await this.run(async():Promise<ReconstructionProgress>=>{
-          return await this.freshClient().replay(context.filesDir,jobId,256*1024*1024,pkg.dir,false);
+          return await this.freshClient().replay(context.filesDir,jobId,256*1024*1024,pkg.dir,true,this.replayOrientation);
         });
       }catch(firstError){
         const message=String(firstError);
@@ -242,7 +243,7 @@ export class LocalReconstructionService {
           throw firstError instanceof Error?firstError:new Error(message);
         const retryJobId=util.generateRandomUUID(false).replace(/-/g,'');
         await this.run(async():Promise<ReconstructionProgress>=>{
-          return await this.freshClient().replay(context.filesDir,retryJobId,256*1024*1024,pkg.dir,true);
+          return await this.freshClient().replay(context.filesDir,retryJobId,256*1024*1024,pkg.dir,true,this.replayOrientation);
         });
         this.jobId=retryJobId;this.activeBuild={pkgDir:pkg.dir,jobId:retryJobId};
         console.info('SELF_RECON_REPLAY_STARTED '+retryJobId+' pkg='+pkg.captureId+' frames='+pkg.frames+' rebase=true');

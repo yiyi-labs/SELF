@@ -269,6 +269,7 @@ void SpatialReconstruction::doReplay(const Json& j) {
     require(State::Idle, "replay");
     const auto packageDir = j.at("packageDir").get<std::string>();
     const bool rebaseTime = j.value("rebaseTimestamps", false);
+    const std::string orientation = j.value("orientation", "cw"); // cw|ccw|none
     const std::string workRoot = (std::filesystem::canonical(j.at("root").get<std::string>()) /
         "self-reconstruction" / j.at("jobId").get<std::string>()).string();
     std::ifstream manifestIn(packageDir + "/manifest.json");
@@ -311,12 +312,14 @@ void SpatialReconstruction::doReplay(const Json& j) {
         // The SDK reports intrinsics in its own (portrait) image space. When the
         // archived raw sensor image is landscape, rotate the image 90 deg CW into
         // that space and rotate the camera basis to match - never just swap w/h.
-        const bool rotate = intrW != w && intrW == h && intrH == w;
+        bool rotate = intrW != w && intrW == h && intrH == w && orientation != "none";
         int pushW = w, pushH = h;
         if (rotate) {
             pushW = h; pushH = w;
-            // q' = q * qz(-90deg); camera rotates about its own center: position unchanged.
-            const float rz = -0.70710678118f, rw = 0.70710678118f;
+            // CW: q' = q * qz(-90deg); CCW: q' = q * qz(+90deg).
+            // Camera rotates about its own center: position unchanged.
+            const float sign = orientation == "ccw" ? 1.f : -1.f;
+            const float rz = sign * 0.70710678118f, rw = 0.70710678118f;
             const float qx = quat[0], qy = quat[1], qz = quat[2], qw = quat[3];
             quat[0] = qx * rw + qy * rz;
             quat[1] = -qx * rz + qy * rw;
@@ -337,7 +340,8 @@ void SpatialReconstruction::doReplay(const Json& j) {
                 const int g = static_cast<int>(1.164f * (yy - 16) - 0.813f * v - 0.391f * u);
                 const int b = static_cast<int>(1.164f * (yy - 16) + 2.018f * u);
                 uint8_t* dst;
-                if (rotate) dst = rgb.data() + (static_cast<size_t>(x) * pushW + (h - 1 - y)) * 3;
+                if (rotate && orientation == "cw") dst = rgb.data() + (static_cast<size_t>(x) * pushW + (h - 1 - y)) * 3;
+                else if (rotate) dst = rgb.data() + (static_cast<size_t>(pushH - 1 - x) * pushW + y) * 3;
                 else dst = rgb.data() + (static_cast<size_t>(y) * w + x) * 3;
                 dst[0] = static_cast<uint8_t>(r < 0 ? 0 : r > 255 ? 255 : r);
                 dst[1] = static_cast<uint8_t>(g < 0 ? 0 : g > 255 ? 255 : g);
@@ -372,8 +376,17 @@ void SpatialReconstruction::doReplay(const Json& j) {
         }
         HMS_SpatialRecon_DataFrame frame{};
         frame.imageWidth = pushW; frame.imageHeight = pushH;
-        frame.focalX = intr.at("fx").get<float>(); frame.focalY = intr.at("fy").get<float>();
-        frame.principalX = intr.at("cx").get<float>(); frame.principalY = intr.at("cy").get<float>();
+        float kfx = intr.at("fx").get<float>(), kfy = intr.at("fy").get<float>();
+        float kcx = intr.at("cx").get<float>(), kcy = intr.at("cy").get<float>();
+        if (!rotate && pushW > pushH && intrW < intrH) {
+            // Raw-landscape variant: transform the reported portrait K into the
+            // landscape raster (swap focal/principal with axis remap).
+            const float tfx = kfy, tfy = kfx;
+            const float tcx = static_cast<float>(h) - kcy, tcy = kcx;
+            kfx = tfx; kfy = tfy; kcx = tcx; kcy = tcy;
+        }
+        frame.focalX = kfx; frame.focalY = kfy;
+        frame.principalX = kcx; frame.principalY = kcy;
         // distortion8 is absent in records sealed by the brief string-record build
         // (2026-10-05 11:40-11:51): treat as zero distortion for those packages.
         const Json& dist = intr.contains("distortion8") ? intr.at("distortion8") : Json::array({0.f,0.f,0.f,0.f,0.f,0.f,0.f,0.f});

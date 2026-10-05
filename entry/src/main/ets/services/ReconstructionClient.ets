@@ -17,7 +17,7 @@ export interface CalibratedReconstructionFrame {
 }
 interface ReconCommand {
   op:string; jobId?:string; root?:string; memoryBudgetBytes?:number; value?:boolean;
-  packageDir?:string; rebaseTimestamps?:boolean;
+  packageDir?:string; rebaseTimestamps?:boolean; orientation?:string;
   width?:number; height?:number; focalX?:number; focalY?:number; principalX?:number; principalY?:number;
   distortion?:number[]; position?:number[]; rotation?:number[]; timestampNs?:string;
   tracking?:boolean; poseSource?:string;
@@ -52,11 +52,11 @@ export class ReconstructionClient {
     }
   }
   /** Offline rebuild: PushFrame replay of a sealed capture package, then StartSession. */
-  async replay(root:string,jobId:string,memoryBudgetBytes:number,packageDir:string,rebaseTimestamps:boolean):Promise<ReconstructionProgress> {
+  async replay(root:string,jobId:string,memoryBudgetBytes:number,packageDir:string,rebaseTimestamps:boolean,orientation:string='cw'):Promise<ReconstructionProgress> {
     if(this.jobId)throw new Error('请先结束当前重建任务');
     this.jobId=jobId;
     try{
-      return await this.request({op:'replay',root,jobId,memoryBudgetBytes,packageDir,rebaseTimestamps});
+      return await this.request({op:'replay',root,jobId,memoryBudgetBytes,packageDir,rebaseTimestamps,orientation});
     }catch(error){
       this.jobId='';
       throw error instanceof Error?error:new Error(String(error));
