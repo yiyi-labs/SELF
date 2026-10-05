@@ -582,7 +582,9 @@ export class LocalReconstructionService {
     // radius*1.3 puts the camera just outside the main content, suitable for
     // portrait viewing even without face-detection metadata.
     const distance=focus?focus.distance:radius*1.3;
-    const front=focus?focus.front:[0,0,1];
+    // When focus is null: AREngine +Z points from camera INTO the scene, so the
+    // person's face is on the -Z side. Default front should be -Z (face side).
+    const front=focus?focus.front:[0,0,-1];
     const up=focus?focus.up:[0,1,0];
     const view:ReconstructionViewInit={
       schemaVersion:1,
