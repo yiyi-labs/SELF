@@ -623,7 +623,7 @@ export class LocalReconstructionService {
       try{
         const r=JSON.parse(line) as Record<string,Object>;
         const o:FaceObservation={cx:Number(r.cx),cy:Number(r.cy),w:Number(r.w),h:Number(r.h),
-          quat:(r.quat as number[]).map((v:number)=>Number(v)),
+          quat:(r['quatXYZW'] as number[]).map((v:number)=>Number(v)),
           translation:(r.translation as number[]).map((v:number)=>Number(v)),
           fx:Number(r.fx),fy:Number(r.fy),cx0:Number(r.cx0),cy0:Number(r.cy0),
           imgW:Number(r.imgW),imgH:Number(r.imgH)};

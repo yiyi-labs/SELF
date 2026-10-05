@@ -72,6 +72,9 @@ private:
     // Prefer PushARFrame in the eventual capture integration, subject to real-device lifetime validation.
     std::vector<std::vector<uint8_t>> frames_;
     std::vector<std::unique_ptr<HMS_SpatialRecon_DataFrame>> frameDescriptors_;
+    // Replay path uses the same task-lifetime retention: doReplay fills these
+    // members (NOT locals) so buffers survive until the next release()/Destroy.
+    std::vector<std::vector<uint8_t>> replayFrames_;
     size_t bytes_ = 0, frameCount_ = 0, memoryBudget_ = 0;
     int width_ = 0, height_ = 0;
     bool pushStopped_ = false; // SDK frame budget reached; capture continues without new pushes

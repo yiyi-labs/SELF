@@ -392,20 +392,29 @@ bool packNV21(ArCamera& g, AREngine_ARImage* image, int scale, std::vector<uint8
         for (int x = 0; x < dw; x++) dstY[static_cast<size_t>(y) * dw + x] = sample(yP, yS, 1, x * scale, sy);
     }
     for (int y = 0; y < dh / 2; y++) {
-        const int sy = (y * scale) & ~1; // even source row for chroma
+        // Chroma source coordinates: x,y are already half-resolution. Map directly
+        // to the source chroma grid (cx = x*scale, cy = y*scale in chroma samples).
+        // The old code applied &~1 to already-half-res coords AND divided by 2 in
+        // the planar branch, making every 2x2 output block read the SAME source
+        // sample (quarter-resolution chroma = garbage images = SDK BUILD failure).
+        const int cy = y * scale;
         for (int x = 0; x < dw / 2; x++) {
-            const int sx = (x * scale) & ~1;
+            const int cx = x * scale;
             uint8_t u = 128, v = 128;
             if (interleaved) {
-                // Device-proven 2026-10-04: pair bytes are ADJACENT (+1) and ordered
-                // (U,V); read raw bytes, never through the stride-multiplied sampler.
+                // Semi-planar (NV12/NV21-style): U and V alternate in the SAME buffer.
+                // pixelStride=2 means consecutive same-type samples are 2 bytes apart.
+                // Device layout (R probe evidence): plane1 has U at even byte offsets,
+                // V at +1; row stride is in BYTES.
                 const int32_t ps = pixStride[1] > 0 ? pixStride[1] : 2;
-                const size_t rowOff = static_cast<size_t>(sy) * uS + static_cast<size_t>(sx) * ps;
+                const size_t rowOff = static_cast<size_t>(cy) * uS + static_cast<size_t>(cx) * ps;
                 u = uP[rowOff];
                 v = uP[rowOff + 1];
             } else {
-                u = sample(uP, uS, 1, sx / 2, sy / 2);
-                v = vP ? sample(vP, vS, 1, sx / 2, sy / 2) : 128;
+                // Three separate planes: each has its own row stride (in samples).
+                // cx, cy are directly in chroma sample coordinates — no extra /2.
+                u = sample(uP, uS, 1, cx, cy);
+                v = vP ? sample(vP, vS, 1, cx, cy) : 128;
             }
             uint8_t* c = dstC + static_cast<size_t>(y) * dw + x * 2;
             c[0] = v; c[1] = u; // NV21 = V,U interleave
