@@ -162,8 +162,8 @@ struct SelfMirrorPage {
   }
   private panelPreferredHeight():number{
     if(this.detail==='氛围')return 552;
-    if(this.detail==='设置')return 500;
-    if(this.detail==='关于 SELF')return 400;
+    if(this.detail==='设置')return 525;
+    if(this.detail==='关于 SELF')return 430;
     if(this.detail==='云端理解')return 420;
     if(this.detail==='留一句话')return 438;
     if(this.detail==='作品与记录')return Math.min(570,310+this.workItems.length*62+this.bill.length*24+(this.note.length>0?90:0));
@@ -179,6 +179,15 @@ struct SelfMirrorPage {
   }
   private panelFromTop():boolean{return this.anchorY<this.progressAwareTop();}
   private panelDark():boolean{return this.detail==='设置'||this.detail==='关于 SELF'||this.detail==='采集记录'||this.detail==='云端理解';}
+  private dustAge:number=0;
+  private dustFrac(index:number):number{return (this.panelDust+index*.061)%1;}
+  private dustY(index:number):number{
+    const span=Math.max(62,this.panelHeight()-75);
+    return 5+(index%4)*3+this.dustFrac(index)*(48+(index*19)%span);
+  }
+  private dustOpacity(index:number):number{
+    return Math.max(0,(.62-this.dustFrac(index)*.67)*(index%3===0?1:.72));
+  }
   private panelEntranceY():number{return this.panelFromTop()?-17:22;}
   private saveUi():void{UiPreference.save(this.context,{language:this.language,accent:this.accent,palette:this.palette,motion:this.motion,followChat:this.followChat,stylusHints:this.stylusHints});}
   private setLanguage(value:string):void{
@@ -756,9 +765,10 @@ struct SelfMirrorPage {
       if(this.reconCancelling){this.captureStatus=this.tr('星光正在慢慢停下。');return;}
       if(result.state==='failed'||result.state==='idle'){
         // 'idle' after a restart means the on-device session is gone: honest interruption.
+        console.error('SELF_RECON_TERMINAL '+JSON.stringify(result));
         this.captureStatus=result.state==='idle'?
           this.tr('这次端侧重建被中断了。原片已保留，可以再拍一次。'):
-          this.tr('这次立体建模中途停住了。拍摄还在采集记录里，可以重新拍摄。');
+          this.tr(result.message?'这次立体建模中途停住了：'+result.message:'这次立体建模中途停住了。拍摄还在采集记录里，可以重新拍摄。');
         this.subtitle=this.captureStatus;this.reconstructionOutcome='failed';
         this.journey=this.waitingMinimized?'idle':'failed';this.reconCanRetry=false;this.finishReconstruction();return;
       }
@@ -1085,14 +1095,11 @@ struct SelfMirrorPage {
     if(!this.detail)this.previousTool=this.tool;
     if(this.panelOpenTimer>=0){clearTimeout(this.panelOpenTimer);this.panelOpenTimer=-1;}
     const reveal=():void=>{
-      if(this.dustTimer>=0){clearTimeout(this.dustTimer);this.dustTimer=-1;}
+      if(this.dustTimer>=0){clearInterval(this.dustTimer);this.dustTimer=-1;}
       this.panelDust=this.motion?0:1;
       this.getUIContext().animateTo({duration:this.motion?380:0,
         curve:this.motion?'spring(0,1,330,37)':Curve.EaseOut},()=>this.detail=name);
-      if(this.motion){this.dustTimer=setTimeout(()=>{
-        this.dustTimer=-1;
-        this.getUIContext().animateTo({duration:580,curve:Curve.EaseInOut},()=>this.panelDust=1);
-      },18);}
+      if(this.motion){this.dustAge=0;this.dustTimer=setInterval(()=>{this.dustAge+=.033;this.panelDust=(this.panelDust+.012*(.58+.42*Math.exp(-this.dustAge/9)))%1;},33);}
     };
     if(!this.detail&&['氛围','设置','作品与记录','留一句话'].includes(name)&&this.motion){
       this.pulseButton(name);
@@ -1101,7 +1108,7 @@ struct SelfMirrorPage {
     if(this.legacyEditorOpen&&this.bridge.ready)this.bridge.send('SET_TOOL',{tool:'DETAIL'});this.workItems=this.works.list();this.note=this.works.readNote();
     if(name==='采集记录'){this.selectedCapture='';this.captures=new CaptureService(this.context).list();}
   }
-  private close():void{this.markInteraction();if(this.panelOpenTimer>=0){clearTimeout(this.panelOpenTimer);this.panelOpenTimer=-1;}if(this.dustTimer>=0){clearTimeout(this.dustTimer);this.dustTimer=-1;}this.panelDust=1;this.buttonPulse='';this.cameraLive=false;this.bridge.foreground(this.foreground&&this.legacyEditorOpen);if(this.timer>=0)clearInterval(this.timer);this.timer=-1;this.playing=false;this.getUIContext().animateTo({duration:this.motion?260:0,curve:Curve.EaseInOut},()=>this.detail='');this.tool=this.previousTool;if(this.legacyEditorOpen&&this.bridge.ready)this.bridge.send('SET_TOOL',{tool:this.tool});this.audio.setScene(this.skyOpen?'sky':this.personalActive()?'personal':this.journey==='forming'?'forming':'origin');}
+  private close():void{this.markInteraction();if(this.panelOpenTimer>=0){clearTimeout(this.panelOpenTimer);this.panelOpenTimer=-1;}if(this.dustTimer>=0){clearInterval(this.dustTimer);this.dustTimer=-1;}this.panelDust=1;this.buttonPulse='';this.cameraLive=false;this.bridge.foreground(this.foreground&&this.legacyEditorOpen);if(this.timer>=0)clearInterval(this.timer);this.timer=-1;this.playing=false;this.getUIContext().animateTo({duration:this.motion?260:0,curve:Curve.EaseInOut},()=>this.detail='');this.tool=this.previousTool;if(this.legacyEditorOpen&&this.bridge.ready)this.bridge.send('SET_TOOL',{tool:this.tool});this.audio.setScene(this.skyOpen?'sky':this.personalActive()?'personal':this.journey==='forming'?'forming':'origin');}
   private protect(current:boolean,persistent:boolean):void{
     try{this.session.protect(this.selected,current,persistent);this.sendSnapshot();this.labels();this.close();
       if(persistent)this.works.savePreference(this.session).then(()=>{this.subtitle=this.tr('已明确保存长期偏好');this.labels();}).catch((e:Error)=>this.fail(e.message));
@@ -1133,7 +1140,7 @@ struct SelfMirrorPage {
       this.works.loadPreference(this.session);this.bridge.assetId=this.session.assetId;this.bridge.assetVersion=this.session.assetVersion;this.bridge.revision=0;this.identity='示例面容';this.selected='';this.candidate='';this.ready=false;this.close();this.labels();this.bridge.send('INIT',{});this.subtitle=this.tr('已删除这张照片的应用内源文件、作品、蒙版和私有导出；私密文字保留');
     }catch(e){this.fail(String(e));}
   }
-  aboutToDisappear():void{this.resetGalaxyRise();this.clearGalaxyCaption();this.clearSkyTimers();this.planner.cancel();if(this.timer>=0)clearInterval(this.timer);if(this.storyCueTimer>=0)clearTimeout(this.storyCueTimer);if(this.characterTimer>=0)clearTimeout(this.characterTimer);if(this.formationTimer>=0)clearInterval(this.formationTimer);if(this.introCharacterTimer>=0)clearTimeout(this.introCharacterTimer);if(this.revealTimer>=0)clearTimeout(this.revealTimer);if(this.panelOpenTimer>=0)clearTimeout(this.panelOpenTimer);if(this.pulseTimer>=0)clearTimeout(this.pulseTimer);if(this.dustTimer>=0)clearTimeout(this.dustTimer);this.introTimers.forEach((timer:number)=>clearTimeout(timer));if(this.reconTimer>=0)clearInterval(this.reconTimer);this.reconTimer=-1;this.audio.dispose();this.bridge.dispose();this.assets.cleanupTemporary();}
+  aboutToDisappear():void{this.resetGalaxyRise();this.clearGalaxyCaption();this.clearSkyTimers();this.planner.cancel();if(this.timer>=0)clearInterval(this.timer);if(this.storyCueTimer>=0)clearTimeout(this.storyCueTimer);if(this.characterTimer>=0)clearTimeout(this.characterTimer);if(this.formationTimer>=0)clearInterval(this.formationTimer);if(this.introCharacterTimer>=0)clearTimeout(this.introCharacterTimer);if(this.revealTimer>=0)clearTimeout(this.revealTimer);if(this.panelOpenTimer>=0)clearTimeout(this.panelOpenTimer);if(this.pulseTimer>=0)clearTimeout(this.pulseTimer);if(this.dustTimer>=0)clearInterval(this.dustTimer);this.introTimers.forEach((timer:number)=>clearTimeout(timer));if(this.reconTimer>=0)clearInterval(this.reconTimer);this.reconTimer=-1;this.audio.dispose();this.bridge.dispose();this.assets.cleanupTemporary();}
   onBackPress():boolean{if(this.journey==='forming'){this.minimizeReconstruction();return true;}if(this.galaxyTravelId){this.recoverGalaxy();return true;}if(this.introStage>0){this.finishIntro();return true;}if(this.cameraLive){this.close();return true;}if(this.detail){this.close();return true;}if(this.skyMounted||this.skyOpen||this.personalActive()){this.returnOrigin();return true;}if(this.productOpen){this.productOpen=false;return true;}if(this.legacyEditorOpen){this.legacyEditorOpen=false;this.ready=false;return true;}if(this.tool!=='NAVIGATE'){this.switchTool(this.tool);return true;}return false;}
   @Builder ambienceTile(mode:string,label:string,color:string){
     Button(){Column({space:8}){Stack(){Circle().width(48).height(48).fill(color);Circle().width(26).height(26).fill('#BBFFFFFF').blur(7).offset({x:8,y:-4})}.width(62).height(60);Text(this.tr(label)).fontSize(13).fontColor('#3B4665')}}.id('palette-'+mode).layoutWeight(1).height(102).backgroundColor(this.palette===mode?'#B9E1EAF8':'#72D1DDEF').border({width:this.palette===mode?1.5:1,color:this.palette===mode?'#CDEBFA':'#88E5F0FF'}).borderRadius(22).stateStyles({pressed:{.scale({x:.96,y:.96})},normal:{.scale({x:1,y:1})}}).animation({duration:this.motion?180:0,curve:Curve.EaseOut}).onClick(()=>this.chooseAtmosphere(mode))
@@ -1147,7 +1154,7 @@ struct SelfMirrorPage {
         Text(this.tr(label)).fontSize(15).fontColor('#E6EEF7').fontWeight(FontWeight.Medium).layoutWeight(1)
         Text('›').fontSize(17).fontColor('#7E93AD')
       }.width('100%').padding({left:12,right:12})
-    }.id(id).height(50).backgroundColor('#27374E').border({width:1,color:'#3C5170'}).borderRadius(16)
+    }.id(id).height(48).backgroundColor('#27374E').border({width:1,color:'#3C5170'}).borderRadius(16)
       .shadow({radius:8,color:'#00000040',offsetY:3})
       .stateStyles({pressed:{.scale({x:.97,y:.95})},normal:{.scale({x:1,y:1})}})
       .animation({duration:this.motion?170:0,curve:Curve.EaseOut})
@@ -1163,11 +1170,32 @@ struct SelfMirrorPage {
   details(){
     Scroll(){Column({space:12}){
       Row(){
+        if(this.detailParent()){
+          Button(){Text('‹').fontSize(19).fontWeight(FontWeight.Medium).fontColor(this.panelDark()?'#C6D4E4':'#425E89')}
+            .width(28).height(28).padding(0).borderRadius(14)
+            .backgroundColor(this.panelDark()?'#27374E':'#35557424')
+            .border({width:1,color:this.panelDark()?'#3C5170':'#00000000'})
+            .stateStyles({pressed:{.scale({x:.88,y:.88})},normal:{.scale({x:1,y:1})}})
+            .animation({duration:this.motion?170:0,curve:Curve.EaseOut})
+            .accessibilityText(this.tr('返回'))
+            .onClick(()=>{this.detail=this.detailParent()})
+        }
         Text(this.detail==='作品与记录'?(this.tr('足迹')):this.tr(this.detail))
-          .fontSize(20).fontWeight(FontWeight.Medium).fontColor(this.panelDark()?'#E6EEF7':'#263951').layoutWeight(1).textAlign(TextAlign.Center)
-        StarCloseButton({diameter:38,label:this.tr('关闭'),onClose:()=>this.close()})
-      }.width('100%').height(44)
-      Rect().width('100%').height(1).fill(this.panelDark()?'#FFFFFF':'#768FAF').opacity(this.panelDark()?.18:.52)
+          .fontSize(16).fontWeight(FontWeight.Medium).fontColor(this.panelDark()?'#E6EEF7':'#263951').layoutWeight(1).textAlign(TextAlign.Center)
+        Button(){
+          Stack(){
+            Rect().width(11).height(1.6).fill(this.panelDark()?'#C6D4E4':'#425E89').rotate({angle:45})
+            Rect().width(11).height(1.6).fill(this.panelDark()?'#C6D4E4':'#425E89').rotate({angle:-45})
+          }.width(26).height(26)
+        }.width(26).height(26).borderRadius(13)
+          .backgroundColor(this.panelDark()?'#27374E':'#35557424')
+          .border({width:1,color:this.panelDark()?'#3C5170':'#00000000'})
+          .stateStyles({pressed:{.scale({x:.88,y:.88})},normal:{.scale({x:1,y:1})}})
+          .animation({duration:this.motion?170:0,curve:Curve.EaseOut})
+          .accessibilityText(this.tr('关闭'))
+          .onClick(()=>this.close())
+      }.width('100%').height(34)
+      Rect().width('100%').height(1).fill(this.panelDark()?'#FFFFFF':'#768FAF').opacity(this.panelDark()?.14:.42)
       if(this.detail==='完整回复'){Text(this.tr(this.subtitle)).fontSize(17).lineHeight(28)}
       if(this.detail==='云端理解'){
         Text(CloudConsentStore.introduction(this.language)).fontSize(16).fontColor('#C6D4E4')
@@ -1352,6 +1380,8 @@ struct SelfMirrorPage {
           .fontSize(12).fontColor('#4B5F79')
       }
     }.padding(22).width('100%').alignItems(HorizontalAlign.Start)}.align(Alignment.TopStart).width('100%').height('100%')
+      .scrollBar(BarState.Off)
+      .edgeEffect(EdgeEffect.Spring)
       .backgroundColor(this.panelDark()?'#E01B2536':(this.panelFromTop()?'#D0A6B7D2':'#CCAFA9C7'))
       .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THIN,{colorMode:this.panelDark()?ThemeColorMode.DARK:ThemeColorMode.LIGHT})
       .linearGradient({angle:150,colors:this.panelDark()?
@@ -1366,12 +1396,11 @@ struct SelfMirrorPage {
   panelCard(){
     Stack(){
       this.details()
-      ForEach(this.sparks.slice(0,24),(index:number)=>{
+      ForEach(this.sparks.slice(0,32),(index:number)=>{
         Circle().width(index%5===0?4.5:3).height(index%5===0?4.5:3)
           .fill(index%3===0?'#F5F6FF':this.panelFromTop()?'#C7E4F8':'#E8D9F8')
-          .opacity(Math.max(0,(.62-this.panelDust*.67)*(index%3===0?1:.72)))
-          .position({x:index%2===0?10+(index%4)*4:this.panelWidth()-16-(index%4)*4,
-            y:5+(index%4)*3+this.panelDust*(48+(index*19)%Math.max(62,this.panelHeight()-75))})
+          .opacity(this.dustOpacity(index))
+          .position({x:index%2===0?10+(index%4)*4:this.panelWidth()-16-(index%4)*4,y:this.dustY(index)})
           .hitTestBehavior(HitTestMode.None)
       },(index:number)=>index.toString())
     }.width('100%').height('100%').clip(true).borderRadius(this.panelFromTop()?28:32)
