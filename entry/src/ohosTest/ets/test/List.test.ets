@@ -16,6 +16,7 @@ import liveModelSuite from './LiveModel.test';
 import experienceSuite from './Experience.test';
 import productSuite from './Product.test';
 import cameraSuite from './Camera.test';
+import deepSeekSuite from './DeepSeek.test';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { CandidatePlan, SavedWorkspace } from '../../../main/ets/domain/EditPlan';
 // Contract fixture only. UI paths cannot call this helper and real model tests use PlannerClient.
@@ -41,7 +42,7 @@ function session():SessionStore{
   return s;
 }
 export default function testsuite(){
-  spatialReconSuite();cameraPipelineSuite();stressSuite();liveModelSuite();experienceSuite();productSuite();cameraSuite();
+  spatialReconSuite();cameraPipelineSuite();stressSuite();liveModelSuite();experienceSuite();productSuite();cameraSuite();deepSeekSuite();
   describe('SELFNativePolicy',()=>{
     it('localNewEffectCannotBypassModelButRestoreRemainsLocal',0,()=>{
       const s=new SessionStore();s.regions=session().regions;const plan=s.propose('lipTint','lip');let rejected=false;
@@ -117,7 +118,7 @@ export default function testsuite(){
   });
   describe('SELFNativeApi26UI',()=>{
     it('recenterUsesEdgeIconAndReturnsNativeViewSmoothly',0,async()=>{
-      const app=abilityDelegatorRegistry.getAbilityDelegator();await app.startAbility({bundleName:'com.self.mirror',abilityName:'EntryAbility'});
+      const app=abilityDelegatorRegistry.getAbilityDelegator();await app.startAbility({bundleName:'com.self.mirror.harmony',abilityName:'EntryAbility'});
       const driver=Driver.create();await driver.delayMs(1800);const context=(await app.getCurrentTopAbility()).context;
       const assets=new AssetStore(context),works=new WorkspaceStore(context,assets);const before=works.list().map((w:WorkItem)=>w.id);
       try{
@@ -133,7 +134,7 @@ export default function testsuite(){
       }finally{for(const item of works.list().filter((w:WorkItem)=>!before.includes(w.id)))works.delete(item.id);}
     });
     it('saveReopenExportAndDeleteOnlyNewTestWork',0,async()=>{
-      const app=abilityDelegatorRegistry.getAbilityDelegator();await app.startAbility({bundleName:'com.self.mirror',abilityName:'EntryAbility'});const driver=Driver.create();await driver.delayMs(2200);
+      const app=abilityDelegatorRegistry.getAbilityDelegator();await app.startAbility({bundleName:'com.self.mirror.harmony',abilityName:'EntryAbility'});const driver=Driver.create();await driver.delayMs(2200);
       const context=(await app.getCurrentTopAbility()).context;const assets=new AssetStore(context),works=new WorkspaceStore(context,assets);const before=works.list().map((w:WorkItem)=>w.id);
       const exportPath=context.filesDir+'/self-export.png';const priorExport=fs.accessSync(exportPath)?assets.readFile(exportPath):undefined;let createdId='';
       try{
@@ -150,7 +151,7 @@ export default function testsuite(){
       }finally{if(createdId&&!before.includes(createdId))works.delete(createdId);if(priorExport)assets.writeAtomic(exportPath,priorExport.buffer as ArrayBuffer);else if(fs.accessSync(exportPath))fs.unlinkSync(exportPath);}
     });
     it('realTouchLassoThenModelConsentDeclineKeepsOriginal',0,async()=>{
-      const delegator=abilityDelegatorRegistry.getAbilityDelegator();await delegator.startAbility({bundleName:'com.self.mirror',abilityName:'EntryAbility'});
+      const delegator=abilityDelegatorRegistry.getAbilityDelegator();await delegator.startAbility({bundleName:'com.self.mirror.harmony',abilityName:'EntryAbility'});
       const driver=Driver.create();await driver.delayMs(2500);
       const lasso=await driver.findComponent(ON.id('lasso-tool'));await lasso.click();
       const surface=await driver.findComponent(ON.id('self-native-mirror'));const r=await surface.getBounds();

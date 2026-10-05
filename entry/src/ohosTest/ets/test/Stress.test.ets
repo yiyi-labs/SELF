@@ -5,7 +5,7 @@ export default function stressSuite(){
  describe('SELFNativeStress',()=>{
   it('tenMinutesActualRotationEditCompareDetailsAndBackground',0,async()=>{
    const app=abilityDelegatorRegistry.getAbilityDelegator(),driver=Driver.create();
-   await app.startAbility({bundleName:'com.self.mirror',abilityName:'EntryAbility'});await driver.delayMs(2200);
+   await app.startAbility({bundleName:'com.self.mirror.harmony',abilityName:'EntryAbility'});await driver.delayMs(2200);
    await driver.assertComponentExist(ON.text('示例面容 · 数字表达'));
    // One real, explicitly invoked model proposal on the public sample. Replays
    // below only restore that already authorized history; no repeated paid calls.
@@ -30,9 +30,9 @@ export default function stressSuite(){
     const orbit=await driver.waitForComponent(ON.text('缓慢转动人像'),5000);
     if(!orbit){await driver.screenCapture((await app.getCurrentTopAbility()).context.filesDir+'/stress-panel-failure.png');throw new Error('Atmosphere panel did not become available after replay');}
     await orbit.click();await driver.delayMs(800);
-    cycles++;if(cycles%10===0){await driver.pressHome();await driver.delayMs(700);await app.startAbility({bundleName:'com.self.mirror',abilityName:'EntryAbility'});await driver.delayMs(1000);console.info('SELF_STRESS_STEP '+JSON.stringify({elapsedMs:Date.now()-started,cycles}));}
+    cycles++;if(cycles%10===0){await driver.pressHome();await driver.delayMs(700);await app.startAbility({bundleName:'com.self.mirror.harmony',abilityName:'EntryAbility'});await driver.delayMs(1000);console.info('SELF_STRESS_STEP '+JSON.stringify({elapsedMs:Date.now()-started,cycles}));}
    }
-   await driver.pressHome();await driver.delayMs(800);await app.startAbility({bundleName:'com.self.mirror',abilityName:'EntryAbility'});await driver.delayMs(1000);
+   await driver.pressHome();await driver.delayMs(800);await app.startAbility({bundleName:'com.self.mirror.harmony',abilityName:'EntryAbility'});await driver.delayMs(1000);
    expect(Date.now()-started>=600000).assertTrue();console.info('SELF_STRESS_FINISHED '+JSON.stringify({elapsedMs:Date.now()-started,cycles}));
   });
  });

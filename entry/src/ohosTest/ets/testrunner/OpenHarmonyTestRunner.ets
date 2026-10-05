@@ -9,7 +9,7 @@ export default class OpenHarmonyTestRunner implements TestRunner {
   try{
    const monitor:abilityDelegatorRegistry.AbilityMonitor={abilityName:'EntryAbility',moduleName:'entry'};
    await delegator.addAbilityMonitor(monitor);
-   await delegator.startAbility({bundleName:'com.self.mirror',abilityName:'EntryAbility'});
+   await delegator.startAbility({bundleName:'com.self.mirror.harmony',abilityName:'EntryAbility'});
    await delegator.waitAbilityMonitor(monitor,10000);
    await new Promise<void>((resolve:()=>void)=>{setTimeout(resolve,1200);});
    Hypium.hypiumTest(delegator,abilityDelegatorRegistry.getArguments(),testsuite);

@@ -8,7 +8,7 @@ export default function spatialReconSuite(){
       const app=abilityDelegatorRegistry.getAbilityDelegator();
       const started=Date.now();let reportPath='';
       try{
-        await app.startAbility({bundleName:'com.self.mirror',moduleName:'entry_test',abilityName:'SpatialProbeAbility'});
+        await app.startAbility({bundleName:'com.self.mirror.harmony',moduleName:'entry_test',abilityName:'SpatialProbeAbility'});
         let phase='checking';
         for(let i=0;i<150&&(phase==='checking'||phase==='loaded');i++){
           await new Promise<void>((resolve:()=>void)=>setTimeout(resolve,400));
@@ -26,7 +26,7 @@ export default function spatialReconSuite(){
         expect(report.personalReconstructionValidated).assertFalse();
         console.info('SELF_GS_DEVICE_RESULT '+JSON.stringify(report));
         expect(report.phase!=='failed'&&report.phase!=='checking'&&report.phase!=='loaded').assertTrue();
-      }finally{await app.startAbility({bundleName:'com.self.mirror',abilityName:'EntryAbility'});}
+      }finally{await app.startAbility({bundleName:'com.self.mirror.harmony',abilityName:'EntryAbility'});}
     });
   });
 }

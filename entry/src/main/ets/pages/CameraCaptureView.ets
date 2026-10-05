@@ -16,8 +16,6 @@ import { UiText } from '../services/UiText';
 export struct CameraCaptureView {
  @Prop motion:boolean=true;
  @Prop language:string='zh';
- @Prop backendAddress:string='http://127.0.0.1:8787';
- @Prop backendToken:string='';
  @State status:string='';
  @State ready:boolean=false;
  @State busy:boolean=true;

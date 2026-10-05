@@ -12,7 +12,7 @@ import { WorkspaceStore,WorkItem } from '../../../main/ets/services/WorkspaceSto
 export default function liveModelSuite(){
  describe('SELFNativeModelLive',()=>{
   it('publicSampleImageModelConsentNativeCommitAndBill',0,async()=>{
-   const app=abilityDelegatorRegistry.getAbilityDelegator();await app.startAbility({bundleName:'com.self.mirror',abilityName:'EntryAbility'});
+   const app=abilityDelegatorRegistry.getAbilityDelegator();await app.startAbility({bundleName:'com.self.mirror.harmony',abilityName:'EntryAbility'});
    const driver=Driver.create();await driver.delayMs(2200);await driver.assertComponentExist(ON.text('示例面容 · 数字表达'));
    const context=(await app.getCurrentTopAbility()).context,assets=new AssetStore(context),works=new WorkspaceStore(context,assets);
    const before=works.list().map((w:WorkItem)=>w.id);let created='';

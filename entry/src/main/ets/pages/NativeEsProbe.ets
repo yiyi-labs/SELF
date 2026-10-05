@@ -4,6 +4,8 @@ import { fileIo as fs } from '@kit.CoreFileKit';
 import { RenderOperation } from '../bridge/RendererBridge';
 import { http } from '@kit.NetworkKit';
 import { PlannerClient } from '../services/PlannerClient';
+import { DeepSeekCredentialStore } from '../services/DeepSeekCredentialStore';
+import { DeepSeekError } from '../services/DeepSeekTypes';
 import { SessionStore } from '../domain/SessionStore';
 interface NativeEvent {type:string;message?:string;}
 interface CaptureSplit {split:number;}
@@ -105,13 +107,14 @@ struct NativeEsProbe {
   const request=http.createHttp();
   try{const response=await request.request('http://127.0.0.1:8787/health',{expectDataType:http.HttpDataType.STRING,connectTimeout:3000,readTimeout:3000,usingCache:false});
    if(response.responseCode!==200)throw new Error('Backend health not ready');const health=JSON.parse(response.result as string) as BackendHealth;
-   // This automatic connectivity probe sends only the original color-block fixture and never sends a face.
-   // Paid vision capability tests remain the separately invoked two-image backend test.
-   if(health.modelConfigured){console.info('SELF_NETWORKKIT '+JSON.stringify({healthStatus:200,modelConfigured:true,paidCall:'not attempted in connectivity probe'}));return;}
-   const session=new SessionStore(),client=new PlannerClient();let failedSafely=false;
-   try{await client.propose(client.snapshot(session,'原创彩色块网络探针，无个人图像。'),[fixture]);}catch(e){failedSafely=String(e).includes('502');}
-   if(!failedSafely)throw new Error('Missing-key response was not rejected');
-   console.info('SELF_NETWORKKIT '+JSON.stringify({healthStatus:200,modelConfigured:false,missingKeyRejected:true,operationsAfterFailure:session.operations.length,paidCall:'not sent'}));
+   // The reconstruction backend stays reachable; DeepSeek itself is now called from this
+   // phone. This probe never sends a face and never makes a paid model call.
+   if(DeepSeekCredentialStore.exists(this.context)){
+    console.info('SELF_NETWORKKIT '+JSON.stringify({healthStatus:200,modelConfigured:health.modelConfigured,phoneKeyConfigured:true,paidCall:'not attempted in connectivity probe'}));return;}
+   const session=new SessionStore(),client=new PlannerClient(this.context);let failedSafely=false;
+   try{await client.propose(client.snapshot(session,'原创彩色块网络探针，无个人图像。'),[fixture]);}catch(e){failedSafely=e instanceof DeepSeekError&&e.category==='missing_key';}
+   if(!failedSafely)throw new Error('Missing-key request was not rejected on the phone');
+   console.info('SELF_NETWORKKIT '+JSON.stringify({healthStatus:200,modelConfigured:health.modelConfigured,phoneKeyMissingRejected:true,operationsAfterFailure:session.operations.length,paidCall:'not sent'}));
   }catch(e){console.info('SELF_NETWORKKIT_UNVERIFIED '+String(e));}finally{request.destroy();}
  }
  private save(name:string,data:ArrayBuffer):void{const file=fs.openSync(this.context.filesDir+'/'+name,fs.OpenMode.CREATE|fs.OpenMode.READ_WRITE|fs.OpenMode.TRUNC);try{fs.writeSync(file.fd,data);}finally{fs.closeSync(file);}}

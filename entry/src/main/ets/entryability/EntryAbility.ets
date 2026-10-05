@@ -3,6 +3,7 @@ import { deviceInfo } from '@kit.BasicServicesKit';
 import { window } from '@kit.ArkUI';
 import { Want, AbilityConstant } from '@kit.AbilityKit';
 import { ReconstructionLiveActivity } from '../services/ReconstructionLiveActivity';
+import { DeepSeekRuntimeState } from '../services/DeepSeekRuntimeState';
 export default class EntryAbility extends UIAbility {
   onCreate(want:Want):void{this.openWaiting(want);}
   onNewWant(want:Want,_launchParam:AbilityConstant.LaunchParam):void{this.openWaiting(want);}
@@ -10,8 +11,8 @@ export default class EntryAbility extends UIAbility {
     if(want.parameters?.reconstructionWaiting===true)
       AppStorage.setOrCreate('selfReconstructionOpen',(AppStorage.get<number>('selfReconstructionOpen')||0)+1);
   }
-  onForeground():void{AppStorage.setOrCreate('selfForeground',true);ReconstructionLiveActivity.shared().setForeground(true);}
-  onBackground():void{AppStorage.setOrCreate('selfForeground',false);ReconstructionLiveActivity.shared().setForeground(false);}
+  onForeground():void{AppStorage.setOrCreate('selfForeground',true);ReconstructionLiveActivity.shared().setForeground(true);DeepSeekRuntimeState.setForeground(true);}
+  onBackground():void{AppStorage.setOrCreate('selfForeground',false);ReconstructionLiveActivity.shared().setForeground(false);DeepSeekRuntimeState.setForeground(false);}
   onDestroy():void{ReconstructionLiveActivity.shared().dispose();}
   onWindowStageCreate(stage: window.WindowStage): void {
     const main=stage.getMainWindowSync();

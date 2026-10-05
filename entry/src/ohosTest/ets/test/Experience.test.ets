@@ -6,7 +6,7 @@ import { abilityDelegatorRegistry } from '@kit.TestKit';
 export default function experienceSuite(){
  describe('SELFNativeExperience',()=>{
   it('penCircleWithoutToolbarAndWindowRotation',0,async()=>{
-   const app=abilityDelegatorRegistry.getAbilityDelegator();await app.startAbility({bundleName:'com.self.mirror',abilityName:'EntryAbility'});
+   const app=abilityDelegatorRegistry.getAbilityDelegator();await app.startAbility({bundleName:'com.self.mirror.harmony',abilityName:'EntryAbility'});
    const driver=Driver.create();await driver.delayMs(2000);const initial=await driver.getDisplayRotation();
    const context=(await app.getCurrentTopAbility()).context;const path=context.filesDir;const appWindow=await window.getLastWindow(context);
    try{
@@ -26,7 +26,7 @@ export default function experienceSuite(){
    }finally{await appWindow.setPreferredOrientation(window.Orientation.AUTO_ROTATION_RESTRICTED);await driver.setDisplayRotation(initial);}
   });
   it('nativeCameraEntryReturnsWithoutReplacingSample',0,async()=>{
-   const app=abilityDelegatorRegistry.getAbilityDelegator();await app.startAbility({bundleName:'com.self.mirror',abilityName:'EntryAbility'});
+   const app=abilityDelegatorRegistry.getAbilityDelegator();await app.startAbility({bundleName:'com.self.mirror.harmony',abilityName:'EntryAbility'});
    const driver=Driver.create();await driver.delayMs(1800);
    const direct=await driver.findComponent(ON.text('拍摄'));
    if(direct)await direct.click();else{await (await driver.findComponent(ON.text('工具'))).click();await (await driver.waitForComponent(ON.text('拍摄面容视频'),5000)).click();}
@@ -36,7 +36,7 @@ export default function experienceSuite(){
    console.info('SELF_CAMERA_ENTRY '+JSON.stringify({nativePreview:true,sourceUnchanged:true,reconstruction:false}));
   });
   it('keyboardInputCanRequestModelWithoutExecuting',0,async()=>{
-   const app=abilityDelegatorRegistry.getAbilityDelegator();await app.startAbility({bundleName:'com.self.mirror',abilityName:'EntryAbility'});
+   const app=abilityDelegatorRegistry.getAbilityDelegator();await app.startAbility({bundleName:'com.self.mirror.harmony',abilityName:'EntryAbility'});
    const driver=Driver.create();await driver.delayMs(1700);const path=(await app.getCurrentTopAbility()).context.filesDir;
    try{
     const input=await driver.findComponent(ON.id('conversation-input'));await input.inputText('试试唇色');await driver.delayMs(800);

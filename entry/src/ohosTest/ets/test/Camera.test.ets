@@ -8,7 +8,7 @@ import { UiPreference } from '../../../main/ets/services/UiPreference';
 export default function cameraSuite(){
  describe('SELFNativeCamera',()=>{
   it('fullScreenCameraRotatesReopensAndKeepsEntry',0,async()=>{
-   const app=abilityDelegatorRegistry.getAbilityDelegator();await app.startAbility({bundleName:'com.self.mirror',abilityName:'EntryAbility'});
+   const app=abilityDelegatorRegistry.getAbilityDelegator();await app.startAbility({bundleName:'com.self.mirror.harmony',abilityName:'EntryAbility'});
    const driver=Driver.create();await driver.delayMs(1800);const context=(await app.getCurrentTopAbility()).context;
    const appWindow=await window.getLastWindow(context);const initial=await driver.getDisplayRotation();
    try{
@@ -29,7 +29,7 @@ export default function cameraSuite(){
       const rotated=await (await driver.findComponent(ON.id('camera-fullscreen'))).getBounds();
       expect(rotated.right-rotated.left!==full.right-full.left).assertTrue();
       await appWindow.setPreferredOrientation(window.Orientation.LANDSCAPE);await driver.delayMs(1600);
-      await driver.pressHome();await driver.delayMs(600);await app.startAbility({bundleName:'com.self.mirror',abilityName:'EntryAbility'});
+      await driver.pressHome();await driver.delayMs(600);await app.startAbility({bundleName:'com.self.mirror.harmony',abilityName:'EntryAbility'});
       await driver.waitForComponent(ON.id('camera-preview-active'),15000);
      }
      if(!await driver.findComponent(ON.id('camera-status')))await (await driver.findComponent(ON.id('camera-info'))).click();await driver.delayMs(350);
@@ -43,7 +43,7 @@ export default function cameraSuite(){
    }finally{if(await driver.findComponent(ON.id('camera-fullscreen')))await driver.pressBack();await appWindow.setPreferredOrientation(window.Orientation.AUTO_ROTATION_RESTRICTED);await driver.setDisplayRotation(initial);}
   });
   it('entryShowsGuidanceWithoutShutterOrVideoFile',0,async()=>{
-   const app=abilityDelegatorRegistry.getAbilityDelegator();await app.startAbility({bundleName:'com.self.mirror',abilityName:'EntryAbility'});
+   const app=abilityDelegatorRegistry.getAbilityDelegator();await app.startAbility({bundleName:'com.self.mirror.harmony',abilityName:'EntryAbility'});
    const driver=Driver.create();await driver.delayMs(1200);const context=(await app.getCurrentTopAbility()).context;
    const captures=new CaptureService(context);const before=captures.list().map((r:CaptureRecord)=>r.name);
    try{
@@ -61,7 +61,7 @@ export default function cameraSuite(){
    }finally{if(await driver.findComponent(ON.id('camera-fullscreen')))await driver.pressBack();}
   });
   it('orientationChangeKeepsPreviewWithoutStartingRecording',0,async()=>{
-   const app=abilityDelegatorRegistry.getAbilityDelegator();await app.startAbility({bundleName:'com.self.mirror',abilityName:'EntryAbility'});
+   const app=abilityDelegatorRegistry.getAbilityDelegator();await app.startAbility({bundleName:'com.self.mirror.harmony',abilityName:'EntryAbility'});
    const driver=Driver.create();await driver.delayMs(1200);const context=(await app.getCurrentTopAbility()).context;
    const appWindow=await window.getLastWindow(context);const captures=new CaptureService(context);const before=captures.list().map((r:CaptureRecord)=>r.name);
    try{

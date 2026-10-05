@@ -16,7 +16,7 @@ export default function cameraPipelineSuite(){
   it('rendersGuideArtworkWithoutCameraPixels',0,async()=>{
    const app=abilityDelegatorRegistry.getAbilityDelegator();const began=Date.now();let result:GuideReport|undefined;
    try{
-    await app.startAbility({bundleName:'com.self.mirror',moduleName:'entry_test',abilityName:'GuideTestAbility'});
+    await app.startAbility({bundleName:'com.self.mirror.harmony',moduleName:'entry_test',abilityName:'GuideTestAbility'});
     for(let i=0;i<40&&!result;i++){
      await new Promise<void>((resolve:()=>void)=>setTimeout(resolve,250));
      const top=await app.getCurrentTopAbility();
@@ -27,7 +27,7 @@ export default function cameraPipelineSuite(){
     }
     expect(!!result).assertTrue();expect(result!.done).assertTrue();expect(result!.cameraPixels).assertFalse();
     console.info('SELF_CAMERA_GUIDE_ARTWORK '+JSON.stringify(result));
-   }finally{await app.startAbility({bundleName:'com.self.mirror',abilityName:'EntryAbility'});}
+   }finally{await app.startAbility({bundleName:'com.self.mirror.harmony',abilityName:'EntryAbility'});}
   });
   it('realNativeFaceDetectionAndSoftwareMp4',0,async()=>{
    const app=abilityDelegatorRegistry.getAbilityDelegator();const context=(await app.getCurrentTopAbility()).context;
