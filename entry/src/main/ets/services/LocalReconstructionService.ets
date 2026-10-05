@@ -726,6 +726,7 @@ export class LocalReconstructionService {
       }catch(_){}
     }
     const out:FaceObservation[]=[];
+    console.info('SELF_FACE_OBS_SOURCE '+JSON.stringify({sidecarLines:lines.length,packageDir:this.packageDir}));
     for(const line of lines){
       try{
         const r=JSON.parse(line) as Record<string,Object>;

@@ -726,6 +726,8 @@ void makeArchiveCandidate(ArCamera& g, AREngine_ARCamera* camera) {
             }
         }
         nlohmann::json faces = detectFaces(rotatedScratch, rotW, rotH);
+        ARLOG(LOG_INFO, "archive face detect: %{public}d faces from %{public}dx%{public}d rotated",
+            (int)faces.size(), rotW, rotH);
         const nlohmann::json* best = nullptr;
         for (const auto& f : faces)
             if (!best || f.value("width", 0.0) > best->value("width", 0.0)) best = &f;
