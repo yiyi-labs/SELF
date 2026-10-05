@@ -258,6 +258,14 @@ void SpatialReconstruction::doStart() {
 // rebuild path (survives app exit / device restart); PushARFrame stays the
 // verified control path.
 void SpatialReconstruction::doReplay(const Json& j) {
+    // Fast re-capture races can leave the single native session in Capturing with
+    // no live handle on the ArkTS side (device evidence 11:54: replay refused).
+    // A Capturing session at replay time is by construction stale - the capture
+    // that owned it has ended - so release it here with an explicit log.
+    if (state_ == State::Capturing) {
+        // Stale live session from a fast re-capture race; release before replay.
+        release();
+    }
     require(State::Idle, "replay");
     const auto packageDir = j.at("packageDir").get<std::string>();
     const bool rebaseTime = j.value("rebaseTimestamps", false);

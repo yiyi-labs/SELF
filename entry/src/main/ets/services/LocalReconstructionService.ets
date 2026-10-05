@@ -167,7 +167,14 @@ export class LocalReconstructionService {
     this.liveJobId='';
     this.packageDir=context.filesDir+'/capture-packages/'+this.captureId;
     this.packageState='CAPTURING';this.packageFrames=0;this.lastError='';this.jobClip='';
-    const begin=JSON.parse((await native.arCamera(JSON.stringify({op:'archiveBegin',dir:this.packageDir,captureId:this.captureId}))).json) as ArchiveBeginResult;
+    let begin=JSON.parse((await native.arCamera(JSON.stringify({op:'archiveBegin',dir:this.packageDir,captureId:this.captureId}))).json) as ArchiveBeginResult;
+    if(!begin.ok&&(begin.message??'').includes('尚未封存')){
+      // A quick stop-start race left the previous archive unsealed; seal it now
+      // (the writer drains and verifies) and retry exactly once.
+      console.warn('SELF_ARCHIVE_PENDING_SEALED_BEFORE_BEGIN '+String(begin.message));
+      await native.arCamera('{"op":"archiveEnd"}').catch(()=>{});
+      begin=JSON.parse((await native.arCamera(JSON.stringify({op:'archiveBegin',dir:this.packageDir,captureId:this.captureId}))).json) as ArchiveBeginResult;
+    }
     if(!begin.ok)throw new Error(begin.message??'采集包启动失败');
     console.info('SELF_ARCHIVE_BEGIN '+this.captureId);
     try{
