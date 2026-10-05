@@ -1,0 +1,545 @@
+Prepared 9 original stereo ambient loops (3 home moods + 6 scene loops); default playback is off.
+Prepared offline 3DGS viewer from pinned PlayCanvas engine.
+Copied checked-in GLB, masks, manifests, licenses and original audio into native rawfile resources.
+> hvigor [32mUP-TO-DATE :entry:default@PreBuild...  [39m
+> hvigor [32mFinished :entry:default@CreateModuleInfo... after 1 ms [39m
+> hvigor [32mUP-TO-DATE :entry:default@GenerateMetadata...  [39m
+> hvigor [32mFinished :entry:default@ConfigureCmake... after 50 ms [39m
+> hvigor [32mUP-TO-DATE :entry:default@MergeProfile...  [39m
+> hvigor [32mUP-TO-DATE :entry:default@CreateBuildProfile...  [39m
+> hvigor [32mFinished :entry:default@PreCheckSyscap... after 1 ms [39m
+> hvigor [32mFinished :entry:default@GeneratePkgSdkInfo... after 4 ms [39m
+> hvigor [32mFinished :entry:default@ProcessIntegratedHsp... after 1 ms [39m
+> hvigor [32mFinished :entry:default@BuildNativeWithCmake... after 39 ms [39m
+> hvigor [32mUP-TO-DATE :entry:default@MakePackInfo...  [39m
+> hvigor [32mFinished :entry:default@SyscapTransform... after 11 ms [39m
+> hvigor [32mUP-TO-DATE :entry:default@GeneratePkgContextInfo...  [39m
+> hvigor [32mUP-TO-DATE :entry:default@ProcessProfile...  [39m
+> hvigor [32mUP-TO-DATE :entry:default@ProcessRouterMap...  [39m
+> hvigor [32mUP-TO-DATE :entry:default@ProcessShareConfig...  [39m
+> hvigor [32mFinished :entry:default@ProcessStartupConfig... after 2 ms [39m
+> hvigor [32mUP-TO-DATE :entry:default@ProcessResource...  [39m
+> hvigor [32mUP-TO-DATE :entry:default@GenerateLoaderJson...  [39m
+> hvigor [32mFinished :entry:default@CompileResource... after 381 ms [39m
+> hvigor [32mFinished :entry:default@BuildJS... after 7 ms [39m
+node.exe : > hvigor [33mWARN: When performing compilation for the arm64-v8a architecture:
+ËùÔÚÎ»ÖÃ D:\STUDY\College\mine\olay_harmony\scripts\Build-Hap.ps1:25 ×Ö·û: 1
++ & $node $hvigor --mode module -p product=default -p module=entry@defa ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (> hvigor [33mW...a architecture::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[33mclang++: warning: argument unused during compilation: '--gcc-toolchain=C:/Program Files/Huawei/DevEco Studio/sdk/d
+efault/openharmony/native/llvm' [-Wunused-command-line-argument][33m[39m
+[33m14 errors generated.[33m[39m
+[33mclang++: warning: argument unused during compilation: '--gcc-toolchain=C:/Program Files/Huawei/DevEco Studio/sdk/d
+efault/openharmony/native/llvm' [-Wunused-command-line-argument][33m[39m
+[33m1 error generated.[33m[39m
+[33mclang++: warning: argument unused during compilation: '--gcc-toolchain=C:/Program Files/Huawei/DevEco Studio/sdk/d
+efault/openharmony/native/llvm' [-Wunused-command-line-argument][33m[39m
+[33mclang++: warning: argument unused during compilation: '--gcc-toolchain=C:/Program Files/Huawei/DevEco Studio/sdk/d
+efault/openharmony/native/llvm' [-Wunused-command-line-argument][33m[39m
+[33mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/RendererSession.cpp:70:431: warning: missing field 'bytes' i
+nitializer [-Wmissing-field-initializers][33m[39m
+[33m  return enqueue([this,asset=std::move(asset),lid]{check(surface_!=EGL_NO_SURFACE,"Product surface unavailable");p
+roductMode_=true;motion_=orbit_=transitioning_=false;product_.load(asset,lid);glCheck("Product load");dirty_=true;sched
+ule();return Result{{{"ready",product_.ready()},{"textureRGB",{asset.image.rgba[0],asset.image.rgba[1],asset.image.rgba
+[2]}},{"vertices",asset.vertices.size()},{"triangles",asset.indices.size()/3}}};}).get();[33m[39m
+[33m                                                                                                                  
+                                                                                                                       
+                                                                                                                       
+                                                                              ^[33m[39m
+[33mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/RendererSession.cpp:78:132: warning: missing field 'bytes' i
+nitializer [-Wmissing-field-initializers][33m[39m
+[33m  return {{{"outsideTexels",outside},{"softTexels",soft},{"center",f[64*w+64]},{"narrowCenter",narrow[64*w+60]},{"
+monotonic",true}}};[33m[39m
+[33m                                                                                                                  
+                 ^[33m[39m
+[33mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/RendererSession.cpp:80:78: warning: missing field 'bytes' in
+itializer [-Wmissing-field-initializers][33m[39m
+[33m if(type=="RECON_SUPPORT")return {reconstructionProcess({{"op","probe"}}, {})};[33m[39m
+[33m                                                                             ^[33m[39m
+[33mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/RendererSession.cpp:83:508: warning: missing field 'bytes' i
+nitializer [-Wmissing-field-initializers][33m[39m
+[33m  result=enqueue([this,next=std::move(next)]()mutable{check(surface_!=EGL_NO_SURFACE,"Native surface unavailable")
+;viewReset_=false;asset_=std::move(next);masks_.clear();featherMasks_.clear();operations_=Json::array();anchors_=Json::
+array();protectId_.clear();protectRule_.clear();hasAsset_=true;if(asset_.photo)yaw_=pitch_=0;upload();dirty_=true;sched
+ule();return Result{{{"width",asset_.image.width},{"height",asset_.image.height},{"vertices",asset_.vertices.size()},{"
+triangles",asset_.indices.size()/3}}};}).get();[33m[39m
+[33m                                                                                                                  
+                                                                                                                       
+                                                                                                                       
+                                                                                                                       
+                                    ^[33m[39m
+[33mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/RendererSession.cpp:203:146: warning: missing field 'bytes' 
+initializer [-Wmissing-field-initializers][33m[39m
+[33m if(type=="PRODUCT_STATS")return {{{"ready",product_.ready()},{"lidProgress",product_.progress()},{"animationFrame
+s",product_.animationFrames()}}};[33m[39m
+[33m                                                                                                                  
+                               ^[33m[39m
+[33mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/RendererSession.cpp:206:46: warning: missing field 'images' 
+initializer [-Wmissing-field-initializers][33m[39m
+[33m if(type=="ECHO")return {Json::object(),bytes};[33m[39m
+[33m                                             ^[33m[39m
+[33mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/RendererSession.cpp:207:118: warning: missing field 'images'
+ initializer [-Wmissing-field-initializers][33m[39m
+[33m if(type=="NORMALIZE"){auto img=decodeImage(bytes);return {{{"width",img.width},{"height",img.height}},encodePNG(i
+mg)};}[33m[39m
+[33m                                                                                                                     ^[33m[39m
+[33mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/RendererSession.cpp:208:424: warning: missing field 'bytes' 
+initializer [-Wmissing-field-initializers][33m[39m
+[33m if(type=="LOAD"){Asset next=j.value("kind","")=="glb"?loadGLB(bytes):photoAsset(bytes);viewReset_=false;asset_=st
+d::move(next);masks_.clear();featherMasks_.clear();operations_=Json::array();anchors_=Json::array();protectId_.clear();
+hasAsset_=true;upload();dirty_=true;schedule();return {{{"width",asset_.image.width},{"height",asset_.image.height},{"v
+ertices",asset_.vertices.size()},{"triangles",asset_.indices.size()/3}}};}[33m[39m
+[33m                                                                                                                  
+                                                                                                                       
+                                                                                                                       
+                                                                       ^[33m[39m
+[33mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/RendererSession.cpp:210:145: warning: missing field 'bytes' 
+initializer [-Wmissing-field-initializers][33m[39m
+[33m if(type=="GET_VIEW"){orbit_=false;viewReset_=false;return {{{"yaw",yaw_},{"pitch",pitch_},{"distance",distance_},
+{"panX",panX_},{"panY",panY_}}};}[33m[39m
+[33m                                                                                                                  
+                              ^[33m[39m
+[33mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/RendererSession.cpp:229:202: warning: missing field 'images'
+ initializer [-Wmissing-field-initializers][33m[39m
+[33m  dirty_=true;schedule();return {{{"checkedWidth",cw},{"checkedHeight",ch},{"protectedPixels",protectedPixels},{"n
+onAuthorizedPixels",unchanged},{"maxProtectedError",0},{"maxNonAuthorizedError",0}}, {}};[33m[39m
+[33m                                                                                                                  
+                                                                                       ^[33m[39m
+[33mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/RendererSession.cpp:237:131: warning: missing field 'images'
+ initializer [-Wmissing-field-initializers][33m[39m
+[33m else if(type=="SELECT"){orbit_=false;return {{{"width",asset_.image.width},{"height",asset_.image.height}},select
+(j.at("points"))};}[33m[39m
+[33m                                                                                                                  
+                ^[33m[39m
+[33mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/RendererSession.cpp:239:800: warning: missing field 'bytes' 
+initializer [-Wmissing-field-initializers][33m[39m
+[33m else if(type=="STATS"){auto sorted=frameTimes_,intervals=frameIntervals_;std::sort(sorted.begin(),sorted.end());s
+td::sort(intervals.begin(),intervals.end());return {{{"transitionFrames",transitionFrames_},{"frames",frameCount_},{"cp
+uSubmitAndSwapP50Ms",sorted.empty()?0:sorted[sorted.size()/2]},{"cpuSubmitAndSwapP95Ms",sorted.empty()?0:sorted[size_t(
+(sorted.size()-1)*.95)]},{"cpuSubmitOver50Ms",std::count_if(sorted.begin(),sorted.end(),[](double t){return t>50;})},{"
+renderStartIntervalP50Ms",intervals.empty()?0:intervals[intervals.size()/2]},{"renderStartIntervalP95Ms",intervals.empt
+y()?0:intervals[size_t((intervals.size()-1)*.95)]},{"renderStartIntervalOver50Ms",std::count_if(intervals.begin(),inter
+vals.end(),[](double t){return t>50;})},{"generation",generation_},{"graphics",lastInfo_}}};}[33m[39m
+[33m                                                                                                                  
+                                                                                                                       
+                                                                                                                       
+                                                                                                                       
+                                                                                                                       
+                                                                                                                       
+                                                                                          ^[33m[39m
+[33mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/RendererSession.cpp:250:83: warning: missing field 'images' 
+initializer [-Wmissing-field-initializers][33m[39m
+[33m return {{{"rgba8Fbo",true},{"pngRoundtripExact",true},{"graphics",lastInfo_}},png};[33m[39m
+[33m                                                                                  ^[33m[39m
+[33m13 warnings generated.[33m[39m
+[39m
+> hvigor [33mWARN: When performing compilation for the x86_64 architecture:
+[33mclang++: warning: argument unused during compilation: '--gcc-toolchain=C:/Program Files/Huawei/DevEco Studio/sdk/d
+efault/openharmony/native/llvm' [-Wunused-command-line-argument][33m[39m
+[33m14 errors generated.[33m[39m
+[33mclang++: warning: argument unused during compilation: '--gcc-toolchain=C:/Program Files/Huawei/DevEco Studio/sdk/d
+efault/openharmony/native/llvm' [-Wunused-command-line-argument][33m[39m
+[33m1 error generated.[33m[39m
+[33mclang++: warning: argument unused during compilation: '--gcc-toolchain=C:/Program Files/Huawei/DevEco Studio/sdk/d
+efault/openharmony/native/llvm' [-Wunused-command-line-argument][33m[39m
+[33mclang++: warning: argument unused during compilation: '--gcc-toolchain=C:/Program Files/Huawei/DevEco Studio/sdk/d
+efault/openharmony/native/llvm' [-Wunused-command-line-argument][33m[39m
+[33mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/RendererSession.cpp:70:431: warning: missing field 'bytes' i
+nitializer [-Wmissing-field-initializers][33m[39m
+[33m  return enqueue([this,asset=std::move(asset),lid]{check(surface_!=EGL_NO_SURFACE,"Product surface unavailable");p
+roductMode_=true;motion_=orbit_=transitioning_=false;product_.load(asset,lid);glCheck("Product load");dirty_=true;sched
+ule();return Result{{{"ready",product_.ready()},{"textureRGB",{asset.image.rgba[0],asset.image.rgba[1],asset.image.rgba
+[2]}},{"vertices",asset.vertices.size()},{"triangles",asset.indices.size()/3}}};}).get();[33m[39m
+[33m                                                                                                                  
+                                                                                                                       
+                                                                                                                       
+                                                                              ^[33m[39m
+[33mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/RendererSession.cpp:78:132: warning: missing field 'bytes' i
+nitializer [-Wmissing-field-initializers][33m[39m
+[33m  return {{{"outsideTexels",outside},{"softTexels",soft},{"center",f[64*w+64]},{"narrowCenter",narrow[64*w+60]},{"
+monotonic",true}}};[33m[39m
+[33m                                                                                                                  
+                 ^[33m[39m
+[33mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/RendererSession.cpp:80:78: warning: missing field 'bytes' in
+itializer [-Wmissing-field-initializers][33m[39m
+[33m if(type=="RECON_SUPPORT")return {reconstructionProcess({{"op","probe"}}, {})};[33m[39m
+[33m                                                                             ^[33m[39m
+[33mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/RendererSession.cpp:83:508: warning: missing field 'bytes' i
+nitializer [-Wmissing-field-initializers][33m[39m
+[33m  result=enqueue([this,next=std::move(next)]()mutable{check(surface_!=EGL_NO_SURFACE,"Native surface unavailable")
+;viewReset_=false;asset_=std::move(next);masks_.clear();featherMasks_.clear();operations_=Json::array();anchors_=Json::
+array();protectId_.clear();protectRule_.clear();hasAsset_=true;if(asset_.photo)yaw_=pitch_=0;upload();dirty_=true;sched
+ule();return Result{{{"width",asset_.image.width},{"height",asset_.image.height},{"vertices",asset_.vertices.size()},{"
+triangles",asset_.indices.size()/3}}};}).get();[33m[39m
+[33m                                                                                                                  
+                                                                                                                       
+                                                                                                                       
+                                                                                                                       
+                                    ^[33m[39m
+[33mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/RendererSession.cpp:203:146: warning: missing field 'bytes' 
+initializer [-Wmissing-field-initializers][33m[39m
+[33m if(type=="PRODUCT_STATS")return {{{"ready",product_.ready()},{"lidProgress",product_.progress()},{"animationFrame
+s",product_.animationFrames()}}};[33m[39m
+[33m                                                                                                                  
+                               ^[33m[39m
+[33mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/RendererSession.cpp:206:46: warning: missing field 'images' 
+initializer [-Wmissing-field-initializers][33m[39m
+[33m if(type=="ECHO")return {Json::object(),bytes};[33m[39m
+[33m                                             ^[33m[39m
+[33mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/RendererSession.cpp:207:118: warning: missing field 'images'
+ initializer [-Wmissing-field-initializers][33m[39m
+[33m if(type=="NORMALIZE"){auto img=decodeImage(bytes);return {{{"width",img.width},{"height",img.height}},encodePNG(i
+mg)};}[33m[39m
+[33m                                                                                                                     ^[33m[39m
+[33mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/RendererSession.cpp:208:424: warning: missing field 'bytes' 
+initializer [-Wmissing-field-initializers][33m[39m
+[33m if(type=="LOAD"){Asset next=j.value("kind","")=="glb"?loadGLB(bytes):photoAsset(bytes);viewReset_=false;asset_=st
+d::move(next);masks_.clear();featherMasks_.clear();operations_=Json::array();anchors_=Json::array();protectId_.clear();
+hasAsset_=true;upload();dirty_=true;schedule();return {{{"width",asset_.image.width},{"height",asset_.image.height},{"v
+ertices",asset_.vertices.size()},{"triangles",asset_.indices.size()/3}}};}[33m[39m
+[33m                                                                                                                  
+                                                                                                                       
+                                                                                                                       
+                                                                       ^[33m[39m
+[33mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/RendererSession.cpp:210:145: warning: missing field 'bytes' 
+initializer [-Wmissing-field-initializers][33m[39m
+[33m if(type=="GET_VIEW"){orbit_=false;viewReset_=false;return {{{"yaw",yaw_},{"pitch",pitch_},{"distance",distance_},
+{"panX",panX_},{"panY",panY_}}};}[33m[39m
+[33m                                                                                                                  
+                              ^[33m[39m
+[33mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/RendererSession.cpp:229:202: warning: missing field 'images'
+ initializer [-Wmissing-field-initializers][33m[39m
+[33m  dirty_=true;schedule();return {{{"checkedWidth",cw},{"checkedHeight",ch},{"protectedPixels",protectedPixels},{"n
+onAuthorizedPixels",unchanged},{"maxProtectedError",0},{"maxNonAuthorizedError",0}}, {}};[33m[39m
+[33m                                                                                                                  
+                                                                                       ^[33m[39m
+[33mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/RendererSession.cpp:237:131: warning: missing field 'images'
+ initializer [-Wmissing-field-initializers][33m[39m
+[33m else if(type=="SELECT"){orbit_=false;return {{{"width",asset_.image.width},{"height",asset_.image.height}},select
+(j.at("points"))};}[33m[39m
+[33m                                                                                                                  
+                ^[33m[39m
+[33mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/RendererSession.cpp:239:800: warning: missing field 'bytes' 
+initializer [-Wmissing-field-initializers][33m[39m
+[33m else if(type=="STATS"){auto sorted=frameTimes_,intervals=frameIntervals_;std::sort(sorted.begin(),sorted.end());s
+td::sort(intervals.begin(),intervals.end());return {{{"transitionFrames",transitionFrames_},{"frames",frameCount_},{"cp
+uSubmitAndSwapP50Ms",sorted.empty()?0:sorted[sorted.size()/2]},{"cpuSubmitAndSwapP95Ms",sorted.empty()?0:sorted[size_t(
+(sorted.size()-1)*.95)]},{"cpuSubmitOver50Ms",std::count_if(sorted.begin(),sorted.end(),[](double t){return t>50;})},{"
+renderStartIntervalP50Ms",intervals.empty()?0:intervals[intervals.size()/2]},{"renderStartIntervalP95Ms",intervals.empt
+y()?0:intervals[size_t((intervals.size()-1)*.95)]},{"renderStartIntervalOver50Ms",std::count_if(intervals.begin(),inter
+vals.end(),[](double t){return t>50;})},{"generation",generation_},{"graphics",lastInfo_}}};}[33m[39m
+[33m                                                                                                                  
+                                                                                                                       
+                                                                                                                       
+                                                                                                                       
+                                                                                                                       
+                                                                                                                       
+                                                                                          ^[33m[39m
+[33mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/RendererSession.cpp:250:83: warning: missing field 'images' 
+initializer [-Wmissing-field-initializers][33m[39m
+[33m return {{{"rgba8Fbo",true},{"pngRoundtripExact",true},{"graphics",lastInfo_}},png};[33m[39m
+[33m                                                                                  ^[33m[39m
+[33m13 warnings generated.[33m[39m
+[39m
+> hvigor [91mERROR: Failed :entry:default@BuildNativeWithNinja... [39m
+> hvigor [91mERROR: [31m00303300 Configuration Error
+[31mError Message: Exceptions happened while executing C:\Program Files\Huawei\DevEco Studio\sdk\default\openharmony\n
+ative\build-tools\cmake\bin\ninja.exe -C D:\STUDY\College\mine\olay_harmony\entry\.cxx\default\default\debug\x86_64.
+[31mFAILED: [code=1] CMakeFiles/self_native.dir/SpatialReconstruction.cpp.o [31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:357:38: error: unknown type name '
+mutex_'; did you mean 'std::mutex'?[31m[39m
+[31m    std::lock_guard<std::mutex> lock(mutex_); const auto op = j.at("op").get<std::string>();[31m[39m
+[31m                                     ^~~~~~[31m[39m
+[31m                                     std::mutex[31m[39m
+[31mC:/PROGRA~1/Huawei/DEVECO~1/sdk/default/OPENHA~1/native/llvm/bin/../include/libcxx-ohos/include/c++/v1/__mutex_bas
+e:35:78: note: 'std::mutex' declared here[31m[39m
+[31mclass _LIBCPP_TYPE_VIS _LIBCPP_THREAD_SAFETY_ANNOTATION(capability("mutex")) mutex[31m[39m
+[31m                                                                             ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:357:63: error: use of undeclared i
+dentifier 'j'[31m[39m
+[31m    std::lock_guard<std::mutex> lock(mutex_); const auto op = j.at("op").get<std::string>();[31m[39m
+[31m                                                              ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:358:5: error: expected unqualified-id[31m[39m
+[31m    if (op == "probe") return probe();[31m[39m
+[31m    ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:359:5: error: expected unqualified-id[31m[39m
+[31m    if (op == "close" && state_ == State::Idle) return status();[31m[39m
+[31m    ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:360:5: error: expected unqualified-id[31m[39m
+[31m    if (op == "create") {[31m[39m
+[31m    ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:362:7: error: expected unqualified-id[31m[39m
+[31m    } else if (op == "replay") {[31m[39m
+[31m      ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:364:7: error: expected unqualified-id[31m[39m
+[31m    } else {[31m[39m
+[31m      ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:394:5: error: a type specifier is 
+required for all declarations[31m[39m
+[31m    refresh(); return status();[31m[39m
+[31m    ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:394:16: error: expected unqualified-id[31m[39m
+[31m    refresh(); return status();[31m[39m
+[31m
+FAILURE: Build completed with 1 failure.[31m[39m
+[31m
+1: Task failed with an exception.
+-----------
+* What went wrong:
+[31m               ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:398:8: error: unknown type name 'S
+patialReconstruction'; did you mean 'self::SpatialReconstruction'?[31m[39m
+[31mstatic SpatialReconstruction& reconstructionSession() {[31m[39m
+Execution failed for task 'default@BuildNativeWithNinja'.
+[31m00303300 Configuration Error
+[31mError Message: Exceptions happened while executing C:\Program Files\Huawei\DevEco Studio\sdk\default\openharmony\native\build-tools\cmake\bin\ninja.exe -C D:\STUDY\College\mine\olay_harmony\entry\.cxx\default\default\debug\x86_64.
+[31mFAILED: [code=1] CMakeFiles/self_native.dir/SpatialReconstruction.cpp.o [31m[39m
+[31m       ^~~~~~~~~~~~~~~~~~~~~[31m[39m
+[31m       self::SpatialReconstruction[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.h:33:7: note: 'self::SpatialReconstruc
+tion' declared here[31m[39m
+[31mclass SpatialReconstruction {[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:357:38: error: unknown type name 'mutex_'; did you mean 'std::mutex'?[31m[39m
+[31m    std::lock_guard<std::mutex> lock(mutex_); const auto op = j.at("op").get<std::string>();[31m[39m
+[31m                                     ^~~~~~[31m[39m
+[31m      ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:399:12: error: unknown type name '
+SpatialReconstruction'; did you mean 'self::SpatialReconstruction'?[31m[39m
+[31m    static SpatialReconstruction session; return session;[31m[39m
+[31m           ^~~~~~~~~~~~~~~~~~~~~[31m[39m
+[31m           self::SpatialReconstruction[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.h:33:7: note: 'self::SpatialReconstruc
+tion' declared here[31m[39m
+[31m                                     std::mutex[31m[39m
+[31mC:/PROGRA~1/Huawei/DEVECO~1/sdk/default/OPENHA~1/native/llvm/bin/../include/libcxx-ohos/include/c++/v1/__mutex_base:35:78: note: 'std::mutex' declared here[31m[39m
+[31mclass _LIBCPP_TYPE_VIS _LIBCPP_THREAD_SAFETY_ANNOTATION(capability("mutex")) mutex[31m[39m
+[31m                                                                             ^[31m[39m
+[31mclass SpatialReconstruction {[31m[39m
+[31m      ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:401:1: error: unknown type name 'J
+son'; did you mean 'self::Json'?[31m[39m
+[31mJson reconstructionProcess(const Json& j, std::vector<uint8_t> rgb) {[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:357:63: error: use of undeclared identifier 'j'[31m[39m
+[31m    std::lock_guard<std::mutex> lock(mutex_); const auto op = j.at("op").get<std::string>();[31m[39m
+[31m                                                              ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:358:5: error: expected unqualified-id[31m[39m
+[31m    if (op == "probe") return probe();[31m[39m
+[31m^~~~[31m[39m
+[31mself::Json[31m[39m
+[31m    ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:15:7: note: 'self::Json' declared here[31m[39m
+[31musing Json = nlohmann::json;[31m[39m
+[31m      ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:401:34: error: unknown type name '
+Json'; did you mean 'self::Json'?[31m[39m
+[31mJson reconstructionProcess(const Json& j, std::vector<uint8_t> rgb) {[31m[39m
+[31m                                 ^~~~[31m[39m
+[31m                                 self::Json[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:15:7: note: 'self::Json' declared here[31m[39m
+[31musing Json = nlohmann::json;[31m[39m
+[31m      ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:409:1: error: extraneous closing b
+race ('}')[31m[39m
+[31m}[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:359:5: error: expected unqualified-id[31m[39m
+[31m    if (op == "close" && state_ == State::Idle) return status();[31m[39m
+[31m    ^[31m[39m
+[31m^[31m[39m
+[31mFAILED: [code=1] CMakeFiles/self_native.dir/ARCameraSession.cpp.o [31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:360:5: error: expected unqualified-id[31m[39m
+[31m    if (op == "create") {[31m[39m
+[31m    ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:362:7: error: expected unqualified-id[31m[39m
+[31m    } else if (op == "replay") {[31m[39m
+[31m      ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/ARCameraSession.cpp:677:44: error: member reference type 'se
+lf::(anonymous namespace)::ArCamera *' is a pointer; did you mean to use '->'?[31m[39m
+[31m        if (api.acquireCamera(g->session, g.frame, &camera) == ARENGINE_SUCCESS && camera) {[31m[39m
+[31m                                          ~^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:364:7: error: expected unqualified-id[31m[39m
+[31m    } else {[31m[39m
+[31m      ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:394:5: error: a type specifier is required for all declarations[31m[39m
+[31m    refresh(); return status();[31m[39m
+[31m    ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:394:16: error: expected unqualified-id[31m[39m
+[31m    refresh(); return status();[31m[39m
+[31m                                           ->[31m[39m
+[31mninja: build stopped: subcommand failed.[31m[39m
+[31mA 'unknown type name' error has occurred.
+[31m               ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:398:8: error: unknown type name 'SpatialReconstruction'; did you mean 'self::SpatialReconstruction'?[31m[39m
+[31mstatic SpatialReconstruction& reconstructionSession() {[31m[39m
+[31m       ^~~~~~~~~~~~~~~~~~~~~[31m[39m
+[31m       self::SpatialReconstruction[31m[39m
+* Try the following:
+  > Troubleshoot the errors according to the following guidelines.
+  > More info: https://developer.huawei.com/consumer/cn/doc/harmonyos-faqs/faqs-compiling-and-building-117[31m[39m
+[31m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.h:33:7: note: 'self::SpatialReconstruction' declared here[31m[39m
+* Try the following:
+  > Check the error details to identify which module failed.
+[31mclass SpatialReconstruction {[31m[39m
+[31m      ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:399:12: error: unknown type name 'SpatialReconstruction'; did you mean 'self::SpatialReconstruction'?[31m[39m
+[31m    static SpatialReconstruction session; return session;[31m[39m
+[31m           ^~~~~~~~~~~~~~~~~~~~~[31m[39m
+[31m           self::SpatialReconstruction[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.h:33:7: note: 'self::SpatialReconstruction' declared here[31m[39m
+[31mclass SpatialReconstruction {[31m[39m
+[31m      ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:401:1: error: unknown type name 'Json'; did you mean 'self::Json'?[31m[39m
+[31mJson reconstructionProcess(const Json& j, std::vector<uint8_t> rgb) {[31m[39m
+[31m^~~~[31m[39m
+[31mself::Json[31m[39m
+  > Verify CMake/Ninja configuration is correct.
+[39m
+[31m* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --debug option to get more log output.
+[39m
+> hvigor [91mERROR: BUILD FAILED in 13 s 570 ms [39m
+> hvigor [91mERROR: Failed :entry:default@BuildNativeWithNinja... [39m
+> hvigor [91mERROR: [31m00303300 Configuration Error
+[31mError Message: Exceptions happened while executing C:\Program Files\Huawei\DevEco Studio\sdk\default\openharmony\n
+ative\build-tools\cmake\bin\ninja.exe -C D:\STUDY\College\mine\olay_harmony\entry\.cxx\default\default\debug\arm64-v8a.
+[31mFAILED: [code=1] CMakeFiles/self_native.dir/SpatialReconstruction.cpp.o [31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:15:7: note: 'self::Json' declared here[31m[39m
+[31musing Json = nlohmann::json;[31m[39m
+[31m      ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:401:34: error: unknown type name 'Json'; did you mean 'self::Json'?[31m[39m
+[31mJson reconstructionProcess(const Json& j, std::vector<uint8_t> rgb) {[31m[39m
+[31m                                 ^~~~[31m[39m
+[31m                                 self::Json[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:15:7: note: 'self::Json' declared here[31m[39m
+[31musing Json = nlohmann::json;[31m[39m
+[31m      ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:409:1: error: extraneous closing brace ('}')[31m[39m
+[31m}[31m[39m
+[31m^[31m[39m
+[31mFAILED: [code=1] CMakeFiles/self_native.dir/ARCameraSession.cpp.o [31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/ARCameraSession.cpp:677:44: error: member reference type 'self::(anonymous namespace)::ArCamera *' is a pointer; did you mean to use '->'?[31m[39m
+[31m        if (api.acquireCamera(g->session, g.frame, &camera) == ARENGINE_SUCCESS && camera) {[31m[39m
+[31m                                          ~^[31m[39m
+[31m                                           ->[31m[39m
+[31mninja: build stopped: subcommand failed.[31m[39m
+[31mA 'unknown type name' error has occurred.
+* Try the following:
+  > Troubleshoot the errors according to the following guidelines.
+  > More info: https://developer.huawei.com/consumer/cn/doc/harmonyos-faqs/faqs-compiling-and-building-117[31m[39m
+[31m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:357:38: error: unknown type name '
+mutex_'; did you mean 'std::mutex'?[31m[39m
+[31m    std::lock_guard<std::mutex> lock(mutex_); const auto op = j.at("op").get<std::string>();[31m[39m
+[31m                                     ^~~~~~[31m[39m
+[31m                                     std::mutex[31m[39m
+[31mC:/PROGRA~1/Huawei/DEVECO~1/sdk/default/OPENHA~1/native/llvm/bin/../include/libcxx-ohos/include/c++/v1/__mutex_bas
+e:35:78: note: 'std::mutex' declared here[31m[39m
+[31mclass _LIBCPP_TYPE_VIS _LIBCPP_THREAD_SAFETY_ANNOTATION(capability("mutex")) mutex[31m[39m
+[31m                                                                             ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:357:63: error: use of undeclared i
+dentifier 'j'[31m[39m
+[31m    std::lock_guard<std::mutex> lock(mutex_); const auto op = j.at("op").get<std::string>();[31m[39m
+[31m                                                              ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:358:5: error: expected unqualified-id[31m[39m
+[31m    if (op == "probe") return probe();[31m[39m
+[31m    ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:359:5: error: expected unqualified-id[31m[39m
+[31m    if (op == "close" && state_ == State::Idle) return status();[31m[39m
+[31m    ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:360:5: error: expected unqualified-id[31m[39m
+[31m    if (op == "create") {[31m[39m
+[31m    ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:362:7: error: expected unqualified-id[31m[39m
+[31m    } else if (op == "replay") {[31m[39m
+[31m      ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:364:7: error: expected unqualified-id[31m[39m
+[31m    } else {[31m[39m
+[31m      ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:394:5: error: a type specifier is 
+required for all declarations[31m[39m
+[31m    refresh(); return status();[31m[39m
+[31m    ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:394:16: error: expected unqualified-id[31m[39m
+[31m    refresh(); return status();[31m[39m
+* Try the following:
+  > Check the error details to identify which module failed.
+  > Verify CMake/Ninja configuration is correct.
+[39m
+
+[31m* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --debug option to get more log output.
+[31m[39m
+[31m================================================================================[31m[39m
+
+21 tasks in total: 10 executed, 11 up-to-date
+[31m               ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:398:8: error: unknown type name 'S
+patialReconstruction'; did you mean 'self::SpatialReconstruction'?[31m[39m
+[31mstatic SpatialReconstruction& reconstructionSession() {[31m[39m
+[31m       ^~~~~~~~~~~~~~~~~~~~~[31m[39m
+[31m       self::SpatialReconstruction[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.h:33:7: note: 'self::SpatialReconstruc
+tion' declared here[31m[39m
+[31mclass SpatialReconstruction {[31m[39m
+[31m      ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:399:12: error: unknown type name '
+SpatialReconstruction'; did you mean 'self::SpatialReconstruction'?[31m[39m
+[31m    static SpatialReconstruction session; return session;[31m[39m
+[31m           ^~~~~~~~~~~~~~~~~~~~~[31m[39m
+[31m           self::SpatialReconstruction[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.h:33:7: note: 'self::SpatialReconstruc
+tion' declared here[31m[39m
+[31mclass SpatialReconstruction {[31m[39m
+[31m      ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:401:1: error: unknown type name 'J
+son'; did you mean 'self::Json'?[31m[39m
+[31mJson reconstructionProcess(const Json& j, std::vector<uint8_t> rgb) {[31m[39m
+[31m^~~~[31m[39m
+[31mself::Json[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:15:7: note: 'self::Json' declared here[31m[39m
+[31musing Json = nlohmann::json;[31m[39m
+[31m      ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:401:34: error: unknown type name '
+Json'; did you mean 'self::Json'?[31m[39m
+[31mJson reconstructionProcess(const Json& j, std::vector<uint8_t> rgb) {[31m[39m
+[31m                                 ^~~~[31m[39m
+[31m                                 self::Json[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:15:7: note: 'self::Json' declared here[31m[39m
+[31musing Json = nlohmann::json;[31m[39m
+[31m      ^[31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/SpatialReconstruction.cpp:409:1: error: extraneous closing b
+race ('}')[31m[39m
+[31m}[31m[39m
+[31m^[31m[39m
+[31mFAILED: [code=1] CMakeFiles/self_native.dir/ARCameraSession.cpp.o [31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/ARCameraSession.cpp:677:44: error: member reference type 'se
+lf::(anonymous namespace)::ArCamera *' is a pointer; did you mean to use '->'?[31m[39m
+[31m        if (api.acquireCamera(g->session, g.frame, &camera) == ARENGINE_SUCCESS && camera) {[31m[39m
+[31m                                          ~^[31m[39m
+[31m                                           ->[31m[39m
+[31mninja: build stopped: subcommand failed.[31m[39m
+[31mA 'unknown type name' error has occurred.
+* Try the following:
+  > Troubleshoot the errors according to the following guidelines.
+  > More info: https://developer.huawei.com/consumer/cn/doc/harmonyos-faqs/faqs-compiling-and-building-117[31m[39m
+[31m
+* Try the following:
+  > Check the error details to identify which module failed.
+  > Verify CMake/Ninja configuration is correct.
+[39m
+[31m* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --debug option to get more log output.
+[39m
+HAP build failed; see docs/evidence/hap-build.log
+ËùÔÚÎ»ÖÃ D:\STUDY\College\mine\olay_harmony\scripts\Build-Hap.ps1:28 ×Ö·û: 22
++ ... Exit -ne 0){throw 'HAP build failed; see docs/evidence/hap-build.log' ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (HAP build faile...e/hap-build.log:String) [], RuntimeException
+    + FullyQualifiedErrorId : HAP build failed; see docs/evidence/hap-build.log
+ 

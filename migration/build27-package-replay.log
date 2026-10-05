@@ -1,0 +1,123 @@
+Prepared 9 original stereo ambient loops (3 home moods + 6 scene loops); default playback is off.
+Prepared offline 3DGS viewer from pinned PlayCanvas engine.
+Copied checked-in GLB, masks, manifests, licenses and original audio into native rawfile resources.
+> hvigor [32mUP-TO-DATE :entry:default@PreBuild...  [39m
+> hvigor [32mFinished :entry:default@CreateModuleInfo... after 1 ms [39m
+> hvigor [32mUP-TO-DATE :entry:default@GenerateMetadata...  [39m
+> hvigor [32mFinished :entry:default@ConfigureCmake... after 46 ms [39m
+> hvigor [32mUP-TO-DATE :entry:default@MergeProfile...  [39m
+> hvigor [32mUP-TO-DATE :entry:default@CreateBuildProfile...  [39m
+> hvigor [32mFinished :entry:default@PreCheckSyscap... after 1 ms [39m
+> hvigor [32mFinished :entry:default@GeneratePkgSdkInfo... after 3 ms [39m
+> hvigor [32mFinished :entry:default@ProcessIntegratedHsp... after 1 ms [39m
+> hvigor [32mFinished :entry:default@BuildNativeWithCmake... after 32 ms [39m
+> hvigor [32mUP-TO-DATE :entry:default@MakePackInfo...  [39m
+> hvigor [32mFinished :entry:default@SyscapTransform... after 9 ms [39m
+> hvigor [32mUP-TO-DATE :entry:default@GeneratePkgContextInfo...  [39m
+> hvigor [32mUP-TO-DATE :entry:default@ProcessProfile...  [39m
+> hvigor [32mUP-TO-DATE :entry:default@ProcessRouterMap...  [39m
+> hvigor [32mUP-TO-DATE :entry:default@ProcessShareConfig...  [39m
+> hvigor [32mFinished :entry:default@ProcessStartupConfig... after 3 ms [39m
+> hvigor [32mUP-TO-DATE :entry:default@ProcessResource...  [39m
+> hvigor [32mUP-TO-DATE :entry:default@GenerateLoaderJson...  [39m
+> hvigor [32mFinished :entry:default@CompileResource... after 353 ms [39m
+> hvigor [32mFinished :entry:default@BuildJS... after 7 ms [39m
+node.exe : > hvigor [33mWARN: When performing compilation for the arm64-v8a architecture:
+ËùÔÚÎ»ÖÃ D:\STUDY\College\mine\olay_harmony\scripts\Build-Hap.ps1:25 ×Ö·û: 1
++ & $node $hvigor --mode module -p product=default -p module=entry@defa ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (> hvigor [33mW...a architecture::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[33mclang++: warning: argument unused during compilation: '--gcc-toolchain=C:/Program Files/Huawei/DevEco Studio/sdk/d
+efault/openharmony/native/llvm' [-Wunused-command-line-argument][33m[39m
+[33m1 error generated.[33m[39m
+[33mclang++: warning: argument unused during compilation: '--gcc-toolchain=C:/Program Files/Huawei/DevEco Studio/sdk/d
+efault/openharmony/native/llvm' [-Wunused-command-line-argument][33m[39m
+[39m
+> hvigor [91mERROR: Failed :entry:default@BuildNativeWithNinja... [39m
+> hvigor [91mERROR: [31m00303300 Configuration Error
+[31mError Message: Exceptions happened while executing C:\Program Files\Huawei\DevEco Studio\sdk\default\openharmony\n
+ative\build-tools\cmake\bin\ninja.exe -C D:\STUDY\College\mine\olay_harmony\entry\.cxx\default\default\debug\arm64-v8a.
+[31mFAILED: [code=1] CMakeFiles/self_native.dir/ARCameraSession.cpp.o [31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/ARCameraSession.cpp:677:44: error: member reference type 'se
+lf::(anonymous namespace)::ArCamera *' is a pointer; did you mean to use '->'?[31m[39m
+[31m        if (api.acquireCamera(g->session, g.frame, &camera) == ARENGINE_SUCCESS && camera) {[31m[39m
+[31m                                          ~^[31m[39m
+[31m                                           ->[31m[39m
+[31mninja: build stopped: subcommand failed.[31m[39m
+undefined
+[31m
+* Try the following:
+  > Check the error details to identify which module failed.
+  > Verify CMake/Ninja configuration is correct.
+[39m
+[31m* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --debug option to get more log output.
+[39m
+[31m
+FAILURE: Build completed with 1 failure.[31m[39m
+[31m
+1: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task 'default@BuildNativeWithNinja'.
+[31m00303300 Configuration Error
+[31mError Message: Exceptions happened while executing C:\Program Files\Huawei\DevEco Studio\sdk\default\openharmony\native\build-tools\cmake\bin\ninja.exe -C D:\STUDY\College\mine\olay_harmony\entry\.cxx\default\default\debug\arm64-v8a.
+[31mFAILED: [code=1] CMakeFiles/self_native.dir/ARCameraSession.cpp.o [31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/ARCameraSession.cpp:677:44: error: member reference type 'self::(anonymous namespace)::ArCamera *' is a pointer; did you mean to use '->'?[31m[39m
+[31m        if (api.acquireCamera(g->session, g.frame, &camera) == ARENGINE_SUCCESS && camera) {[31m[39m
+[31m                                          ~^[31m[39m
+[31m                                           ->[31m[39m
+[31mninja: build stopped: subcommand failed.[31m[39m
+undefined
+[31m
+* Try the following:
+  > Check the error details to identify which module failed.
+  > Verify CMake/Ninja configuration is correct.
+[39m
+
+[31m* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --debug option to get more log output.
+[31m[39m
+[31m================================================================================[31m[39m
+> hvigor [91mERROR: BUILD FAILED in 7 s 200 ms [39m
+
+21 tasks in total: 10 executed, 11 up-to-date
+> hvigor [33mWARN: When performing compilation for the x86_64 architecture:
+[33mclang++: warning: argument unused during compilation: '--gcc-toolchain=C:/Program Files/Huawei/DevEco Studio/sdk/d
+efault/openharmony/native/llvm' [-Wunused-command-line-argument][33m[39m
+[33m1 error generated.[33m[39m
+[33mclang++: warning: argument unused during compilation: '--gcc-toolchain=C:/Program Files/Huawei/DevEco Studio/sdk/d
+efault/openharmony/native/llvm' [-Wunused-command-line-argument][33m[39m
+[39m
+> hvigor [91mERROR: Failed :entry:default@BuildNativeWithNinja... [39m
+> hvigor [91mERROR: [31m00303300 Configuration Error
+[31mError Message: Exceptions happened while executing C:\Program Files\Huawei\DevEco Studio\sdk\default\openharmony\n
+ative\build-tools\cmake\bin\ninja.exe -C D:\STUDY\College\mine\olay_harmony\entry\.cxx\default\default\debug\x86_64.
+[31mFAILED: [code=1] CMakeFiles/self_native.dir/ARCameraSession.cpp.o [31m[39m
+[31mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/ARCameraSession.cpp:677:44: error: member reference type 'se
+lf::(anonymous namespace)::ArCamera *' is a pointer; did you mean to use '->'?[31m[39m
+[31m        if (api.acquireCamera(g->session, g.frame, &camera) == ARENGINE_SUCCESS && camera) {[31m[39m
+[31m                                          ~^[31m[39m
+[31m                                           ->[31m[39m
+[31mninja: build stopped: subcommand failed.[31m[39m
+undefined
+[31m
+* Try the following:
+  > Check the error details to identify which module failed.
+  > Verify CMake/Ninja configuration is correct.
+[39m
+[31m* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --debug option to get more log output.
+[39m
+HAP build failed; see docs/evidence/hap-build.log
+ËùÔÚÎ»ÖÃ D:\STUDY\College\mine\olay_harmony\scripts\Build-Hap.ps1:28 ×Ö·û: 22
++ ... Exit -ne 0){throw 'HAP build failed; see docs/evidence/hap-build.log' ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (HAP build faile...e/hap-build.log:String) [], RuntimeException
+    + FullyQualifiedErrorId : HAP build failed; see docs/evidence/hap-build.log
+ 

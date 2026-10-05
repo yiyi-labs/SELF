@@ -1,0 +1,689 @@
+10-04 18:38:14.253 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=0 scene=0 count=2100 ms=3
+10-04 18:38:14.264 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_ORIGIN_SCENES_READY count=5 frames=20 points=4200 bytes=2520080
+10-04 18:38:14.267 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=0 scene=0 count=2100 ms=3
+10-04 18:38:18.300 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=4 scene=0 count=2100 ms=9
+10-04 18:38:22.336 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=8 scene=0 count=2100 ms=11
+10-04 18:38:26.368 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=12 scene=0 count=2100 ms=12
+10-04 18:38:30.399 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=16 scene=0 count=2100 ms=10
+10-04 18:38:34.426 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=20 scene=0 count=2100 ms=12
+10-04 18:38:38.455 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=24 scene=0 count=2100 ms=7
+10-04 18:38:42.489 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=28 scene=0 count=2100 ms=9
+10-04 18:38:46.515 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=32 scene=0 count=2100 ms=5
+10-04 18:38:47.442 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_ORIGIN_TOUCH local-attraction-start
+10-04 18:38:47.526 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_ORIGIN_TOUCH local-attraction-release
+10-04 18:38:47.808 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_STATE off
+10-04 18:38:47.873 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_SURFACE {"width":1066.6666434151787,"height":600,"aspect":1.7777777777777777}
+10-04 18:38:47.876 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_SURFACE {"width":1446.6030970982142,"height":813.7142857142857,"aspect":1.7777777777777777}
+10-04 18:38:47.900 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_RECON_LOCAL {"available":true,"status":0,"symbols":true}
+10-04 18:38:48.511 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_COORDINATES {"rawWidth":1440,"rawHeight":1080,"previewRotation":90,"lensOrientation":270,"displayRotation":0,"front":false,"mirrored":true,"viewportWidth":364.57142857142856,"viewportHeight":813.7142857142857}
+10-04 18:38:48.511 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_COORDINATES {"rawWidth":1440,"rawHeight":1080,"previewRotation":90,"lensOrientation":270,"displayRotation":0,"front":false,"mirrored":false,"source":"ar-engine-rear-world"}
+10-04 18:38:48.511 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_CAMERA_READY {"surfaceWidth":5063,"surfaceHeight":2848,"imageWidth":1440,"imageHeight":1080,"displayRotation":0,"analysisRotation":90}
+10-04 18:38:48.521 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_SURFACE {"width":610.2857142857143,"height":813.7142857142857,"aspect":0.75}
+10-04 18:38:48.685 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_FACE_CAPABILITY {"loaded":true,"status":0,"supported":true}
+10-04 18:38:48.685 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:38:48.685 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":false,"processingMs":93.979219,"frames":0,"cycleMs":163,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:38:48.858 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_INIT true
+10-04 18:38:48.930 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:38:49.888 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:38:50.589 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_LOCAL_RECON_CREATED bf69d53e6fd642c4aa3ad7c569f41281
+10-04 18:38:50.599 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_CAPTURE_STARTED {"source":"ar-engine-rear-world"}
+10-04 18:38:50.927 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:38:50.942 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_READ_ERROR native {}
+10-04 18:38:50.955 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_READ_ERROR native {}
+10-04 18:38:51.193 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":87.549843,"frames":6,"cycleMs":200,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:38:52.056 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:38:53.229 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:38:53.436 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_SAVED {"schemaVersion":2,"source":"native-camera-receiver-software-h264","createdAt":1791110330590,"durationMs":2716,"width":540,"height":720,"bytes":2233447,"frames":43,"fps":15.832106038291606,"previewStarted":true,"reconstructionStatus":"not-reconstructed","poseData":false,"private":true}
+10-04 18:38:53.436 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_CAPTURE_COMPLETED {"videoSaved":true,"personal3D":false}
+10-04 18:38:53.462 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_STATE off
+10-04 18:38:53.932 35334 35334 E A03D00/com.self.mirror.harmony/JSAPP: SELF_RECON_RECEIVE_FAILED Error: Reconstruction command in flight; await it before sending another frame
+10-04 18:38:56.187 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=forming phase=36 scene=0 count=2100 ms=8
+10-04 18:38:56.490 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_STATE off
+10-04 18:38:58.140 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_STATE off
+10-04 18:38:59.198 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_LOCAL_RECON_CLOSED bf69d53e6fd642c4aa3ad7c569f41281
+10-04 18:38:59.199 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_RECON_CANCELLED
+10-04 18:38:59.199 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_STATE off
+10-04 18:39:00.235 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=40 scene=0 count=2100 ms=4
+10-04 18:39:02.532 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAPTURE_PLAYBACK_STARTED
+10-04 18:39:04.297 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=44 scene=1 count=2100 ms=5
+10-04 18:39:04.981 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAPTURE_PLAYBACK_STARTED
+10-04 18:39:08.329 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=48 scene=1 count=2100 ms=8
+10-04 18:39:12.361 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=52 scene=1 count=2100 ms=9
+10-04 18:39:16.395 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=56 scene=1 count=2100 ms=7
+10-04 18:39:20.434 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=60 scene=1 count=2100 ms=8
+10-04 18:39:24.474 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=64 scene=1 count=2100 ms=8
+10-04 18:39:28.507 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=68 scene=1 count=2100 ms=13
+10-04 18:39:32.539 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=72 scene=1 count=2100 ms=9
+10-04 18:39:36.579 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=76 scene=1 count=2100 ms=10
+10-04 18:39:40.613 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=80 scene=1 count=2100 ms=8
+10-04 18:39:44.644 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=84 scene=1 count=2100 ms=4
+10-04 18:39:44.741 35334 35334 E A03D00/com.self.mirror.harmony/JSAPP: SELF_RECON_SUBMIT_FAILED Error: 端侧采集任务已结束，请重新拍摄
+10-04 18:39:44.741 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_STATE off
+10-04 18:39:48.673 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=88 scene=2 count=2100 ms=5
+10-04 18:39:48.782 35334 35334 E A03D00/com.self.mirror.harmony/JSAPP: SELF_RECON_SUBMIT_FAILED Error: 端侧采集任务已结束，请重新拍摄
+10-04 18:39:48.782 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_STATE off
+10-04 18:39:52.699 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=92 scene=2 count=2100 ms=8
+10-04 18:39:56.732 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=96 scene=2 count=2100 ms=10
+10-04 18:40:00.764 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=100 scene=2 count=2100 ms=9
+10-04 18:40:04.792 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=104 scene=2 count=2100 ms=8
+10-04 18:40:08.835 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=108 scene=2 count=2100 ms=8
+10-04 18:40:12.870 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=113 scene=2 count=2100 ms=8
+10-04 18:40:16.917 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=117 scene=2 count=2100 ms=12
+10-04 18:40:20.948 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=121 scene=2 count=2100 ms=7
+10-04 18:40:24.981 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=125 scene=2 count=2100 ms=7
+10-04 18:40:29.017 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=129 scene=2 count=2100 ms=5
+10-04 18:40:33.052 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=133 scene=3 count=2100 ms=8
+10-04 18:40:37.085 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=137 scene=3 count=2100 ms=8
+10-04 18:40:41.126 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=141 scene=3 count=2100 ms=14
+10-04 18:40:45.162 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=145 scene=3 count=2100 ms=8
+10-04 18:40:49.203 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=149 scene=3 count=2100 ms=14
+10-04 18:40:53.227 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=153 scene=3 count=2100 ms=8
+10-04 18:40:57.250 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=157 scene=3 count=2100 ms=9
+10-04 18:41:01.287 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=161 scene=3 count=2100 ms=11
+10-04 18:41:05.315 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=165 scene=3 count=2100 ms=10
+10-04 18:41:09.348 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=169 scene=3 count=2100 ms=7
+10-04 18:41:13.385 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=173 scene=3 count=2100 ms=7
+10-04 18:41:17.418 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=177 scene=4 count=2100 ms=6
+10-04 18:41:21.465 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=181 scene=4 count=2100 ms=13
+10-04 18:41:25.487 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=185 scene=4 count=2100 ms=7
+10-04 18:41:29.525 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=189 scene=4 count=2100 ms=14
+10-04 18:41:33.556 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=193 scene=4 count=2100 ms=8
+10-04 18:41:37.606 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=197 scene=4 count=2100 ms=13
+10-04 18:41:41.644 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=201 scene=4 count=2100 ms=10
+10-04 18:41:45.684 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=205 scene=4 count=2100 ms=13
+10-04 18:41:49.717 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=209 scene=4 count=2100 ms=9
+10-04 18:41:50.975 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_ORIGIN_TOUCH local-attraction-start
+10-04 18:41:51.038 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_ORIGIN_TOUCH local-attraction-release
+10-04 18:41:51.319 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_STATE off
+10-04 18:41:51.336 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_SURFACE {"width":1066.6666434151787,"height":600,"aspect":1.7777777777777777}
+10-04 18:41:51.337 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_RECON_LOCAL {"available":true,"status":0,"symbols":true}
+10-04 18:41:51.337 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_SURFACE {"width":1446.6030970982142,"height":813.7142857142857,"aspect":1.7777777777777777}
+10-04 18:41:51.340 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_COORDINATES {"rawWidth":1440,"rawHeight":1080,"previewRotation":90,"lensOrientation":270,"displayRotation":0,"front":false,"mirrored":true,"viewportWidth":364.57142857142856,"viewportHeight":813.7142857142857}
+10-04 18:41:51.340 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_COORDINATES {"rawWidth":1440,"rawHeight":1080,"previewRotation":90,"lensOrientation":270,"displayRotation":0,"front":false,"mirrored":false,"source":"ar-engine-rear-world"}
+10-04 18:41:51.340 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_CAMERA_READY {"surfaceWidth":0,"surfaceHeight":0,"imageWidth":1440,"imageHeight":1080,"displayRotation":0,"analysisRotation":90}
+10-04 18:41:51.345 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_SURFACE {"width":610.2857142857143,"height":813.7142857142857,"aspect":0.75}
+10-04 18:41:51.917 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_FACE_CAPABILITY {"loaded":true,"status":0,"supported":true}
+10-04 18:41:51.917 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:41:51.917 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":false,"processingMs":81.309063,"frames":0,"cycleMs":137,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:41:52.110 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_INIT true
+10-04 18:41:52.174 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:41:53.004 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:41:54.059 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:41:54.475 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":67.742344,"frames":0,"cycleMs":130,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:41:55.295 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:41:56.365 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:41:57.114 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":false,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":0.022031,"frames":0,"cycleMs":43,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:41:57.505 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:41:57.506 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:41:58.555 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:41:59.707 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:41:59.708 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":81.712187,"frames":0,"cycleMs":121,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:42:00.722 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:42:01.509 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_LOCAL_RECON_CREATED e4be7971a9eb4216b76da365afbb32d4
+10-04 18:42:01.521 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_CAPTURE_STARTED {"source":"ar-engine-rear-world"}
+10-04 18:42:01.739 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:42:02.213 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":75.583906,"frames":12,"cycleMs":120,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:42:02.563 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:42:02.826 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:42:03.560 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_SAVED {"schemaVersion":2,"source":"native-camera-receiver-software-h264","createdAt":1791110521509,"durationMs":1949,"width":540,"height":720,"bytes":2176774,"frames":32,"fps":16.418676244227807,"previewStarted":true,"reconstructionStatus":"not-reconstructed","poseData":false,"private":true}
+10-04 18:42:03.561 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_CAPTURE_COMPLETED {"videoSaved":true,"personal3D":false}
+10-04 18:42:03.576 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_STATE off
+10-04 18:42:04.046 35334 35334 E A03D00/com.self.mirror.harmony/JSAPP: SELF_RECON_RECEIVE_FAILED Error: Reconstruction command in flight; await it before sending another frame
+10-04 18:42:05.974 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=forming phase=213 scene=4 count=2100 ms=11
+10-04 18:42:09.987 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=forming phase=217 scene=4 count=2100 ms=7
+10-04 18:42:11.697 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAPTURE_PLAYBACK_STARTED
+10-04 18:42:14.032 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=forming phase=1 scene=0 count=2100 ms=6
+10-04 18:42:18.061 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=forming phase=5 scene=0 count=2100 ms=7
+10-04 18:42:22.095 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=forming phase=10 scene=0 count=2100 ms=9
+10-04 18:42:26.127 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=forming phase=14 scene=0 count=2100 ms=10
+10-04 18:42:29.934 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_STATE off
+10-04 18:42:30.156 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=18 scene=0 count=2100 ms=4
+10-04 18:42:31.943 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_STATE off
+10-04 18:42:34.198 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=forming phase=22 scene=0 count=2100 ms=7
+10-04 18:42:38.226 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=forming phase=26 scene=0 count=2100 ms=7
+10-04 18:42:42.263 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=forming phase=30 scene=0 count=2100 ms=8
+10-04 18:42:46.294 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=forming phase=34 scene=0 count=2100 ms=12
+10-04 18:42:50.322 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=forming phase=38 scene=0 count=2100 ms=8
+10-04 18:42:54.364 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=forming phase=42 scene=0 count=2100 ms=8
+10-04 18:42:58.408 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=forming phase=46 scene=1 count=2100 ms=7
+10-04 18:43:02.450 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=forming phase=50 scene=1 count=2100 ms=8
+10-04 18:43:06.487 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=forming phase=54 scene=1 count=2100 ms=9
+10-04 18:43:10.523 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=forming phase=58 scene=1 count=2100 ms=10
+10-04 18:43:14.559 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=forming phase=62 scene=1 count=2100 ms=8
+10-04 18:43:18.592 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=forming phase=66 scene=1 count=2100 ms=9
+10-04 18:43:18.811 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_LOCAL_RECON_CLOSED e4be7971a9eb4216b76da365afbb32d4
+10-04 18:43:18.812 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_RECON_CANCELLED
+10-04 18:43:18.812 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_STATE off
+10-04 18:43:22.619 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=70 scene=1 count=2100 ms=5
+10-04 18:43:26.662 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=74 scene=1 count=2100 ms=7
+10-04 18:43:30.701 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=78 scene=1 count=2100 ms=9
+10-04 18:43:34.737 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=82 scene=1 count=2100 ms=10
+10-04 18:43:38.764 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=86 scene=1 count=2100 ms=10
+10-04 18:43:42.808 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=90 scene=2 count=2100 ms=8
+10-04 18:43:46.848 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=94 scene=2 count=2100 ms=7
+10-04 18:43:50.896 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=98 scene=2 count=2100 ms=10
+10-04 18:43:54.928 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=102 scene=2 count=2100 ms=10
+10-04 18:43:58.966 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=106 scene=2 count=2100 ms=13
+10-04 18:44:00.355 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_ORIGIN_TOUCH local-attraction-start
+10-04 18:44:00.378 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_ORIGIN_TOUCH local-attraction-release
+10-04 18:44:00.986 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_STATE off
+10-04 18:44:01.396 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_GALAXY_UNIVERSE_READY
+10-04 18:44:01.396 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_GALAXY_VIEWER SELF_GALAXY_RENDER_READY
+10-04 18:44:01.397 35334 35334 I A01194/com.self.mirror.harmony/ARKWEB-CONSOLE: [CONSOLE:16408] "SELF_GALAXY_RENDER_READY", source: resource://rawfile/gs-universe.js (16408)
+10-04 18:44:01.467 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_GALAXY_VIEWER SELF_GALAXY_READY 0
+10-04 18:44:01.467 35334 35334 I A01194/com.self.mirror.harmony/ARKWEB-CONSOLE: [CONSOLE:16408] "SELF_GALAXY_READY 0", source: resource://rawfile/gs-universe.js (16408)
+10-04 18:44:01.485 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_GALAXY_VIEWER SELF_GALAXY_READY 0
+10-04 18:44:01.485 35334 35334 I A01194/com.self.mirror.harmony/ARKWEB-CONSOLE: [CONSOLE:16408] "SELF_GALAXY_READY 0", source: resource://rawfile/gs-universe.js (16408)
+10-04 18:44:03.365 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=sky phase=111 scene=2 count=2100 ms=6
+10-04 18:44:07.398 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=sky phase=115 scene=2 count=2100 ms=5
+10-04 18:44:08.602 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_GALAXY_VIEWER SELF_GALAXY_INTERACTION
+10-04 18:44:08.602 35334 35334 I A01194/com.self.mirror.harmony/ARKWEB-CONSOLE: [CONSOLE:16408] "SELF_GALAXY_INTERACTION", source: resource://rawfile/gs-universe.js (16408)
+10-04 18:44:09.163 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_STATE off
+10-04 18:44:11.430 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=119 scene=2 count=2100 ms=8
+10-04 18:44:15.467 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=123 scene=2 count=2100 ms=7
+10-04 18:44:19.521 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=127 scene=2 count=2100 ms=12
+10-04 18:44:23.547 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=131 scene=2 count=2100 ms=8
+10-04 18:44:27.586 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=135 scene=3 count=2100 ms=14
+10-04 18:44:31.614 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=139 scene=3 count=2100 ms=13
+10-04 18:44:33.137 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_ORIGIN_TOUCH local-attraction-start
+10-04 18:44:33.226 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_ORIGIN_TOUCH local-attraction-release
+10-04 18:44:33.603 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_GALAXY_UNIVERSE_READY
+10-04 18:44:33.603 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_GALAXY_VIEWER SELF_GALAXY_RENDER_READY
+10-04 18:44:33.603 35334 35334 I A01194/com.self.mirror.harmony/ARKWEB-CONSOLE: [CONSOLE:16408] "SELF_GALAXY_RENDER_READY", source: resource://rawfile/gs-universe.js (16408)
+10-04 18:44:33.671 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_GALAXY_VIEWER SELF_GALAXY_READY 0
+10-04 18:44:33.671 35334 35334 I A01194/com.self.mirror.harmony/ARKWEB-CONSOLE: [CONSOLE:16408] "SELF_GALAXY_READY 0", source: resource://rawfile/gs-universe.js (16408)
+10-04 18:44:33.681 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_GALAXY_VIEWER SELF_GALAXY_READY 0
+10-04 18:44:33.681 35334 35334 I A01194/com.self.mirror.harmony/ARKWEB-CONSOLE: [CONSOLE:16408] "SELF_GALAXY_READY 0", source: resource://rawfile/gs-universe.js (16408)
+10-04 18:44:33.821 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_STATE off
+10-04 18:44:35.144 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_GALAXY_VIEWER SELF_GALAXY_INTERACTION
+10-04 18:44:35.144 35334 35334 I A01194/com.self.mirror.harmony/ARKWEB-CONSOLE: [CONSOLE:16408] "SELF_GALAXY_INTERACTION", source: resource://rawfile/gs-universe.js (16408)
+10-04 18:44:35.657 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=sky phase=143 scene=3 count=2100 ms=5
+10-04 18:44:35.682 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_STATE off
+10-04 18:44:39.688 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=147 scene=3 count=2100 ms=12
+10-04 18:44:43.720 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=151 scene=3 count=2100 ms=10
+10-04 18:44:47.753 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=155 scene=3 count=2100 ms=6
+10-04 18:44:51.709 35334 35334 E A03D00/com.self.mirror.harmony/JSAPP: SELF_RECON_SUBMIT_FAILED Error: 端侧采集任务已结束，请重新拍摄
+10-04 18:44:51.709 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_STATE off
+10-04 18:44:51.780 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=159 scene=3 count=2100 ms=4
+10-04 18:44:55.806 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=163 scene=3 count=2100 ms=9
+10-04 18:44:59.836 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=167 scene=3 count=2100 ms=9
+10-04 18:45:03.884 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=171 scene=3 count=2100 ms=13
+10-04 18:45:07.916 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=175 scene=3 count=2100 ms=10
+10-04 18:45:11.958 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=179 scene=4 count=2100 ms=13
+10-04 18:45:15.988 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=183 scene=4 count=2100 ms=10
+10-04 18:45:20.027 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=187 scene=4 count=2100 ms=14
+10-04 18:45:24.066 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=191 scene=4 count=2100 ms=11
+10-04 18:45:28.113 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=195 scene=4 count=2100 ms=12
+10-04 18:45:32.142 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=199 scene=4 count=2100 ms=5
+10-04 18:45:36.187 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=203 scene=4 count=2100 ms=7
+10-04 18:45:40.233 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=207 scene=4 count=2100 ms=9
+10-04 18:45:44.267 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=211 scene=4 count=2100 ms=9
+10-04 18:45:48.295 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=215 scene=4 count=2100 ms=8
+10-04 18:45:52.327 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=219 scene=4 count=2100 ms=9
+10-04 18:45:56.359 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=4 scene=0 count=2100 ms=10
+10-04 18:46:00.394 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=8 scene=0 count=2100 ms=10
+10-04 18:46:04.426 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=12 scene=0 count=2100 ms=11
+10-04 18:46:08.453 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=16 scene=0 count=2100 ms=10
+10-04 18:46:12.482 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=20 scene=0 count=2100 ms=8
+10-04 18:46:16.525 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=24 scene=0 count=2100 ms=11
+10-04 18:46:20.554 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=28 scene=0 count=2100 ms=5
+10-04 18:46:22.029 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_STATE loading
+10-04 18:46:22.179 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_STATE playing
+10-04 18:46:22.179 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_PLAYING scene-forming
+10-04 18:46:23.265 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_PROGRESS scene-forming 1068
+10-04 18:46:24.590 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=32 scene=0 count=2100 ms=8
+10-04 18:46:28.616 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=36 scene=0 count=2100 ms=8
+10-04 18:46:32.652 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=40 scene=0 count=2100 ms=7
+10-04 18:46:36.698 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=44 scene=1 count=2100 ms=8
+10-04 18:46:40.730 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=48 scene=1 count=2100 ms=9
+10-04 18:46:44.762 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=52 scene=1 count=2100 ms=13
+10-04 18:46:48.800 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=56 scene=1 count=2100 ms=12
+10-04 18:46:52.830 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=60 scene=1 count=2100 ms=9
+10-04 18:46:56.866 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=64 scene=1 count=2100 ms=11
+10-04 18:47:00.906 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=68 scene=1 count=2100 ms=5
+10-04 18:47:04.947 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=72 scene=1 count=2100 ms=4
+10-04 18:47:08.990 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=76 scene=1 count=2100 ms=11
+10-04 18:47:13.026 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=80 scene=1 count=2100 ms=12
+10-04 18:47:17.062 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=84 scene=1 count=2100 ms=13
+10-04 18:47:21.100 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=88 scene=2 count=2100 ms=12
+10-04 18:47:25.136 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=92 scene=2 count=2100 ms=10
+10-04 18:47:29.171 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=96 scene=2 count=2100 ms=11
+10-04 18:47:33.206 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=100 scene=2 count=2100 ms=15
+10-04 18:47:37.218 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=104 scene=2 count=2100 ms=10
+10-04 18:47:41.257 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=108 scene=2 count=2100 ms=9
+10-04 18:47:45.289 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=112 scene=2 count=2100 ms=5
+10-04 18:47:49.321 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=116 scene=2 count=2100 ms=4
+10-04 18:47:53.362 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=121 scene=2 count=2100 ms=7
+10-04 18:47:57.411 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=125 scene=2 count=2100 ms=8
+10-04 18:48:01.443 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=129 scene=2 count=2100 ms=12
+10-04 18:48:05.475 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=133 scene=3 count=2100 ms=8
+10-04 18:48:09.514 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=137 scene=3 count=2100 ms=11
+10-04 18:48:13.550 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=141 scene=3 count=2100 ms=7
+10-04 18:48:17.591 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=145 scene=3 count=2100 ms=10
+10-04 18:48:21.628 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=149 scene=3 count=2100 ms=8
+10-04 18:48:25.668 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=153 scene=3 count=2100 ms=9
+10-04 18:48:29.703 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=157 scene=3 count=2100 ms=5
+10-04 18:48:33.744 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=161 scene=3 count=2100 ms=6
+10-04 18:48:37.768 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=165 scene=3 count=2100 ms=6
+10-04 18:48:41.806 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=169 scene=3 count=2100 ms=9
+10-04 18:48:45.836 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=173 scene=3 count=2100 ms=9
+10-04 18:48:49.872 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=177 scene=4 count=2100 ms=10
+10-04 18:48:53.898 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=181 scene=4 count=2100 ms=9
+10-04 18:48:57.940 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=185 scene=4 count=2100 ms=10
+10-04 18:49:01.974 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=189 scene=4 count=2100 ms=7
+10-04 18:49:06.006 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=193 scene=4 count=2100 ms=9
+10-04 18:49:10.038 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=197 scene=4 count=2100 ms=8
+10-04 18:49:14.066 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=201 scene=4 count=2100 ms=5
+10-04 18:49:18.107 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=205 scene=4 count=2100 ms=6
+10-04 18:49:22.139 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=209 scene=4 count=2100 ms=8
+10-04 18:49:26.171 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=213 scene=4 count=2100 ms=11
+10-04 18:49:30.194 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=217 scene=4 count=2100 ms=10
+10-04 18:49:34.236 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=1 scene=0 count=2100 ms=9
+10-04 18:49:38.267 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=5 scene=0 count=2100 ms=14
+10-04 18:49:42.292 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=9 scene=0 count=2100 ms=7
+10-04 18:49:46.329 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=13 scene=0 count=2100 ms=9
+10-04 18:49:50.350 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=18 scene=0 count=2100 ms=7
+10-04 18:49:54.395 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=22 scene=0 count=2100 ms=10
+10-04 18:49:58.428 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=26 scene=0 count=2100 ms=5
+10-04 18:50:02.465 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=30 scene=0 count=2100 ms=6
+10-04 18:50:06.499 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=34 scene=0 count=2100 ms=7
+10-04 18:50:07.000 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_STATE loading
+10-04 18:50:07.047 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_STATE playing
+10-04 18:50:07.047 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_PLAYING quiet
+10-04 18:50:08.242 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_PROGRESS quiet 1001
+10-04 18:50:10.532 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=38 scene=0 count=2100 ms=7
+10-04 18:50:14.566 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=42 scene=0 count=2100 ms=15
+10-04 18:50:18.595 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=46 scene=1 count=2100 ms=8
+10-04 18:50:22.624 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=50 scene=1 count=2100 ms=8
+10-04 18:50:26.657 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=54 scene=1 count=2100 ms=12
+10-04 18:50:30.680 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=58 scene=1 count=2100 ms=10
+10-04 18:50:34.714 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=62 scene=1 count=2100 ms=9
+10-04 18:50:38.748 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=66 scene=1 count=2100 ms=9
+10-04 18:50:42.785 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=70 scene=1 count=2100 ms=6
+10-04 18:50:46.817 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=74 scene=1 count=2100 ms=5
+10-04 18:50:50.847 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=78 scene=1 count=2100 ms=10
+10-04 18:50:54.888 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=82 scene=1 count=2100 ms=11
+10-04 18:50:58.926 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=86 scene=1 count=2100 ms=12
+10-04 18:51:02.947 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=90 scene=2 count=2100 ms=9
+10-04 18:51:06.985 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=94 scene=2 count=2100 ms=12
+10-04 18:51:11.028 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=98 scene=2 count=2100 ms=9
+10-04 18:51:15.066 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=102 scene=2 count=2100 ms=11
+10-04 18:51:19.108 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=106 scene=2 count=2100 ms=15
+10-04 18:51:23.142 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=110 scene=2 count=2100 ms=6
+10-04 18:51:27.170 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=114 scene=2 count=2100 ms=6
+10-04 18:51:31.204 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=118 scene=2 count=2100 ms=6
+10-04 18:51:35.233 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=122 scene=2 count=2100 ms=7
+10-04 18:51:39.271 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=126 scene=2 count=2100 ms=7
+10-04 18:51:43.311 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=130 scene=2 count=2100 ms=10
+10-04 18:51:47.347 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=135 scene=3 count=2100 ms=10
+10-04 18:51:51.385 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=139 scene=3 count=2100 ms=9
+10-04 18:51:55.423 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=143 scene=3 count=2100 ms=12
+10-04 18:51:59.458 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=147 scene=3 count=2100 ms=10
+10-04 18:52:03.490 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=151 scene=3 count=2100 ms=9
+10-04 18:52:07.513 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=155 scene=3 count=2100 ms=6
+10-04 18:52:11.545 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=159 scene=3 count=2100 ms=5
+10-04 18:52:15.578 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=163 scene=3 count=2100 ms=7
+10-04 18:52:19.617 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=167 scene=3 count=2100 ms=7
+10-04 18:52:23.652 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=171 scene=3 count=2100 ms=10
+10-04 18:52:27.688 35334 35334 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=175 scene=3 count=2100 ms=10
+10-04 18:52:33.505 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=0 scene=0 count=2100 ms=3
+10-04 18:52:33.516 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_ORIGIN_SCENES_READY count=5 frames=20 points=4200 bytes=2520080
+10-04 18:52:33.518 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=0 scene=0 count=2100 ms=2
+10-04 18:52:37.539 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=4 scene=0 count=2100 ms=10
+10-04 18:52:41.571 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=8 scene=0 count=2100 ms=10
+10-04 18:52:45.602 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=12 scene=0 count=2100 ms=10
+10-04 18:52:49.632 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=16 scene=0 count=2100 ms=10
+10-04 18:52:53.664 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=20 scene=0 count=2100 ms=8
+10-04 18:52:57.698 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=24 scene=0 count=2100 ms=10
+10-04 18:53:01.728 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=28 scene=0 count=2100 ms=9
+10-04 18:53:05.767 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=32 scene=0 count=2100 ms=5
+10-04 18:53:09.797 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=36 scene=0 count=2100 ms=5
+10-04 18:53:13.836 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=40 scene=0 count=2100 ms=8
+10-04 18:53:17.861 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=44 scene=1 count=2100 ms=9
+10-04 18:53:21.891 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=48 scene=1 count=2100 ms=7
+10-04 18:53:25.927 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=52 scene=1 count=2100 ms=9
+10-04 18:53:29.965 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=56 scene=1 count=2100 ms=8
+10-04 18:53:31.129 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_ORIGIN_TOUCH local-attraction-start
+10-04 18:53:31.161 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_ORIGIN_TOUCH local-attraction-release
+10-04 18:53:31.442 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_STATE off
+10-04 18:53:31.498 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_SURFACE {"width":1066.6666434151787,"height":600,"aspect":1.7777777777777777}
+10-04 18:53:31.500 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_SURFACE {"width":1446.6030970982142,"height":813.7142857142857,"aspect":1.7777777777777777}
+10-04 18:53:31.526 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_RECON_LOCAL {"available":true,"status":0,"symbols":true}
+10-04 18:53:32.100 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":143,"uMean":121,"vMean":121,"w":720,"h":540,"srcBytes":583200}
+10-04 18:53:32.135 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_COORDINATES {"rawWidth":1440,"rawHeight":1080,"previewRotation":90,"lensOrientation":270,"displayRotation":0,"front":false,"mirrored":true,"viewportWidth":364.57142857142856,"viewportHeight":813.7142857142857}
+10-04 18:53:32.135 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_COORDINATES {"rawWidth":1440,"rawHeight":1080,"previewRotation":90,"lensOrientation":270,"displayRotation":0,"front":false,"mirrored":false,"source":"ar-engine-rear-world"}
+10-04 18:53:32.135 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_CAMERA_READY {"surfaceWidth":5063,"surfaceHeight":2848,"imageWidth":1440,"imageHeight":1080,"displayRotation":0,"analysisRotation":90}
+10-04 18:53:32.156 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_SURFACE {"width":610.2857142857143,"height":813.7142857142857,"aspect":0.75}
+10-04 18:53:32.266 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_FACE_CAPABILITY {"loaded":true,"status":0,"supported":true}
+10-04 18:53:32.266 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:53:32.267 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":false,"processingMs":89.619531,"frames":0,"cycleMs":168,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:53:32.576 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_INIT true
+10-04 18:53:32.635 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:53:33.281 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:53:34.379 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:53:34.847 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":56.305312,"frames":0,"cycleMs":115,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:53:35.141 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":151,"uMean":124,"vMean":124,"w":720,"h":540,"srcBytes":583200}
+10-04 18:53:35.570 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:53:36.734 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:53:37.375 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":66.876094,"frames":0,"cycleMs":97,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:53:37.739 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:53:38.072 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:53:38.147 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":149,"uMean":122,"vMean":122,"w":720,"h":540,"srcBytes":583200},rgba=(174,174,174)
+10-04 18:53:38.964 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:53:39.939 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":false,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":0.050156,"frames":0,"cycleMs":47,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:53:40.070 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:53:41.185 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":136,"uMean":125,"vMean":125,"w":720,"h":540,"srcBytes":583200}
+10-04 18:53:41.228 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:53:42.278 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:53:42.544 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":false,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":0.009219,"frames":0,"cycleMs":46,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:53:43.401 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:53:43.401 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:53:44.237 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":139,"uMean":126,"vMean":126,"w":720,"h":540,"srcBytes":583200}
+10-04 18:53:44.457 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:53:45.082 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":60.980937,"frames":0,"cycleMs":119,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:53:45.614 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:53:46.729 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:53:47.249 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":153,"uMean":121,"vMean":121,"w":720,"h":540,"srcBytes":583200},rgba=(177,177,177)
+10-04 18:53:47.651 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":1,"peakScore":21,"coreVision":true,"processingMs":67.579063,"frames":0,"cycleMs":126,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:53:47.866 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:53:48.799 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:53:48.887 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:53:49.989 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:53:50.219 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":60.364219,"frames":0,"cycleMs":137,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:53:50.320 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":140,"uMean":124,"vMean":124,"w":720,"h":540,"srcBytes":583200}
+10-04 18:53:51.109 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:53:52.158 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:53:52.721 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":1,"peakScore":22,"coreVision":true,"processingMs":72.697969,"frames":0,"cycleMs":109,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:53:53.324 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":143,"uMean":122,"vMean":122,"w":720,"h":540,"srcBytes":583200},rgba=(169,169,169)
+10-04 18:53:53.342 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:53:53.861 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:53:54.395 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:53:55.257 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":false,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":0.042656,"frames":0,"cycleMs":56,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:53:55.397 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:53:56.399 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":142,"uMean":126,"vMean":126,"w":720,"h":540,"srcBytes":583200}
+10-04 18:53:56.491 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:53:57.654 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:53:57.857 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":61.053437,"frames":0,"cycleMs":89,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:53:58.747 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:53:59.279 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:53:59.498 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":140,"uMean":127,"vMean":127,"w":720,"h":540,"srcBytes":583200}
+10-04 18:53:59.832 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:00.461 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":57.259531,"frames":0,"cycleMs":93,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:54:00.873 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:01.959 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:02.556 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":135,"uMean":125,"vMean":125,"w":720,"h":540,"srcBytes":583200}
+10-04 18:54:02.992 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:02.992 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":1,"peakScore":20,"coreVision":true,"processingMs":66.666093,"frames":0,"cycleMs":130,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:54:04.104 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:04.657 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:54:05.227 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:05.599 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":138,"uMean":124,"vMean":124,"w":720,"h":540,"srcBytes":583200}
+10-04 18:54:05.605 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":1,"peakScore":20,"coreVision":true,"processingMs":66.671406,"frames":0,"cycleMs":131,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:54:06.384 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:07.420 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:08.186 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":59.696719,"frames":0,"cycleMs":96,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:54:08.545 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:08.684 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":198,"uMean":113,"vMean":113,"w":720,"h":540,"srcBytes":583200}
+10-04 18:54:09.592 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:09.883 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:54:10.630 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:10.702 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":56.400782,"frames":0,"cycleMs":112,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:54:11.756 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:11.758 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":2,"uMean":128,"vMean":128,"w":720,"h":540,"srcBytes":583200}
+10-04 18:54:12.935 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:13.233 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":63.275,"frames":0,"cycleMs":89,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:54:14.049 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:14.771 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":128,"vMean":128,"w":720,"h":540,"srcBytes":583200}
+10-04 18:54:14.923 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:54:15.063 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:15.815 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":79.141406,"frames":0,"cycleMs":146,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:54:16.078 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:17.109 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:17.830 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":127,"vMean":127,"w":720,"h":540,"srcBytes":583200}
+10-04 18:54:18.168 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:18.380 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":false,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":0.045312,"frames":0,"cycleMs":49,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:54:19.192 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:19.932 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:54:20.210 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:20.859 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":128,"vMean":128,"w":720,"h":540,"srcBytes":583200}
+10-04 18:54:20.911 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":74.3675,"frames":0,"cycleMs":147,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:54:21.324 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:22.352 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:23.371 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:23.414 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":false,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":0.019219,"frames":0,"cycleMs":51,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:54:23.897 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":127,"vMean":127,"w":720,"h":540,"srcBytes":583200},rgba=(64,64,64)
+10-04 18:54:24.371 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:24.953 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:54:25.496 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:26.064 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":86.996407,"frames":0,"cycleMs":121,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:54:26.556 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:26.905 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":127,"vMean":127,"w":720,"h":540,"srcBytes":583200},rgba=(64,64,64)
+10-04 18:54:27.594 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:28.634 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:28.634 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":71.533125,"frames":0,"cycleMs":128,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:54:29.699 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:29.913 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":127,"vMean":127,"w":720,"h":540,"srcBytes":583200},rgba=(64,64,64)
+10-04 18:54:30.044 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:54:30.807 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:31.230 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":false,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":0.017812,"frames":0,"cycleMs":47,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:54:31.866 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:32.928 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":127,"vMean":127,"w":720,"h":540,"srcBytes":583200}
+10-04 18:54:32.994 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:33.840 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":63.965468,"frames":0,"cycleMs":138,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:54:34.210 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:35.068 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:54:35.263 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:35.939 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":127,"vMean":127,"w":720,"h":540,"srcBytes":583200}
+10-04 18:54:36.294 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:36.466 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":82.102969,"frames":0,"cycleMs":128,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:54:37.418 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:38.453 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:38.979 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":127,"vMean":127,"w":720,"h":540,"srcBytes":583200}
+10-04 18:54:39.024 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":53.852344,"frames":0,"cycleMs":140,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:54:39.604 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:40.320 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:54:40.673 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:41.534 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":60.634062,"frames":0,"cycleMs":135,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:54:41.778 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:42.061 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":127,"vMean":127,"w":720,"h":540,"srcBytes":583200}
+10-04 18:54:42.890 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:43.927 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:44.152 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":74.484688,"frames":0,"cycleMs":114,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:54:45.048 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:45.065 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":127,"vMean":127,"w":720,"h":540,"srcBytes":583200},rgba=(64,64,64)
+10-04 18:54:45.810 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:54:46.085 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:46.789 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":false,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":0.044688,"frames":0,"cycleMs":52,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:54:47.170 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:48.152 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":127,"vMean":127,"w":720,"h":540,"srcBytes":583200}
+10-04 18:54:48.244 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:49.380 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:49.380 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":65.411406,"frames":0,"cycleMs":126,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:54:50.418 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:51.035 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:54:51.156 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":127,"vMean":127,"w":720,"h":540,"srcBytes":583200},rgba=(64,64,64)
+10-04 18:54:51.495 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:51.990 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":72.808594,"frames":0,"cycleMs":145,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:54:52.560 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:53.635 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:54.177 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":127,"vMean":127,"w":720,"h":540,"srcBytes":583200}
+10-04 18:54:54.518 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":67.706563,"frames":0,"cycleMs":96,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:54:54.666 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:55.697 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:56.051 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:54:56.821 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:57.045 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":68.42125,"frames":0,"cycleMs":94,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:54:57.183 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":127,"vMean":127,"w":720,"h":540,"srcBytes":583200}
+10-04 18:54:57.878 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:58.898 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:54:59.588 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":57.71625,"frames":0,"cycleMs":83,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:54:59.971 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:00.183 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":127,"vMean":127,"w":720,"h":540,"srcBytes":583200}
+10-04 18:55:01.039 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:01.373 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:55:02.070 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:02.241 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":false,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":0.020782,"frames":0,"cycleMs":44,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:55:03.113 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:03.229 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":127,"vMean":127,"w":720,"h":540,"srcBytes":583200}
+10-04 18:55:04.140 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:04.822 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":66.619844,"frames":0,"cycleMs":113,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:55:05.218 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:06.288 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":127,"vMean":127,"w":720,"h":540,"srcBytes":583200}
+10-04 18:55:06.336 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:06.811 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:55:07.447 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:07.448 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":66.92,"frames":0,"cycleMs":117,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:55:08.595 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:09.340 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":127,"vMean":127,"w":720,"h":540,"srcBytes":583200}
+10-04 18:55:09.773 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:10.016 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":57.882657,"frames":0,"cycleMs":95,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:55:10.838 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:11.872 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:12.154 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:55:12.360 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":127,"vMean":127,"w":720,"h":540,"srcBytes":583200},rgba=(64,64,64)
+10-04 18:55:12.645 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":false,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":0.017968,"frames":0,"cycleMs":48,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:55:13.020 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:14.074 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:15.168 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:15.169 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":78.47875,"frames":0,"cycleMs":113,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:55:15.366 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":127,"vMean":127,"w":720,"h":540,"srcBytes":583200},rgba=(64,64,64)
+10-04 18:55:16.280 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:17.339 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:17.572 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:55:17.669 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":80.495,"frames":0,"cycleMs":141,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:55:18.343 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:18.438 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":127,"vMean":127,"w":720,"h":540,"srcBytes":583200}
+10-04 18:55:19.409 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:20.209 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":47.310156,"frames":0,"cycleMs":93,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:55:20.516 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:21.482 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":127,"vMean":127,"w":720,"h":540,"srcBytes":583200}
+10-04 18:55:21.712 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:22.720 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:55:22.720 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:22.720 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":67.818281,"frames":0,"cycleMs":146,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:55:23.845 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:24.506 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":127,"vMean":127,"w":720,"h":540,"srcBytes":583200}
+10-04 18:55:24.994 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:25.341 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":50.374531,"frames":0,"cycleMs":115,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:55:26.053 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:27.113 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:27.524 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":127,"vMean":127,"w":720,"h":540,"srcBytes":583200}
+10-04 18:55:27.760 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:55:27.842 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":66.152969,"frames":0,"cycleMs":90,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:55:28.183 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:29.248 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:30.336 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:30.423 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":63.027656,"frames":0,"cycleMs":94,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:55:30.530 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":127,"vMean":127,"w":720,"h":540,"srcBytes":583200},rgba=(64,64,64)
+10-04 18:55:31.344 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:32.557 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:33.043 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:55:33.043 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":61.090937,"frames":0,"cycleMs":119,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:55:33.582 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":127,"vMean":127,"w":720,"h":540,"srcBytes":583200}
+10-04 18:55:33.676 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:34.726 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:35.604 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":76.460625,"frames":0,"cycleMs":110,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:55:35.838 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:36.650 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":127,"vMean":127,"w":720,"h":540,"srcBytes":583200}
+10-04 18:55:36.957 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:38.070 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:38.312 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:55:38.312 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":76.819062,"frames":0,"cycleMs":155,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:55:39.249 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:39.663 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":127,"vMean":127,"w":720,"h":540,"srcBytes":583200},rgba=(64,64,64)
+10-04 18:55:40.338 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:40.910 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":70.446562,"frames":0,"cycleMs":96,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:55:41.496 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:42.523 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:42.706 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":0,"uMean":128,"vMean":128,"w":720,"h":540,"srcBytes":583200}
+10-04 18:55:43.415 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":79.530469,"frames":0,"cycleMs":111,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:55:43.542 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:55:43.542 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:44.592 44083 44083 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:55:49.353 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=0 scene=0 count=2100 ms=3
+10-04 18:55:49.363 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_ORIGIN_SCENES_READY count=5 frames=20 points=4200 bytes=2520080
+10-04 18:55:49.366 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=0 scene=0 count=2100 ms=3
+10-04 18:55:53.394 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=4 scene=0 count=2100 ms=8
+10-04 18:55:57.435 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=8 scene=0 count=2100 ms=15
+10-04 18:56:01.455 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=12 scene=0 count=2100 ms=12
+10-04 18:56:05.489 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=16 scene=0 count=2100 ms=11
+10-04 18:56:09.532 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=20 scene=0 count=2100 ms=15
+10-04 18:56:13.568 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=24 scene=0 count=2100 ms=11
+10-04 18:56:17.599 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=28 scene=0 count=2100 ms=7
+10-04 18:56:21.639 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=32 scene=0 count=2100 ms=4
+10-04 18:56:25.670 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=36 scene=0 count=2100 ms=7
+10-04 18:56:29.705 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=40 scene=0 count=2100 ms=6
+10-04 18:56:33.737 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=44 scene=1 count=2100 ms=7
+10-04 18:56:37.765 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=48 scene=1 count=2100 ms=11
+10-04 18:56:41.809 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=52 scene=1 count=2100 ms=9
+10-04 18:56:45.839 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=56 scene=1 count=2100 ms=7
+10-04 18:56:49.875 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=60 scene=1 count=2100 ms=12
+10-04 18:56:53.915 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=64 scene=1 count=2100 ms=14
+10-04 18:56:57.960 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=68 scene=1 count=2100 ms=7
+10-04 18:57:01.995 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=72 scene=1 count=2100 ms=17
+10-04 18:57:06.013 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=76 scene=1 count=2100 ms=7
+10-04 18:57:10.039 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=80 scene=1 count=2100 ms=5
+10-04 18:57:14.078 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=84 scene=1 count=2100 ms=9
+10-04 18:57:18.109 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=88 scene=2 count=2100 ms=11
+10-04 18:57:22.133 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=92 scene=2 count=2100 ms=8
+10-04 18:57:26.175 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=96 scene=2 count=2100 ms=12
+10-04 18:57:30.212 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=100 scene=2 count=2100 ms=11
+10-04 18:57:34.252 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=104 scene=2 count=2100 ms=8
+10-04 18:57:38.293 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=108 scene=2 count=2100 ms=13
+10-04 18:57:42.320 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=112 scene=2 count=2100 ms=8
+10-04 18:57:46.354 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=116 scene=2 count=2100 ms=4
+10-04 18:57:50.398 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=121 scene=2 count=2100 ms=4
+10-04 18:57:54.442 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=125 scene=2 count=2100 ms=5
+10-04 18:57:58.479 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=129 scene=2 count=2100 ms=8
+10-04 18:58:02.516 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=133 scene=3 count=2100 ms=9
+10-04 18:58:06.556 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=137 scene=3 count=2100 ms=7
+10-04 18:58:10.584 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=141 scene=3 count=2100 ms=10
+10-04 18:58:14.617 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=145 scene=3 count=2100 ms=12
+10-04 18:58:18.647 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=149 scene=3 count=2100 ms=9
+10-04 18:58:22.693 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=153 scene=3 count=2100 ms=13
+10-04 18:58:26.718 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=157 scene=3 count=2100 ms=6
+10-04 18:58:30.743 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=161 scene=3 count=2100 ms=5
+10-04 18:58:34.774 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=165 scene=3 count=2100 ms=4
+10-04 18:58:38.816 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=169 scene=3 count=2100 ms=7
+10-04 18:58:42.855 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=173 scene=3 count=2100 ms=7
+10-04 18:58:46.884 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=177 scene=4 count=2100 ms=10
+10-04 18:58:50.923 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=181 scene=4 count=2100 ms=11
+10-04 18:58:54.954 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=185 scene=4 count=2100 ms=8
+10-04 18:58:58.985 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=189 scene=4 count=2100 ms=10
+10-04 18:59:00.573 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_ORIGIN_TOUCH local-attraction-start
+10-04 18:59:00.698 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_ORIGIN_TOUCH local-attraction-release
+10-04 18:59:00.979 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_STATE off
+10-04 18:59:01.027 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_SURFACE {"width":1066.6666434151787,"height":600,"aspect":1.7777777777777777}
+10-04 18:59:01.029 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_SURFACE {"width":1446.6030970982142,"height":813.7142857142857,"aspect":1.7777777777777777}
+10-04 18:59:01.053 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_RECON_LOCAL {"available":true,"status":0,"symbols":true}
+10-04 18:59:01.591 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":138,"uMean":132,"vMean":132,"w":720,"h":540,"srcBytes":583200}
+10-04 18:59:01.661 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_COORDINATES {"rawWidth":1440,"rawHeight":1080,"previewRotation":90,"lensOrientation":270,"displayRotation":0,"front":false,"mirrored":true,"viewportWidth":364.57142857142856,"viewportHeight":813.7142857142857}
+10-04 18:59:01.661 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_COORDINATES {"rawWidth":1440,"rawHeight":1080,"previewRotation":90,"lensOrientation":270,"displayRotation":0,"front":false,"mirrored":false,"source":"ar-engine-rear-world"}
+10-04 18:59:01.661 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_CAMERA_READY {"surfaceWidth":1276,"surfaceHeight":717,"imageWidth":1440,"imageHeight":1080,"displayRotation":0,"analysisRotation":90}
+10-04 18:59:01.668 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_SURFACE {"width":610.2857142857143,"height":813.7142857142857,"aspect":0.75}
+10-04 18:59:01.718 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_FACE_CAPABILITY {"loaded":true,"status":0,"supported":true}
+10-04 18:59:01.801 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:59:01.802 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":1,"peakScore":24,"coreVision":false,"processingMs":48.499219,"frames":0,"cycleMs":78,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:59:01.949 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_INIT true
+10-04 18:59:01.977 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_COREVISION_FACES 0
+10-04 18:59:02.851 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:59:03.919 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:59:04.313 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_FRAME {"width":540,"height":720,"format":1003,"detected":true,"faces":0,"rawFaces":0,"peakScore":0,"coreVision":true,"processingMs":78.189531,"frames":0,"cycleMs":142,"source":"ar-camera-nv21","privatePixelsLogged":false}
+10-04 18:59:04.599 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AR_COLOR_PROBE {"yMean":143,"uMean":126,"vMean":126,"w":720,"h":540,"srcBytes":583200},rgba=(169,169,169)
+10-04 18:59:04.992 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:59:05.192 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_LOCAL_RECON_CREATED 8efac65e2d53441b84d423269748287e
+10-04 18:59:05.205 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_CAPTURE_STARTED {"source":"ar-engine-rear-world"}
+10-04 18:59:06.054 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_MOTION {"tracked":false,"following":false}
+10-04 18:59:06.695 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_SAVED {"schemaVersion":2,"source":"native-camera-receiver-software-h264","createdAt":1791111545192,"durationMs":1382,"width":540,"height":720,"bytes":1405718,"frames":21,"fps":15.195369030390738,"previewStarted":true,"reconstructionStatus":"not-reconstructed","poseData":false,"private":true}
+10-04 18:59:06.695 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAMERA_CAPTURE_COMPLETED {"videoSaved":true,"personal3D":false}
+10-04 18:59:06.716 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_STATE off
+10-04 18:59:07.217 46582 46582 E A03D00/com.self.mirror.harmony/JSAPP: SELF_RECON_RECEIVE_FAILED Error: Reconstruction command in flight; await it before sending another frame
+10-04 18:59:08.750 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=forming phase=193 scene=4 count=2100 ms=7
+10-04 18:59:09.446 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_LOCAL_RECON_CLOSED 8efac65e2d53441b84d423269748287e
+10-04 18:59:09.447 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_RECON_CANCELLED
+10-04 18:59:09.447 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_AUDIO_STATE off
+10-04 18:59:12.781 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=197 scene=4 count=2100 ms=4
+10-04 18:59:16.820 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=201 scene=4 count=2100 ms=4
+10-04 18:59:17.642 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAPTURE_PLAYBACK_STARTED
+10-04 18:59:19.271 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_CAPTURE_PLAYBACK_STARTED
+10-04 18:59:20.851 46582 46582 I A03D00/com.self.mirror.harmony/JSAPP: SELF_PARTICLES_FRAME mode=origin phase=205 scene=4 count=2100 ms=6

@@ -1,0 +1,1026 @@
+Prepared 9 original stereo ambient loops (3 home moods + 6 scene loops); default playback is off.
+Prepared offline 3DGS viewer from pinned PlayCanvas engine.
+Copied checked-in GLB, masks, manifests, licenses and original audio into native rawfile resources.
+> hvigor [32mUP-TO-DATE :entry:default@PreBuild...  [39m
+> hvigor [32mFinished :entry:default@CreateModuleInfo... after 1 ms [39m
+> hvigor [32mUP-TO-DATE :entry:default@GenerateMetadata...  [39m
+> hvigor [32mFinished :entry:default@ConfigureCmake... after 52 ms [39m
+> hvigor [32mUP-TO-DATE :entry:default@MergeProfile...  [39m
+> hvigor [32mUP-TO-DATE :entry:default@CreateBuildProfile...  [39m
+> hvigor [32mFinished :entry:default@PreCheckSyscap... after 1 ms [39m
+> hvigor [32mFinished :entry:default@GeneratePkgSdkInfo... after 5 ms [39m
+> hvigor [32mFinished :entry:default@ProcessIntegratedHsp... after 1 ms [39m
+> hvigor [32mFinished :entry:default@BuildNativeWithCmake... after 30 ms [39m
+> hvigor [32mUP-TO-DATE :entry:default@MakePackInfo...  [39m
+> hvigor [32mFinished :entry:default@SyscapTransform... after 9 ms [39m
+> hvigor [32mUP-TO-DATE :entry:default@GeneratePkgContextInfo...  [39m
+> hvigor [32mUP-TO-DATE :entry:default@ProcessProfile...  [39m
+> hvigor [32mUP-TO-DATE :entry:default@ProcessRouterMap...  [39m
+> hvigor [32mUP-TO-DATE :entry:default@ProcessShareConfig...  [39m
+> hvigor [32mFinished :entry:default@ProcessStartupConfig... after 3 ms [39m
+> hvigor [32mUP-TO-DATE :entry:default@ProcessResource...  [39m
+> hvigor [32mUP-TO-DATE :entry:default@GenerateLoaderJson...  [39m
+> hvigor [32mFinished :entry:default@CompileResource... after 377 ms [39m
+> hvigor [32mFinished :entry:default@BuildJS... after 6 ms [39m
+node.exe : > hvigor [33mWARN: When performing compilation for the x86_64 architecture:
+ËùÔÚÎ»ÖÃ D:\STUDY\College\mine\olay_harmony\scripts\Build-Hap.ps1:25 ×Ö·û: 1
++ & $node $hvigor --mode module -p product=default -p module=entry@defa ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (> hvigor [33mW...4 architecture::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[33mclang++: warning: argument unused during compilation: '--gcc-toolchain=C:/Program Files/Huawei/DevEco Studio/sdk/d
+efault/openharmony/native/llvm' [-Wunused-command-line-argument][33m[39m
+[33mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/ARCameraSession.cpp:219:6: warning: unused function 'glCheck
+' [-Wunused-function][33m[39m
+[33mbool glCheck(const char* what) {[33m[39m
+[33m     ^[33m[39m
+[33m1 warning generated.[33m[39m
+[39m
+> hvigor [33mWARN: When performing compilation for the arm64-v8a architecture:
+[33mclang++: warning: argument unused during compilation: '--gcc-toolchain=C:/Program Files/Huawei/DevEco Studio/sdk/d
+efault/openharmony/native/llvm' [-Wunused-command-line-argument][33m[39m
+[33mD:/STUDY/College/mine/olay_harmony/entry/src/main/cpp/ARCameraSession.cpp:219:6: warning: unused function 'glCheck
+' [-Wunused-function][33m[39m
+[33mbool glCheck(const char* what) {[33m[39m
+[33m     ^[33m[39m
+[33m1 warning generated.[33m[39m
+[39m
+> hvigor [32mFinished :entry:default@BuildNativeWithNinja... after 2 s 798 ms [39m
+> hvigor [32mFinished :entry:default@ProcessLibs... after 80 ms [39m
+> hvigor [32mFinished :entry:default@DoNativeStrip... after 100 ms [39m
+> hvigor [32mFinished :entry:default@CacheNativeLibs... after 20 ms [39m
+> hvigor [91mERROR: Failed :entry:default@CompileArkTS... [39m
+> hvigor [33mWARN: 
+[33m1 WARN: [33m[33mArkTS:WARN: For details about ArkTS syntax errors, see FAQs[39m[39m
+[33m2 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/ReconstructionLi
+veActivity.ets:34:39
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m3 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/ReconstructionLi
+veActivity.ets:44:59
+ The 'EXTENSION_TYPE_PROGRESS' API is supported since SDK version 26.0.0. However, the current compatible SDK version i
+s 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m4 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/ReconstructionLi
+veActivity.ets:52:42
+ The 'lifeCycleMode' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19
+).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m5 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/ReconstructionLi
+veActivity.ets:52:72
+ The 'LifeCycleMode' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19
+).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m6 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/ReconstructionLi
+veActivity.ets:52:86
+ The 'AUTO_STOP_WHEN_APP_TERMINATE' API is supported since SDK version 26.0.0. However, the current compatible SDK vers
+ion is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m7 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/entryability/EntryAbility.ets:17:22
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m8 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/entryability/EntryAbility.ets:19:12
+ This API is unavailable to 2in1.
+[39m[39m
+[33m9 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/entryability/EntryAbility.ets:21:12
+ This API is unavailable to 2in1.
+[39m[39m
+[33m10 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/entryability/EntryAbility.ets:23:11
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m11 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/bridge/RendererBridge.ets:76:29
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m12 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/bridge/RendererBridge.ets:77:19
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m13 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/bridge/RendererBridge.ets:112:16
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m14 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/bridge/RendererBridge.ets:118:54
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m15 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/bridge/RendererBridge.ets:118:100
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m16 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/bridge/RendererBridge.ets:119:19
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m17 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/bridge/RendererBridge.ets:127:56
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m18 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/bridge/RendererBridge.ets:128:13
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m19 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/bridge/RendererBridge.ets:129:21
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m20 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/NativeMirrorSurface.ets:22:34
+ The 'fill' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m21 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/NativeMirrorSurface.ets:22:50
+ The 'stroke' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m22 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/PlannerClient.ets:46:33
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m23 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/AssetStore.ets:23:75
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m24 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/AssetStore.ets:27:16
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m25 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/AssetStore.ets:28:25
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m26 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/AssetStore.ets:30:84
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m27 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/AssetStore.ets:32:17
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m28 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/AssetStore.ets:36:39
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m29 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/AssetStore.ets:38:21
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m30 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/AssetStore.ets:38:40
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m31 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/AssetStore.ets:38:60
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m32 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/AssetStore.ets:39:8
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m33 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/AssetStore.ets:39:24
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m34 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/AssetStore.ets:47:84
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m35 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/AssetStore.ets:49:21
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m36 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/AssetStore.ets:50:12
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m37 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/AssetStore.ets:50:53
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m38 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/AssetStore.ets:56:25
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m39 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/AssetStore.ets:56:45
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m40 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/AssetStore.ets:58:117
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m41 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/AssetStore.ets:58:137
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m42 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/StoryConversati
+onClient.ets:26:36
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m43 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/StarCloseButton.ets:13:12
+ The 'fill' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m44 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/PersonalPortraitEditor.ets:65:56
+ The system capacity of this api 'TextInputController' is not supported on all devices
+[39m[39m
+[33m45 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/PersonalPortraitEditor.ets:405:19
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m46 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/PersonalPortraitEditor.ets:861:55
+ The 'fill' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m47 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/LocalFaceGuide.ets:206:20
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m48 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/LocalFaceGuide.ets:206:45
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m49 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/ARCameraCapture
+Session.ets:87:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m50 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/ARCameraCapture
+Session.ets:93:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m51 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/LocalReconstruc
+tionService.ets:164:30
+ The system capacity of this api 'createMd' is not supported on all devices
+[39m[39m
+[33m52 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/LocalReconstruc
+tionService.ets:164:30
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m53 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/LocalReconstruc
+tionService.ets:165:19
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m54 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/LocalReconstruc
+tionService.ets:167:34
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m55 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/LocalReconstruc
+tionService.ets:170:23
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m56 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/LocalReconstruc
+tionService.ets:172:18
+ The system capacity of this api 'update' is not supported on all devices
+[39m[39m
+[33m57 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/LocalReconstruc
+tionService.ets:172:18
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m58 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/LocalReconstruc
+tionService.ets:175:17
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m59 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/LocalReconstruc
+tionService.ets:176:21
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m60 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/LocalReconstruc
+tionService.ets:188:12
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m61 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/LocalReconstruc
+tionService.ets:213:11
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m62 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/LocalReconstruc
+tionService.ets:219:19
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m63 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/LocalReconstruc
+tionService.ets:221:23
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m64 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/LocalReconstruc
+tionService.ets:226:23
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m65 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/LocalReconstruc
+tionService.ets:231:17
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m66 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/LocalReconstruc
+tionService.ets:320:30
+ The system capacity of this api 'createMd' is not supported on all devices
+[39m[39m
+[33m67 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/LocalReconstruc
+tionService.ets:320:30
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m68 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/LocalReconstruc
+tionService.ets:321:8
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m69 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/LocalReconstruc
+tionService.ets:322:21
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m70 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/CaptureViewCoverage.ets:37:8
+ The 'fill' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m71 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/CaptureViewCoverage.ets:38:8
+ The 'stroke' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m72 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/CameraCaptureView.ets:258:57
+ The 'fill' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m73 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/CameraCaptureView.ets:258:81
+ The 'stroke' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m74 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/CameraCaptureView.ets:259:61
+ The 'fill' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m75 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/CameraCaptureView.ets:259:85
+ The 'stroke' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m76 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/CameraCaptureView.ets:260:53
+ The 'fill' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m77 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/CameraCaptureView.ets:268:9
+ The 'fill' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m78 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/CameraCaptureView.ets:275:35
+ The 'fill' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m79 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/CameraCaptureView.ets:298:38
+ The 'fill' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m80 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/CameraCaptureView.ets:298:56
+ The 'stroke' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m81 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/CameraCaptureView.ets:300:43
+ The 'fill' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m82 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/ReconstructionProg
+ressCapsule.ets:24:41
+ The 'fill' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m83 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/ProductFactsDeck.ets:22:13
+ The 'fill' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m84 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/ProductFactsDeck.ets:24:61
+ The 'fill' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m85 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/ProductFactsDeck.ets:24:107
+ The 'fill' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m86 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/ProductFactsDeck.ets:24:151
+ The 'fill' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m87 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/WorkspaceStore.ets:18:24
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m88 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/WorkspaceStore.ets:25:8
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m89 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/WorkspaceStore.ets:34:50
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m90 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/WorkspaceStore.ets:38:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m91 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/WorkspaceStore.ets:38:49
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m92 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/WorkspaceStore.ets:40:70
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m93 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/WorkspaceStore.ets:46:41
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m94 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/WorkspaceStore.ets:48:26
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m95 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/WorkspaceStore.ets:48:137
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m96 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/WorkspaceStore.ets:49:8
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m97 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/WorkspaceStore.ets:64:64
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m98 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/WorkspaceStore.ets:65:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m99 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/WorkspaceStore.ets:66:51
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m100 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/WorkspaceStore.ets:71:135
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m101 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/WorkspaceStore.ets:71:155
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m102 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/WorkspaceStore.ets:75:29
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m103 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/WorkspaceStore.ets:78:67
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m104 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/WorkspaceStore.ets:78:91
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m105 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/WorkspaceStore.ets:82:84
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m106 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/WorkspaceStore.ets:82:101
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m107 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/WorkspaceStore.ets:83:80
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m108 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/WorkspaceStore.ets:83:97
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m109 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/AmbientAudio.ets:49:49
+ The system capacity of this api 'media' is not supported on all devices
+[39m[39m
+[33m110 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/AmbientAudio.ets:49:55
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m111 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/AmbientAudio.ets:50:41
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m112 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/AmbientAudio.ets:68:49
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m113 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/CaptureService.ets:12:57
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m114 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/CaptureService.ets:13:15
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m115 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/CaptureService.ets:18:11
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m116 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/CaptureService.ets:18:31
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m117 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/CaptureService.ets:18:54
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m118 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/CaptureService.ets:18:82
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m119 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/CaptureService.ets:22:12
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m120 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/CaptureService.ets:22:32
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m121 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/CaptureService.ets:24:19
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m122 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/CaptureService.ets:24:79
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m123 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/CaptureService.ets:35:21
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m124 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/CaptureService.ets:35:42
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m125 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/CaptureService.ets:35:69
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m126 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/PortraitStarStore.ets:38:15
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m127 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/PortraitStarStore.ets:38:46
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m128 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/PortraitStarStore.ets:39:10
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m129 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/PortraitStarStore.ets:39:50
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m130 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/PortraitStarStore.ets:42:12
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m131 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/PortraitStarStore.ets:59:11
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m132 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/PortraitStarStore.ets:60:26
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m133 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/PortraitStarStore.ets:97:13
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m134 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:45:36
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m135 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:58:36
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m136 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:65:30
+ The system capacity of this api 'createMd' is not supported on all devices
+[39m[39m
+[33m137 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:65:30
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m138 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:66:14
+ The system capacity of this api 'update' is not supported on all devices
+[39m[39m
+[33m139 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:66:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m140 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:67:31
+ The system capacity of this api 'digest' is not supported on all devices
+[39m[39m
+[33m141 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:67:31
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m142 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:73:19
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m143 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:75:21
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m144 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:77:32
+ The system capacity of this api 'createMd' is not supported on all devices
+[39m[39m
+[33m145 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:77:32
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m146 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:78:147
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m147 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:78:245
+ The system capacity of this api 'update' is not supported on all devices
+[39m[39m
+[33m148 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:78:245
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m149 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:79:52
+ The system capacity of this api 'digest' is not supported on all devices
+[39m[39m
+[33m150 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:79:52
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m151 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:80:17
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m152 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:85:36
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m153 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:97:19
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m154 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:103:23
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m155 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:108:40
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m156 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:115:17
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m157 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:137:36
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m158 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:146:44
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m159 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:146:66
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m160 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:147:45
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m161 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:147:70
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m162 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:149:19
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m163 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:151:21
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m164 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:151:43
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m165 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:151:63
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m166 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:152:8
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m167 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:152:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m168 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:160:36
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m169 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:169:44
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m170 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:169:66
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m171 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:170:45
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m172 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:170:70
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m173 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:172:19
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m174 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:174:21
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m175 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:174:43
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m176 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:174:63
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m177 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:175:8
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m178 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:175:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m179 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:184:36
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m180 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:196:36
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m181 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:205:44
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m182 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:205:66
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m183 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:206:45
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m184 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:206:70
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m185 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:208:19
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m186 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:210:21
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m187 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:210:43
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m188 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:210:63
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m189 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:211:8
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m190 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:211:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m191 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:223:36
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m192 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:232:44
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m193 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:232:66
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m194 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:233:45
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m195 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:233:70
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m196 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:235:19
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m197 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:237:17
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m198 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:237:39
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m199 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:237:64
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m200 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:238:8
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m201 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:238:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m202 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:247:44
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m203 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:247:66
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m204 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:248:45
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m205 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:248:70
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m206 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:250:19
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m207 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:251:34
+ The system capacity of this api 'createMd' is not supported on all devices
+[39m[39m
+[33m208 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:251:34
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m209 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:267:22
+ The system capacity of this api 'update' is not supported on all devices
+[39m[39m
+[33m210 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:269:57
+ The system capacity of this api 'digest' is not supported on all devices
+[39m[39m
+[33m211 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:271:18
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m212 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:271:40
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m213 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:271:65
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m214 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:272:8
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m215 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:272:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m216 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:281:36
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m217 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:296:44
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m218 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:296:66
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m219 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:297:45
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m220 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:297:70
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m221 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:299:19
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m222 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:301:21
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m223 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:301:43
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m224 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:301:68
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m225 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:302:8
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m226 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/Reconstruction
+TransportClient.ets:302:27
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m227 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/UiPreference.ets:19:17
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m228 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/UiPreference.ets:20:10
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m229 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/UiPreference.ets:20:63
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m230 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/UiPreference.ets:20:83
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m231 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/SelfMirrorPage.ets:101:54
+ The system capacity of this api 'TextInputController' is not supported on all devices
+[39m[39m
+[33m232 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/SelfMirrorPage.ets:330:19
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m233 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/SelfMirrorPage.ets:384:58
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m234 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/SelfMirrorPage.ets:384:84
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m235 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/SelfMirrorPage.ets:392:12
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m236 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/SelfMirrorPage.ets:614:14
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m237 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/SelfMirrorPage.ets:614:46
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m238 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/SelfMirrorPage.ets:731:75
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m239 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/SelfMirrorPage.ets:731:95
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m240 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/SelfMirrorPage.ets:894:11
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m241 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/SelfMirrorPage.ets:1122:70
+ The 'fill' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m242 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/SelfMirrorPage.ets:1122:112
+ The 'fill' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[31m
+FAILURE: Build completed with 1 failure.[31m[39m
+[31m
+1: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task 'default@CompileArkTS'.
+  > Compilation error. See log for more details
+
+[31m* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --debug option to get more log output.
+[31m[39m
+[31m================================================================================[31m[39m
+[39m[39m
+[33m243 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/SelfMirrorPage.ets:1128:47
+ The 'fill' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m244 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/SelfMirrorPage.ets:1151:50
+ The 'fill' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m245 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/SelfMirrorPage.ets:1286:12
+
+25 tasks in total: 14 executed, 11 up-to-date
+ The 'fill' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m246 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/SelfMirrorPage.ets:1466:43
+ The 'fill' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m247 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/SelfMirrorPage.ets:1520:47
+ The 'fill' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m248 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/SelfMirrorPage.ets:1533:58
+ The 'fill' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m249 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/SelfMirrorPage.ets:1589:45
+ The 'fill' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m250 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/SelfMirrorPage.ets:1589:63
+ The 'stroke' API is supported since SDK version 26.0.0. However, the current compatible SDK version is 5.1.1(19).
+ It is recommended to use apiAvailable to safeguard API compatibility.
+[39m[39m
+[33m251 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/NativeEsProbe.ets:84:82
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m252 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/NativeEsProbe.ets:117:64
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m253 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/NativeEsProbe.ets:117:172
+ Function may throw exceptions. Special handling is required.
+[39m[39m
+[33m254 WARN: [33m[33mArkTS:WARN File: D:/STUDY/College/mine/olay_harmony/entry/src/main/ets/pages/NativeEsProbe.ets:117:208
+ Function may throw exceptions. Special handling is required.
+[39m[39m[39m
+> hvigor [91mERROR: ArkTS Compiler Error
+[31m1 ERROR: [31m10605087 ArkTS Compiler Error
+[31mError Message: "throw" statements cannot accept values of arbitrary types (arkts-limited-throw) At File: D:/STUDY/
+College/mine/olay_harmony/entry/src/main/ets/services/ReconstructionClient.ets:50:7
+[31m[39m
+[39m
+[31m2 ERROR: [31m10605087 ArkTS Compiler Error
+[31mError Message: "throw" statements cannot accept values of arbitrary types (arkts-limited-throw) At File: D:/STUDY/
+College/mine/olay_harmony/entry/src/main/ets/services/ReconstructionClient.ets:61:7
+[31m[39m
+[39m
+[31m3 ERROR: [31m10505001 ArkTS Compiler Error
+[31mError Message: Argument of type '{ op: string; root: string; jobId: string; memoryBudgetBytes: number; packageDir:
+ string; rebaseTimestamps: boolean; }' is not assignable to parameter of type 'ReconCommand'.
+  Object literal may only specify known properties, and 'packageDir' does not exist in type 'ReconCommand'. At File: D:
+/STUDY/College/mine/olay_harmony/entry/src/main/ets/services/ReconstructionClient.ets:58:75
+[31m[39m
+[39m
+[31m4 ERROR: [31m10505001 ArkTS Compiler Error
+[31mError Message: Property 'request' is private and only accessible within class 'ReconstructionClient'. At File: D:/
+STUDY/College/mine/olay_harmony/entry/src/main/ets/services/LocalReconstructionService.ets:132:35
+[31m[39m
+[39m
+[31mCOMPILE RESULT:FAIL {ERROR:5 WARN:254}[39m
+[31m* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --debug option to get more log output.
+[39m
+> hvigor [91mERROR: BUILD FAILED in 13 s 42 ms [39m
+HAP build failed; see docs/evidence/hap-build.log
+ËùÔÚÎ»ÖÃ D:\STUDY\College\mine\olay_harmony\scripts\Build-Hap.ps1:28 ×Ö·û: 22
++ ... Exit -ne 0){throw 'HAP build failed; see docs/evidence/hap-build.log' ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (HAP build faile...e/hap-build.log:String) [], RuntimeException
+    + FullyQualifiedErrorId : HAP build failed; see docs/evidence/hap-build.log
+ 

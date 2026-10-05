@@ -11,7 +11,8 @@
             "caseSensitiveCheck": true,
             "useNormalizedOHMUrl": true
           }
-        }
+        },
+        "signingConfig": "default"
       }
     ],
     "buildModeSet": [
@@ -20,6 +21,21 @@
       },
       {
         "name": "release"
+      }
+    ],
+    "signingConfigs": [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "C:\\Users\\30243\\.ohos\\config\\default_olay_harmony_kAhPq7PyI3-UeH3EUT6M2CNtu3AbQPRz7RwGVRNWaag=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "0000001A2C89988292891296A39399E1354008A076210A697C8469EF6300364EF46A43458FB30DDCFB16",
+          "profile": "C:\\Users\\30243\\.ohos\\config\\default_olay_harmony_kAhPq7PyI3-UeH3EUT6M2CNtu3AbQPRz7RwGVRNWaag=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "C:\\Users\\30243\\.ohos\\config\\default_olay_harmony_kAhPq7PyI3-UeH3EUT6M2CNtu3AbQPRz7RwGVRNWaag=.p12",
+          "storePassword": "0000001ADCA99C9FFAE6558DDD9F41825D71F3994019B56D6581663D1E14ED78E09C24FD42A699A2E8B3"
+        }
       }
     ]
   },

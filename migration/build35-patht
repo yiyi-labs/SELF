@@ -1,0 +1,7 @@
+DevEco toolchain not found; supply -DevEcoHome.
+ËùÔÚÎ»ÖÃ D:\STUDY\College\mine\olay_harmony\scripts\Build-Hap.ps1:7 ×Ö·û: 75
++ ... th $hvigor)){throw 'DevEco toolchain not found; supply -DevEcoHome.'}
++                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (DevEco toolchai...ly -DevEcoHome.:String) [], RuntimeException
+    + FullyQualifiedErrorId : DevEco toolchain not found; supply -DevEcoHome.
+ 

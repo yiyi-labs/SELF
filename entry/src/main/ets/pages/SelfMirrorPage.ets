@@ -137,6 +137,13 @@ struct SelfMirrorPage {
   private storyCueTimer:number=-1;
   private lastInteractionAt:number=Date.now();
   private revealTimer:number=-1;
+  @State previewToolsCollapsed:boolean=false;
+  @State previewCaptionOpacity:number=0;
+  @State previewCaptionY:number=0;
+  @State previewCaptionTyped:boolean=false;
+  @State previewCaptionSub:number=0;
+  private previewToolsTimer:number=-1;
+  private previewFresh:boolean=true;
   private introTimers:number[]=[];
   private introCharacterTimer:number=-1;
   private sparks:number[]=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31];
@@ -327,14 +334,14 @@ struct SelfMirrorPage {
     this.revealStory();
   }
   private markInteraction():void{this.lastInteractionAt=Date.now();}
-  private revealStory():void{
+  private revealStory(onComplete?:()=>void):void{
     if(this.characterTimer>=0)clearTimeout(this.characterTimer);
     this.characterTimer=-1;this.visibleCharacters=0;
     const line=this.currentStoryLine(),length=line.length;
-    if(!this.motion){this.visibleCharacters=length;return;}
+    if(!this.motion){this.visibleCharacters=length;if(onComplete)onComplete();return;}
     const next=():void=>{
       this.visibleCharacters=Math.min(length,this.visibleCharacters+1);
-      if(this.visibleCharacters>=length){this.characterTimer=-1;return;}
+      if(this.visibleCharacters>=length){this.characterTimer=-1;if(onComplete)onComplete();return;}
       const last=line[this.visibleCharacters-1];
       const delay=last==='，'||last==='。'||last==='.'?250:72+(this.visibleCharacters%4)*23;
       this.characterTimer=setTimeout(next,delay);
@@ -441,7 +448,7 @@ struct SelfMirrorPage {
   private returnOrigin():void{
     this.flushGalaxyDelete();
     if(this.journey==='forming'){this.minimizeReconstruction();return;}
-    this.markInteraction();
+    this.markInteraction();this.clearPreviewToolsTimer();
     this.clearGalaxyCaption();this.galaxyDeleteId='';
     if(this.skyMounted){
       this.clearSkyTimers();this.skyTransition='leaving';this.galaxyTravelId='';this.galaxyDialOpen=false;
@@ -460,7 +467,7 @@ struct SelfMirrorPage {
   }
   private enterSky():void{
     if(this.skyTransition!=='idle')return;
-    this.markInteraction();this.refreshStars();
+    this.markInteraction();this.refreshStars();this.clearPreviewToolsTimer();
     this.clearSkyTimers();this.skyTransition='entering';this.skyMounted=true;this.skyOpacity=0;this.skyVeil=0;
     this.galaxyStatus='';this.galaxyTravelId='';this.galaxyDialOpen=false;this.galaxyDeleteId='';this.previewReady=false;
     this.clearGalaxyCaption();this.galaxyCaptionChangedAt=Date.now();
@@ -529,7 +536,7 @@ struct SelfMirrorPage {
     this.clearSkyTimers();this.skyTransition='arriving';
     this.getUIContext().animateTo({duration:this.motion?1150:0,curve:Curve.EaseInOut},()=>this.skyOpacity=0);
     this.afterSky(this.motion?1180:0,()=>{
-      this.skyMounted=false;this.galaxyTravelId='';this.skyTransition='idle';this.audio.setScene('personal');this.cueStory(2,120);
+      this.skyMounted=false;this.galaxyTravelId='';this.skyTransition='idle';this.audio.setScene('personal');this.cueStory(2,120);this.resetPreviewTools();
     });
   }
   private requestGalaxyScene(id:string):void{
@@ -645,7 +652,7 @@ struct SelfMirrorPage {
     }
     if(!this.activateGaussian({jobId:id,gaussian:paths.gaussian,view:paths.view}))return;
     this.markInteraction();this.journey='revealing';this.revealOpacity=1;this.revealScale=.35;this.audio.setScene('personal');
-    this.cueStory(2,1200);
+    this.cueStory(2,1200);this.resetPreviewTools();
     console.info('SELF_STAR_OPEN '+id);
   }
   private saveStarName():void{
@@ -795,7 +802,7 @@ struct SelfMirrorPage {
           this.reconstructionReadyId=jobId;this.reconstructionOutcome='ready';
         }else{
           this.activateGaussian(saved);this.cueStory(2,1800);
-          this.journey='revealing';this.revealOpacity=1;this.revealScale=.35;this.audio.setScene('personal');
+          this.journey='revealing';this.revealOpacity=1;this.revealScale=.35;this.audio.setScene('personal');this.resetPreviewTools();
         }
         this.captureStatus=this.waitingMinimized?'你的星辰已构建完成，轻触即可走近。':'你的立体面容正在打开…';
         this.subtitle=this.captureStatus;this.pendingCaptureName='';this.finishReconstruction();
@@ -894,6 +901,54 @@ struct SelfMirrorPage {
     if(this.reconstructionActive)this.pollReconstruction();
   }
   private hasProgressCapsule():boolean{return this.waitingMinimized&&(this.reconstructionActive||!!this.reconstructionOutcome);}
+  private previewBarY():number{return this.hasProgressCapsule()?(this.wide?104:164):(this.wide?42:105);}
+  private previewCaptionBaseY():number{return Math.max(this.surfaceHeight*(this.skyOpen?.145:this.wide?.22:.18),this.hasProgressCapsule()&&!this.wide?(this.personalActive()?224:178):(!this.wide&&this.personalActive()?172:0));}
+  private clearPreviewToolsTimer():void{if(this.previewToolsTimer>=0){clearTimeout(this.previewToolsTimer);this.previewToolsTimer=-1;}}
+  private resetPreviewTools():void{
+    this.clearPreviewToolsTimer();
+    this.previewCaptionY=this.previewCaptionBaseY();
+    this.previewToolsCollapsed=false;this.previewCaptionOpacity=0;
+    this.previewCaptionTyped=false;this.previewFresh=true;this.previewCaptionSub=0;
+    this.previewToolsTimer=setTimeout(()=>{this.previewToolsTimer=-1;this.collapsePreviewTools();},2100);
+  }
+  private collapsePreviewTools():void{
+    if(this.previewToolsCollapsed||!this.personalActive())return;
+    this.previewCaptionY=this.wide?112:this.previewBarY();
+    const ui=this.getUIContext();
+    if(this.motion)ui.animateTo({curve:'spring(0,1,420,32)'},()=>{this.previewToolsCollapsed=true;});
+    else this.previewToolsCollapsed=true;
+    if(this.previewFresh){
+      this.previewFresh=false;this.visibleCharacters=0;
+      const typeIn=():void=>{
+        if(!this.previewToolsCollapsed||!this.personalActive())return;
+        this.previewCaptionTyped=true;this.previewCaptionOpacity=1;
+        this.revealStory(()=>{
+          if(!this.previewCaptionTyped)return;
+          if(this.motion)this.getUIContext().animateTo({duration:420,curve:Curve.EaseOut},()=>{this.previewCaptionSub=1;});
+          else this.previewCaptionSub=1;
+        });
+      };
+      if(this.motion)setTimeout(typeIn,300);
+      else typeIn();
+    }else if(this.motion){
+      ui.animateTo({duration:360,curve:Curve.EaseOut,delay:120},()=>{this.previewCaptionOpacity=1;});
+    }else{
+      this.previewCaptionOpacity=1;
+    }
+  }
+  private expandPreviewTools():void{
+    if(!this.previewToolsCollapsed)return;
+    if(this.previewCaptionTyped){this.previewCaptionOpacity=1;this.previewCaptionTyped=false;}
+    const ui=this.getUIContext();
+    if(this.motion){
+      ui.animateTo({curve:'spring(0,1,320,20)'},()=>{this.previewToolsCollapsed=false;});
+      ui.animateTo({duration:200,curve:Curve.EaseIn},()=>{this.previewCaptionOpacity=0;});
+    }else{
+      this.previewToolsCollapsed=false;this.previewCaptionOpacity=0;
+    }
+    this.clearPreviewToolsTimer();
+    this.previewToolsTimer=setTimeout(()=>{this.previewToolsTimer=-1;this.collapsePreviewTools();},2600);
+  }
   private progressAwareTop():number{return this.hasProgressCapsule()&&!this.wide?170:this.detailTop;}
   private progressCapsuleWidth():number{return Math.min(360,this.windowWidth-44);}
   private progressCapsuleY():number{
@@ -1631,7 +1686,7 @@ struct SelfMirrorPage {
             this.revealTimer=setTimeout(()=>{this.journey='idle';this.revealTimer=-1;},this.motion?1380:50);
           }},onFailure:(message:string)=>{
             if(this.galaxyTravelId){this.recoverGalaxy(this.tr('这段记忆暂时未能展开，可以稍后再试。'));return;}
-            this.personalReady=false;this.captureStatus=message;this.journey='failed';},onInteraction:()=>this.markInteraction()}).width('100%').height('100%')
+            this.personalReady=false;this.captureStatus=message;this.journey='failed';},onInteraction:()=>{this.markInteraction();this.collapsePreviewTools();}}).width('100%').height('100%')
       }
       if(this.journey==='revealing'){
         Stack(){Circle().width(72).height(72).fill('#B6C8EC').shadow({radius:80,color:'#A7C7EE'}).scale({x:this.revealScale,y:this.revealScale})}.width('100%').height('100%').backgroundColor('#080C1B').opacity(this.revealOpacity).hitTestBehavior(HitTestMode.None)
@@ -1675,33 +1730,51 @@ struct SelfMirrorPage {
         .opacity(this.galaxyTravelId?0:1).enabled(!this.galaxyTravelId)
         .animation({duration:this.motion?650:0,curve:Curve.EaseInOut})
       if(this.personalActive()&&!this.detail&&this.journey!=='forming'&&this.skyTransition==='idle'&&!this.carePanelOpen){
-        Row({space:0}){
-          Button({type:ButtonType.Normal,stateEffect:false}){
-            Row({space:8}){
-              Text('✦').fontSize(16).fontColor('#C5D7F5')
-              Text(this.tr('我的星辰')).fontSize(13)
-                .fontWeight(FontWeight.Medium).fontColor('#F4F7FF')
-            }.justifyContent(FlexAlign.Center)
-          }.id('open-star-sky').width(132).height(44).padding(0)
-            .backgroundColor('#00000000').borderRadius(22)
-            .stateStyles({pressed:{.scale({x:.95,y:.94})},normal:{.scale({x:1,y:1})}})
-            .animation({duration:this.motion?170:0,curve:Curve.EaseOut}).onClick(()=>this.enterSky())
-          Rect().width(1).height(20).fill('#587593')
-          Button({type:ButtonType.Normal,stateEffect:false}){
-            Row({space:8}){
-              Circle().width(12).height(12).fill('#00000000').stroke('#C5D7F5').strokeWidth(1.5)
-              Text(this.tr('回到原点')).fontSize(13)
-                .fontWeight(FontWeight.Medium).fontColor('#F4F7FF')
-            }.justifyContent(FlexAlign.Center)
-          }.id('return-origin').width(132).height(44).padding(0)
-            .backgroundColor('#00000000').borderRadius(22)
-            .stateStyles({pressed:{.scale({x:.95,y:.94})},normal:{.scale({x:1,y:1})}})
-            .animation({duration:this.motion?170:0,curve:Curve.EaseOut}).onClick(()=>this.returnOrigin())
-        }.width(277).height(46).justifyContent(FlexAlign.Center)
-          .backgroundColor('#CE1B2D47').backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THIN)
-          .border({width:1,color:'#7E9EBE'}).borderRadius(23)
+        Stack({alignContent:Alignment.Center}){
+          Row({space:0}){
+            Button({type:ButtonType.Normal,stateEffect:false}){
+              Row({space:7}){
+                Image($rawfile('ui/island_star.svg')).width(15).height(15)
+                Text(this.tr('我的星辰')).fontSize(13)
+                  .fontWeight(FontWeight.Medium).fontColor('#F4F7FF')
+              }.justifyContent(FlexAlign.Center)
+            }.id('open-star-sky').width(132).height(44).padding(0)
+              .backgroundColor('#00000000').borderRadius(22)
+              .stateStyles({pressed:{.scale({x:.95,y:.94})},normal:{.scale({x:1,y:1})}})
+              .animation({duration:this.motion?170:0,curve:Curve.EaseOut}).onClick(()=>this.enterSky())
+            Rect().width(1).height(20).fill('#587593')
+            Button({type:ButtonType.Normal,stateEffect:false}){
+              Row({space:7}){
+                Image($rawfile('ui/island_origin.svg')).width(15).height(15)
+                Text(this.tr('回到原点')).fontSize(13)
+                  .fontWeight(FontWeight.Medium).fontColor('#F4F7FF')
+              }.justifyContent(FlexAlign.Center)
+            }.id('return-origin').width(132).height(44).padding(0)
+              .backgroundColor('#00000000').borderRadius(22)
+              .stateStyles({pressed:{.scale({x:.95,y:.94})},normal:{.scale({x:1,y:1})}})
+              .animation({duration:this.motion?170:0,curve:Curve.EaseOut}).onClick(()=>this.returnOrigin())
+          }.width(277).height(46).justifyContent(FlexAlign.Center)
+            .opacity(this.previewToolsCollapsed?0:1)
+            .scale({x:this.previewToolsCollapsed?.6:1,y:this.previewToolsCollapsed?.6:1})
+            .hitTestBehavior(this.previewToolsCollapsed?HitTestMode.None:HitTestMode.Default)
+          Row({space:4}){
+            Image($rawfile('ui/island_star.svg')).width(13).height(13)
+            Image($rawfile('ui/island_chevron.svg')).width(11).height(11)
+          }.justifyContent(FlexAlign.Center)
+            .opacity(this.previewToolsCollapsed?1:0)
+            .scale({x:this.previewToolsCollapsed?1:.4,y:this.previewToolsCollapsed?1:.4})
+            .hitTestBehavior(this.previewToolsCollapsed?HitTestMode.Default:HitTestMode.None)
+            .onClick(()=>this.expandPreviewTools())
+        }.width(this.previewToolsCollapsed?54:277).height(this.previewToolsCollapsed?32:46)
+          .position({x:(this.surfaceWidth-(this.previewToolsCollapsed?54:277))/2,
+            y:this.previewToolsCollapsed?49:this.previewBarY()})
+          .backgroundColor(this.previewToolsCollapsed?'#D91B2D47':'#CE1B2D47')
+          .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THIN)
+          .border({width:1,color:'#7E9EBE'})
+          .borderRadius(this.previewToolsCollapsed?16:23)
           .shadow({radius:9,color:'#42101B31',offsetY:2})
-          .position({x:Math.max(14,(this.surfaceWidth-277)/2),y:this.hasProgressCapsule()?(this.wide?104:164):(this.wide?42:105)}).zIndex(31)
+          .zIndex(31)
+          .onClick(()=>{if(this.previewToolsCollapsed)this.expandPreviewTools();})
       }
       if(this.journey==='idle'&&!this.detail&&!this.galaxyTravelId&&!this.carePanelOpen){
         Column({space:12}){
@@ -1723,10 +1796,12 @@ struct SelfMirrorPage {
           }
           if(!this.skyOpen){Text(this.personalActive()?(this.tr('轻轻转动，看看每一面的自己。')):this.originTitles()[this.originScene])
             .fontSize(13).letterSpacing(2).fontColor(this.personalActive()&&this.personalBackdropLight?'#40516B':'#BAC9E0')
+            .opacity(this.personalActive()&&this.previewCaptionTyped?this.previewCaptionSub:1)
             .textShadow({radius:5,color:'#7D101528',offsetY:2})}
         }.alignItems(HorizontalAlign.Start).width(Math.min(this.surfaceWidth-48,this.wide?460:340))
-          .position({x:this.wide?50:26,y:Math.max(this.surfaceHeight*(this.skyOpen?.145:this.wide?.22:.18),
+          .position({x:this.wide?50:26,y:this.personalActive()?this.previewCaptionY:Math.max(this.surfaceHeight*(this.skyOpen?.145:this.wide?.22:.18),
             this.hasProgressCapsule()&&!this.wide?(this.personalActive()?224:178):(!this.wide&&this.personalActive()?172:0))})
+          .opacity(this.personalActive()?this.previewCaptionOpacity:1)
           .hitTestBehavior(HitTestMode.None).zIndex(5)
       }
       if(this.skyOpen&&!this.detail&&!this.galaxyTravelId){
