@@ -101,7 +101,9 @@ async function start(){
       // The camera ALWAYS orbits around `pivot` at `distance` with yaw/pitch.
       // zoom is eliminated — distance is in world units, directly controllable.
       const pivot=[...target]; // start from view.target (portrait focus or scene center)
-      const baseDistance=radius; // initial distance from view metadata
+      // Old models have far camera from legacy radius*2.4; cap to sceneRadius*1.2
+      const sceneR=Number.isFinite(view.sceneRadius)?view.sceneRadius:radius;
+      const baseDistance=Math.min(radius,sceneR*1.2);
       let distance=baseDistance,targetDistance=baseDistance;
       const distMin=Math.max(.02,baseDistance*.05);
       const distMax=Math.max(baseDistance*5,Number.isFinite(view.sceneRadius)?view.sceneRadius*4:baseDistance*5);
