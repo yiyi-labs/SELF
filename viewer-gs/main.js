@@ -97,18 +97,8 @@ async function start(){
       const pitchBounds=hasPitchBounds?
         [Math.min(-85,view.safePitchDegrees[0])*Math.PI/180,
           Math.max(85,view.safePitchDegrees[1])*Math.PI/180]:[-85*Math.PI/180,85*Math.PI/180];
-      // === Orbit camera model: pivot + yaw/pitch/distance ===
-      // The camera ALWAYS orbits around `pivot` at `distance` with yaw/pitch.
-      // zoom is eliminated — distance is in world units, directly controllable.
-      const pivot=[...target]; // start from view.target (portrait focus or scene center)
-      // Default distance: cap at sceneRadius*0.8 for a close portrait view.
-      // This gives approximately 2/3 head height without needing face metadata.
-      const sceneR=Number.isFinite(view.sceneRadius)?view.sceneRadius:radius;
-      const baseDistance=Math.min(radius,sceneR*0.8);
-      let distance=baseDistance,targetDistance=baseDistance;
-      const distMin=Math.max(.02,baseDistance*.05);
-      const distMax=Math.max(baseDistance*5,Number.isFinite(view.sceneRadius)?view.sceneRadius*4:baseDistance*5);
-      let yaw=0,pitch=0,targetYaw=0,targetPitch=0;
+      let openingZoom=preview?.9:view.targetFaceFraction===.5?1:1.36;
+      let yaw=0,pitch=0,zoom=openingZoom,targetYaw=0,targetPitch=0,targetZoom=openingZoom;
       // Keep the face sharp when still; reduce fill rate only during camera motion.
       // On high-resolution tablets the transparent splats overdraw millions of pixels.
       const movingPixelRatio=()=>{
@@ -135,12 +125,16 @@ async function start(){
       // Zoom range spans close-up face inspection to the full captured scene.
       // The lower bound allows filling the frame with the face; the upper bound
       // scales with the honest scene radius (background stays reachable).
-      const clampDist=value=>Math.max(distMin,Math.min(distMax,value));
+      const zoomMax=recordedFov?openingZoom*1.2:Math.max(4,Number.isFinite(view.sceneRadius)?view.sceneRadius/Math.max(.01,radius)*2.2:4);
+      const clampZoom=value=>Math.max(.04,Math.min(zoomMax,value));
       const adjustRecordedFraming=()=>{if(!recordedFov)return;
         const rect=canvas.getBoundingClientRect(),aspect=rect.width/Math.max(1,rect.height);
         const horizontal=Math.min(58,view.captureHorizontalFovDegrees*1.12);
         const vertical=2*Math.atan(Math.tan(horizontal*Math.PI/360)/aspect)*180/Math.PI;
         const nextFov=Math.min(view.fovDegrees,vertical);
+        const nextOpening=preview?.9:nextFov<view.fovDegrees-1?1.3:1;
+        const ratio=nextOpening/openingZoom;openingZoom=nextOpening;
+        zoom=clampZoom(zoom*ratio);targetZoom=clampZoom(targetZoom*ratio);
         camera.camera.fov=nextFov;app.renderNextFrame=true;};
       adjustRecordedFraming();
       let mode='move',touching=false,lastX=0,lastY=0,polygon=[],selectedPolygon=[],selectionYaw=0,selectionPitch=0,
@@ -241,20 +235,21 @@ async function start(){
       }};
       let firstCamera=true,lastOverlay=0,aimPoint=target;
       const update=(dt=1/60)=>{if(preview&&!touching)targetYaw=Math.max(yawBounds[0],Math.min(yawBounds[1],Math.sin(performance.now()*.00027)*.23));
-        const settling=Math.abs(targetYaw-yaw)>.002||Math.abs(targetPitch-pitch)>.002||Math.abs(targetDistance-distance)>.002;
+        const settling=Math.abs(targetYaw-yaw)>.002||Math.abs(targetPitch-pitch)>.002||Math.abs(targetZoom-zoom)>.002;
         setMotionResolution(touching||settling);
         if(!firstCamera&&!settling)return;
         firstCamera=false;
         // Preserve the 60 Hz response without letting a slow or resumed frame snap the camera.
         const elapsed=Number.isFinite(dt)?Math.max(0,Math.min(dt,.05)):1/60;
         const blend=1-Math.pow(.8,elapsed*60);
-        yaw+=(targetYaw-yaw)*blend;pitch+=(targetPitch-pitch)*blend;distance+=(targetDistance-distance)*blend;
+        yaw+=(targetYaw-yaw)*blend;pitch+=(targetPitch-pitch)*blend;zoom+=(targetZoom-zoom)*blend;
         const afterYaw=rotate(original,up,yaw),forward=normal(afterYaw.map(x=>-x));
         const right=normal([forward[1]*up[2]-forward[2]*up[1],forward[2]*up[0]-forward[0]*up[2],forward[0]*up[1]-forward[1]*up[0]]);
         const offset=rotate(afterYaw,right,pitch);
-        const d=distance/radius; // normalize to the original radius scale
-        camera.setPosition(...offset.map((x,i)=>pivot[i]+x*d));
-        aimPoint=[...pivot]; // always look at pivot
+        camera.setPosition(...offset.map((x,i)=>target[i]+x*zoom));
+        // The triangulated target sits near the upper face. Aim a little
+        // lower so the chin, neck and recorded room stay in one frame.
+        aimPoint=recordedFov?target.map((value,i)=>value-up[i]*radius*zoom*.075):target;
         camera.lookAt(...aimPoint,...up);cameraRevision++;app.renderNextFrame=true;
         if(selections.length&&performance.now()-lastOverlay>32){lastOverlay=performance.now();drawOutline();}};
       app.on('update',update);update();resizeOutline();drawOutline();
@@ -263,22 +258,12 @@ async function start(){
       let lastInteraction=-2000;
       const interaction=()=>{if(performance.now()-lastInteraction>1800){lastInteraction=performance.now();console.log('SELF_GS_VIEWER_INTERACTION');}};
       const pointer=event=>{const r=canvas.getBoundingClientRect();return {x:event.clientX-r.left,y:event.clientY-r.top};};
-      const movePointers=new Map();let pinchDistance=0,pinchStartDist=0,pinchStartGap=0;
+      const movePointers=new Map();let pinchDistance=0,pinchStartZoom=0,pinchStartGap=0;
       const pointerGap=()=>{const points=[...movePointers.values()];return Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y);};
-      // Long-press joystick for pan
-      let joystickTimer=-1,joystickActive=false,joyStartX=0,joyStartY=0;
-      const cancelJoystick=()=>{if(joystickTimer>=0){clearTimeout(joystickTimer);joystickTimer=-1;}joystickActive=false;};
       canvas.addEventListener('pointerdown',event=>{interaction();touching=true;lastX=event.clientX;lastY=event.clientY;canvas.setPointerCapture(event.pointerId);
         if(mode==='move'){
           movePointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
-          if(movePointers.size===2){cancelJoystick();pinchDistance=pointerGap();pinchStartDist=distance;pinchStartGap=pinchDistance;}
-          else if(movePointers.size===1){
-            // Start long-press timer for joystick pan (500ms hold)
-            joyStartX=event.clientX;joyStartY=event.clientY;
-            joystickTimer=setTimeout(()=>{
-              joystickActive=true;
-            },500);
-          }
+          if(movePointers.size===2){pinchDistance=pointerGap();pinchStartZoom=zoom;pinchStartGap=pinchDistance;}
           return;
         }
         if(mode==='lasso'){polygon=[pointer(event)];drawOutline();}});
@@ -291,37 +276,24 @@ async function start(){
           movePointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
           if(movePointers.size>=2){
             const distance=pointerGap();
-            // Pinch: anchored ratio from this gesture's start
+            // Anchored pinch: compute from THIS gesture's start values, set only
+            // the target — the update loop smoothly interpolates zoom toward it.
+            // This gives natural gesture-following without the jumpy raw snapping
+            // that setting zoom=targetZoom directly would cause.
             if(pinchStartGap>4&&distance>4){
-              targetDistance=clampDist(pinchStartDist*pinchStartGap/distance);
+              targetZoom=clampZoom(pinchStartZoom*pinchStartGap/distance);
+              app.renderNextFrame=true;
             }
-            app.renderNextFrame=true;
-          }else if(joystickActive&&movePointers.size===1){
-            // Joystick pan: drag from the hold position to pan the camera+pivot
-            const dx=(event.clientX-joyStartX)/canvas.getBoundingClientRect().width;
-            const dy=(event.clientY-joyStartY)/canvas.getBoundingClientRect().height;
-            if(Math.abs(dx)>0.005||Math.abs(dy)>0.005){
-              const fovRad=camera.camera.fov*Math.PI/180;
-              const worldH=2*distance*Math.tan(fovRad/2);
-              const camPos=camera.getPosition();
-              const camFwd=normal([pivot[0]-camPos.x,pivot[1]-camPos.y,pivot[2]-camPos.z]);
-              const camRight=normal([camFwd[1]*up[2]-camFwd[2]*up[1],camFwd[2]*up[0]-camFwd[0]*up[2],camFwd[0]*up[1]-camFwd[1]*up[0]]);
-              for(let i=0;i<3;i++){pivot[i]+=camRight[i]*(-dx*worldH)+up[i]*(dy*worldH);}
-              // Also track relative movement for continued dragging
-              joyStartX=event.clientX;joyStartY=event.clientY;
-            }
-            app.renderNextFrame=true;
           }else{
-            targetYaw+=(event.clientX-lastX)*.008;
-            targetPitch+=(event.clientY-lastY)*.008;
+            targetYaw=Math.max(yawBounds[0],Math.min(yawBounds[1],targetYaw+(event.clientX-lastX)*.008));
+            targetPitch=Math.max(pitchBounds[0],Math.min(pitchBounds[1],targetPitch+(event.clientY-lastY)*.008));
           }
         }
         lastX=event.clientX;lastY=event.clientY;});
       canvas.addEventListener('pointerup',event=>{if(mode==='move'){
         const wasPinch=movePointers.size>=2;
         movePointers.delete(event.pointerId);touching=movePointers.size>0;pinchDistance=0;
-        if(wasPinch)lastPinchEnd=performance.now();
-        if(movePointers.size===0)cancelJoystick();
+        if(wasPinch)lastPinchEnd=performance.now(); // suppress double-tap after pinch release
         if(touching){const remaining=movePointers.values().next().value;lastX=remaining.x;lastY=remaining.y;}
         return;
       }if(!touching)return;touching=false;if(mode!=='lasso')return;
@@ -346,11 +318,21 @@ async function start(){
           report('SELECTED',t('selected',selections.length));
         }catch(error){send('GS_FAILED',{message:String(error)});report('SELECTION_FAILED',String(error));}
         polygon=[];drawOutline();});
-      canvas.addEventListener('pointercancel',event=>{if(movePointers.size>=2)lastPinchEnd=performance.now();movePointers.delete(event.pointerId);touching=movePointers.size>0;pinchDistance=0;cancelJoystick();
+      canvas.addEventListener('pointercancel',event=>{if(movePointers.size>=2)lastPinchEnd=performance.now();movePointers.delete(event.pointerId);touching=movePointers.size>0;pinchDistance=0;
         if(touching){const remaining=movePointers.values().next().value;lastX=remaining.x;lastY=remaining.y;}
         polygon=[];drawOutline();});
-      canvas.addEventListener('wheel',event=>{targetDistance=clampDist(targetDistance*Math.exp(event.deltaY*.001));app.renderNextFrame=true;event.preventDefault();},{passive:false});
-      // Double-tap removed. Long-press will be a joystick for pan in a future update.
+      canvas.addEventListener('wheel',event=>{targetZoom=clampZoom(targetZoom*Math.exp(event.deltaY*.001));event.preventDefault();},{passive:false});
+      // Double-tap resets to the portrait framing. Must NOT fire after a pinch:
+      // lifting two fingers looks like two rapid taps to a naive timer.
+      // Track whether multi-touch was active; suppress reset for 400ms after.
+      let lastTap=0,lastPinchEnd=-10000;
+      canvas.addEventListener('pointerup',event=>{
+        const now=performance.now();
+        if(now-lastPinchEnd<400)return; // pinch just ended — this is a finger release, not a tap
+        if(now-lastTap<320&&movePointers.size===0){
+          targetYaw=0;targetPitch=0;targetZoom=openingZoom;app.renderNextFrame=true;
+        }
+        lastTap=now;});
       command=payload=>{
         if(payload.action==='VIEW_SNAPSHOT'){
           if(!lastRenderedView){send('GS_FAILED',{message:t('viewNotDrawn')});return;}
@@ -448,7 +430,7 @@ async function start(){
       if(!preview){setTimeout(sampleTone,450);setInterval(sampleTone,3200);}
       report('READY',t('ready',data.numSplats));
       setTimeout(()=>status.classList.add('quiet'),1300);
-      console.log(`SELF_GS_VIEWER_VIEW init=${view.viewerInit||"none"} target=[${view.target.map(v=>v.toFixed(3))}] camera=[${view.camera.map(v=>v.toFixed(3))}] up=[${view.up.map(v=>v.toFixed(2))}] fov=${view.fovDegrees} sceneR=${Number.isFinite(view.sceneRadius)?view.sceneRadius.toFixed(3):"?"} pts=${data.numSplats}`);
+      console.log(`SELF_GS_VIEWER_VIEW ${view.sourceFrame} ${view.faceTrackCount} ${view.fovDegrees} init=${view.viewerInit||"none"} radius=${Number.isFinite(view.sceneRadius)?Math.round(view.sceneRadius*1000)/1000:"?"}`);
       window.addEventListener('resize',()=>{app.resizeCanvas();adjustRecordedFraming();resizeOutline();drawOutline();app.renderNextFrame=true;});
     }catch(error){report('ERROR',t('drawFail')+String(error));}
   });app.assets.load(asset);
