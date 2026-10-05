@@ -685,9 +685,9 @@ export class LocalReconstructionService {
     const hitDepths=hits.map((h:number[])=>Math.hypot(h[0]-camMean[0],h[1]-camMean[1],h[2]-camMean[2]));
     const depth=median(hitDepths);
     const faceH=median(faceAngular)*depth;              // face height, world units
-    const subjectExtent=Math.max(0.25,faceH*2.1);       // head+hair+neck+upper shoulders
+    const subjectExtent=Math.max(0.25,faceH*1.7);       // head+hair+slight shoulders (user: include upper shoulders)
     const halfFov=Math.tan(30*Math.PI/180);
-    const distance=Math.max(0.45,Math.min(bounds.radius*2.0,(subjectExtent/2)/(halfFov*0.72)));
+    const distance=Math.max(Math.max(0.12,bounds.radius*0.08),Math.min(bounds.radius*2.0,(subjectExtent/2)/(halfFov*0.72)));
     // Pivot: push the face-surface center INWARD along -front by 0.35× face height.
     // This lands inside the head (between nose bridge and back of skull) rather
     // than on the face surface where orbiting would feel like circling the nose.
