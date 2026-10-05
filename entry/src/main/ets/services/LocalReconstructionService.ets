@@ -228,9 +228,26 @@ export class LocalReconstructionService {
         catch(error){console.warn('SELF_CONTROL_LIVE_RELEASE_FAILED '+liveId+' '+String(error));this.freshClient();}
       }
       try{await native.arCamera('{"op":"close"}');}catch(_){}
-      await this.run(async():Promise<ReconstructionProgress>=>{
-        return await this.freshClient().replay(context.filesDir,jobId,256*1024*1024,pkg.dir,false);
-      });
+      // Original timestamps first; if the SDK rejects wall-clock-old absolute
+      // times (completion failed at start), retry ONCE with package-consistent
+      // rebasing (t-t0+now0, intervals preserved). Both attempts are logged.
+      try{
+        await this.run(async():Promise<ReconstructionProgress>=>{
+          return await this.freshClient().replay(context.filesDir,jobId,256*1024*1024,pkg.dir,false);
+        });
+      }catch(firstError){
+        const message=String(firstError);
+        console.warn('SELF_REPLAY_ORIGINAL_TS_FAILED '+message);
+        if(!message.includes('SDK completion failed')&&!message.includes('Start failed'))
+          throw firstError instanceof Error?firstError:new Error(message);
+        const retryJobId=util.generateRandomUUID(false).replace(/-/g,'');
+        await this.run(async():Promise<ReconstructionProgress>=>{
+          return await this.freshClient().replay(context.filesDir,retryJobId,256*1024*1024,pkg.dir,true);
+        });
+        this.jobId=retryJobId;this.activeBuild={pkgDir:pkg.dir,jobId:retryJobId};
+        console.info('SELF_RECON_REPLAY_STARTED '+retryJobId+' pkg='+pkg.captureId+' frames='+pkg.frames+' rebase=true');
+        return retryJobId;
+      }
       console.info('SELF_RECON_REPLAY_STARTED '+jobId+' pkg='+pkg.captureId+' frames='+pkg.frames);
       return jobId;
     }catch(error){
