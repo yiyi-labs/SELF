@@ -242,7 +242,9 @@ Json portraitMeasurement(ArCamera& g, AREngine_ARCamera* camera, bool archiveWil
         {"worldContinuity", g.portraitWorldContinuous ? "session-continuous" : "unknown-after-tracking-loss"},
         {"arUpdateSeq", std::to_string(g.updates.load())}, {"trackingState", g.lastTracking.load()},
         {"poseConvention", "ARCamera_GetPose-raw-xyzw-xyz"}, {"calibrationSpace", "ARCamera_GetImageIntrinsics"},
-        {"poseRaw7", nullptr}, {"K", nullptr}, {"D", nullptr}, {"calibrationWidth", nullptr}, {"calibrationHeight", nullptr}};
+        {"poseRaw7", nullptr}, {"K", nullptr}, {"D", nullptr},
+        {"distortionLayout", "AR-k1-k2-k3-p1-p2"},
+        {"calibrationWidth", nullptr}, {"calibrationHeight", nullptr}};
     int64_t ts = 0;
     const auto timeStatus = archiveWillRead ? static_cast<AREngine_ARStatus>(-1) : g.api.frameTimestamp(g.session, g.frame, &ts);
     out["arTimestampNs"] = timeStatus == ARENGINE_SUCCESS && ts > 0 ? Json(std::to_string(ts)) : Json(nullptr);
@@ -262,14 +264,16 @@ Json portraitMeasurement(ArCamera& g, AREngine_ARCamera* camera, bool archiveWil
     if (intrStatus == ARENGINE_SUCCESS && intr) {
         intrStatus = g.api.cameraImageIntrinsics ? g.api.cameraImageIntrinsics(g.session, camera, intr) : static_cast<AREngine_ARStatus>(-1);
         if (intrStatus == ARENGINE_SUCCESS) {
-            float fx=0,fy=0,cx=0,cy=0,d[8]{}; int32_t w=0,h=0;
+            float fx=0,fy=0,cx=0,cy=0,d[ARENGINE_DISTORTION_COUNT]{}; int32_t w=0,h=0;
             const auto a=g.api.intrFocal(g.session,intr,&fx,&fy), b=g.api.intrPrincipal(g.session,intr,&cx,&cy);
-            const auto c=g.api.intrDims(g.session,intr,&w,&h), e=g.api.intrDistortion(g.session,intr,d,8);
+            const auto c=g.api.intrDims(g.session,intr,&w,&h), e=g.api.intrDistortion(g.session,intr,d,ARENGINE_DISTORTION_COUNT);
             out["calibrationStatuses"]={static_cast<int>(a),static_cast<int>(b),static_cast<int>(c),static_cast<int>(e)};
             if(a==ARENGINE_SUCCESS && b==ARENGINE_SUCCESS && c==ARENGINE_SUCCESS && fx>0 && fy>0 && w>0 && h>0) {
                 out["K"]={fx,fy,cx,cy}; out["calibrationWidth"]=w; out["calibrationHeight"]=h;
             }
-            if(e==ARENGINE_SUCCESS) out["D"]={d[0],d[1],d[2],d[3],d[4],d[5],d[6],d[7]};
+            // AR returns five coefficients in k1,k2,k3,p1,p2 order. Do not
+            // pad it into SpatialRecon's different eight-coefficient layout.
+            if(e==ARENGINE_SUCCESS) out["D"]={d[0],d[1],d[2],d[3],d[4]};
         }
         g.api.intrDestroy(intr);
     }
