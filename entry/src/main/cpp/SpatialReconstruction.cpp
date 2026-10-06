@@ -65,6 +65,7 @@ SpatialReconApi SpatialReconApi::load() {
     RESOLVE(progress, HMS_SpatialRecon_GetProgress); RESOLVE(callback, HMS_SpatialRecon_RegisterNGCallbackFunc);
     RESOLVE(save, HMS_SpatialRecon_SaveResultToFile); RESOLVE(mode, HMS_SpatialRecon_SetRunningMode);
     RESOLVE(pause, HMS_SpatialRecon_PauseSession); RESOLVE(resume, HMS_SpatialRecon_ResumeSession);
+    RESOLVE(refined, HMS_SpatialRecon_GetRefinedFrame);
 #undef RESOLVE
     return a;
 }
@@ -143,6 +144,36 @@ void SpatialReconstruction::refresh() {
         else state_ = State::Saved;
     }
 }
+Json SpatialReconstruction::copyRefinedCameras() const {
+    Json result = {{"schemaVersion", 1}, {"reconstructionId", jobId_},
+        {"inputKind", inputKind_}, {"coordinateContractId", "sdk-raw-unverified"},
+        {"timestampUnit", "ns-int64-decimal"}, {"frames", Json::array()}, {"truncated", false}};
+    if (!api_.refined || !session_ || state_ != State::Saved) {
+        result["status"] = "unavailable"; return result;
+    }
+    const auto started = std::chrono::steady_clock::now();
+    const size_t bound = std::min<size_t>(4096, frameCount_ + 1);
+    result["enumerationBound"] = bound;
+    for (size_t i = 0; i < bound; ++i) {
+        if (std::chrono::steady_clock::now() - started > std::chrono::milliseconds(250)) {
+            result["truncated"] = true; result["status"] = "soft-budget"; break;
+        }
+        HMS_SpatialRecon_DataFrame f{};
+        const auto rc = api_.refined(session_, static_cast<int>(i), &f);
+        result["terminalIndex"] = i; result["terminalStatus"] = static_cast<int>(rc);
+        if (rc != SPATIAL_RECON_STATUS_SUCCESS) { result["status"] = "enumerated"; break; }
+        // Copy values only. imageData is neither retained nor dereferenced.
+        result["frames"].push_back({{"sdkFrameIndex", i}, {"timestampNs", std::to_string(f.timestamp)},
+            {"width", f.imageWidth}, {"height", f.imageHeight},
+            {"K", {f.focalX, f.focalY, f.principalX, f.principalY}},
+            {"D", {f.distortionCoef[0], f.distortionCoef[1], f.distortionCoef[2], f.distortionCoef[3],
+                   f.distortionCoef[4], f.distortionCoef[5], f.distortionCoef[6], f.distortionCoef[7]}},
+            {"position", {f.position[0], f.position[1], f.position[2]}},
+            {"quatXYZW", {f.rotation[0], f.rotation[1], f.rotation[2], f.rotation[3]}}});
+        if (i + 1 == bound) { result["truncated"] = true; result["status"] = "enumeration-bound"; }
+    }
+    return result;
+}
 void SpatialReconstruction::release() {
     clearCompletion();
     // Retain buffers if destruction fails: SDK may still hold their pointers.
@@ -153,6 +184,7 @@ void SpatialReconstruction::release() {
     }
     write_.reset(); writePath_.reset();
     frameDescriptors_.clear(); frames_.clear(); replayFrames_.clear();
+    portraitInputTimes_=Json::array();
     bytes_ = frameCount_ = 0; width_ = height_ = 0;
     timestamp_ = 0; // reset: replay uses epoch ns, live uses steady ns — don't cross-contaminate
     pushStopped_ = false;
@@ -190,6 +222,9 @@ void SpatialReconstruction::push(const Json& j, std::vector<uint8_t> rgb) {
     frames_.push_back(std::move(rgb)); frame.imageData = frames_.back().data();
     frameDescriptors_.push_back(std::make_unique<HMS_SpatialRecon_DataFrame>(frame));
     const auto result = api_.push(session_, frameDescriptors_.back().get());
+    try { if(portraitInputTimes_.size()<4096)portraitInputTimes_.push_back({{"api","PushFrame"},
+        {"effectiveTimestampNs",std::to_string(frame.timestamp)},{"sourceTimestampNs",j.at("timestampNs")},
+        {"sourceFrameKey",nullptr},{"status",static_cast<int>(result)}}); } catch (...) {}
     if (result != SPATIAL_RECON_STATUS_SUCCESS) {
         // A rejected frame is not a completed capture; fail the job and keep ownership until destroy.
         bytes_ += size; state_ = State::Failed; error_ = "Push frame failed (" + std::to_string(result) + ")"; throw std::runtime_error(error_);
@@ -416,6 +451,13 @@ void SpatialReconstruction::doReplay(const Json& j) {
                 replayFrames_.back()[0], replayFrames_.back()[1], replayFrames_.back()[2]);
         }
         const auto pushResult = api_.push(session_, &frame);
+        try { if(portraitInputTimes_.size()<4096)portraitInputTimes_.push_back({{"api","PushFrame"},
+            {"captureId",manifest.value("captureId","")},{"archiveFrameId",record.at("frameId")},
+            {"archiveEpoch",record.value("epoch",-1)},{"sourceImage",record.at("image")},
+            {"sourceTimestampNs",record.at("timestamps").at("imageTsNs")},{"effectiveTimestampNs",std::to_string(frame.timestamp)},
+            {"rebase",rebaseTime},{"rebaseOriginNs",std::to_string(t0)},{"rebaseBaseNs",std::to_string(base)},
+            {"rawToSdkRotation",rotate?orientation:"none"},{"K",{kfx,kfy,kcx,kcy}},
+            {"width",pushW},{"height",pushH},{"status",static_cast<int>(pushResult)}}); } catch (...) {}
         if (pushResult != SPATIAL_RECON_STATUS_SUCCESS) {
             state_ = State::Failed;
             error_ = "Replay push failed at frame " + std::to_string(i) + " (" + std::to_string(pushResult) + ")";
@@ -461,7 +503,42 @@ Json SpatialReconstruction::execute(const Json& j, std::vector<uint8_t> rgb) {
         else if (op == "foreground") {
             check(state_ == State::Building || state_ == State::Paused, "Running mode only applies during reconstruction");
             ok(api_.mode(session_, j.at("value").get<bool>() ? SPATIAL_RECON_RUNNING_FOREGROUND_MODE : SPATIAL_RECON_RUNNING_BACKGROUND_MODE), "Set running mode");
-        } else if (op == "close") release();
+        } else if (op == "close") {
+            // The existing owner mutex serializes this short read after success.
+            // Always follow the original destroy path before disk work; optional
+            // metadata failures never change MODEL_READY or keep a session alive.
+            const auto path = workPath_ + "/portrait.refined.json";
+            const auto inputPath=workPath_+"/portrait.inputs.json";
+            Json cameras;
+            Json inputTimes;
+            try { if(!portraitInputTimes_.empty())inputTimes={{"schemaVersion",1},{"reconstructionId",jobId_},
+                {"frames",portraitInputTimes_},{"truncated",portraitInputTimes_.size()>=4096}}; } catch (...) {}
+            if (state_ == State::Saved) {
+                bool existing=false;
+                try {
+                    std::ifstream prior(path);
+                    if(prior.good()){
+                        Json saved; prior>>saved;
+                        existing=saved.value("reconstructionId","")==jobId_ && saved.contains("frames") &&
+                            saved["frames"].is_array() && !saved["frames"].empty();
+                    }
+                } catch (...) {}
+                if(!existing){try { cameras=copyRefinedCameras(); } catch (...) {}}
+            }
+            release();
+            if(!inputTimes.is_null()){
+                try { const auto temp=inputPath+".tmp"; {std::ofstream out(temp);out<<inputTimes.dump();out.close();
+                    if(!out)throw std::runtime_error("Optional input map write failed");}std::filesystem::rename(temp,inputPath); } catch (...) {}
+            }
+            if (!cameras.is_null()) {
+                try {
+                    const auto temporary = path + ".tmp";
+                    { std::ofstream out(temporary, std::ios::binary); out << cameras.dump(); out.flush();
+                      if (!out) throw std::runtime_error("Optional camera write failed"); }
+                    std::filesystem::rename(temporary, path);
+                } catch (...) { /* quiet optional failure */ }
+            }
+        }
         else check(op == "status", "Unknown reconstruction operation");
     }
     refresh(); return status();

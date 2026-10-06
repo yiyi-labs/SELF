@@ -4,10 +4,13 @@ import { window } from '@kit.ArkUI';
 import { Want, AbilityConstant } from '@kit.AbilityKit';
 import { ReconstructionLiveActivity } from '../services/ReconstructionLiveActivity';
 import { DeepSeekRuntimeState } from '../services/DeepSeekRuntimeState';
+import native from 'libself_native.so';
 export default class EntryAbility extends UIAbility {
   onCreate(want:Want):void{this.openWaiting(want);}
   onNewWant(want:Want,_launchParam:AbilityConstant.LaunchParam):void{this.openWaiting(want);}
   private openWaiting(want:Want):void{
+    if(want.parameters?.portraitEvidenceAudit==='version')native.arCamera('{"op":"portraitEvidenceStatus"}')
+      .then(result=>console.info('SELF_PORTRAIT_EVIDENCE_RUNTIME '+result.json)).catch(()=>{});
     if(want.parameters?.reconstructionWaiting===true)
       AppStorage.setOrCreate('selfReconstructionOpen',(AppStorage.get<number>('selfReconstructionOpen')||0)+1);
   }

@@ -5,6 +5,7 @@ import { cryptoFramework } from '@kit.CryptoArchitectureKit';
 import native,{NativeResult} from 'libself_native.so';
 import { AssetStore } from './AssetStore';
 import { ReconstructionCapability, ReconstructionClient, ReconstructionProgress } from './ReconstructionClient';
+import { preparePortraitSources } from './PortraitSourcePreparation';
 
 interface PlyHeader { vertexCount:number; strideBytes:number; xOffset:number; yOffset:number; zOffset:number; dataOffset:number; }
 interface RobustBounds { center:number[]; radius:number; }
@@ -35,6 +36,24 @@ export interface PackageResolution { ok:boolean; failure?:ResolveFailure; packag
 export interface LocalReconStatus { state:'capturing'|'building'|'paused'|'saved'|'failed'|'idle'; progress:number; frames:number; message:string; modelPath:string; }
 
 export class LocalReconstructionService {
+  /** Read-only admission check for optional post-capture work. */
+  private portraitPreparationIdle:boolean=false;
+  private portraitCaptureIntent:boolean=false;
+  private portraitCaptureGeneration:number=0;
+  setPortraitCaptureIntent(active:boolean):number{this.portraitCaptureIntent=active;return ++this.portraitCaptureGeneration;}
+  finishPortraitCaptureIntent(generation:number):void{if(generation===this.portraitCaptureGeneration)this.portraitCaptureIntent=false;}
+  mayReleasePortraitVision():boolean{return !this.portraitCaptureIntent;}
+  isPortraitAnalysisIdle():boolean{return !this.portraitCaptureIntent&&this.packageState!=='CAPTURING'&&(!this.activeBuild||this.portraitPreparationIdle)&&!this.liveJobId&&!this.jobId&&!this.client.currentJobId();}
+  async settlePortraitPreparation():Promise<void>{
+    // Existing owner, existing close path. No new session and no capture changes.
+    try{await this.closeOwnedSession('portrait-post-model');}catch(_){return;}
+    this.portraitCaptureIntent=false;
+    this.portraitPreparationIdle=true;
+  }
+  async preparePortraitSourceReferences(context:common.UIAbilityContext,jobId:string):Promise<void>{
+    try{await preparePortraitSources(context,jobId,()=>this.isPortraitAnalysisIdle(),()=>this.mayReleasePortraitVision());}
+    catch(_){} // optional evidence never rejects MODEL_READY
+  }
   private static sole:LocalReconstructionService|undefined=undefined;
   private static selfTested:boolean=false;
   static shared():LocalReconstructionService{if(!LocalReconstructionService.sole)LocalReconstructionService.sole=new LocalReconstructionService();return LocalReconstructionService.sole;}
@@ -163,6 +182,7 @@ export class LocalReconstructionService {
    * and the package-based replay covers the rebuild. Nothing is swallowed.
    */
   async beginCapture(context:common.UIAbilityContext):Promise<string>{
+    this.portraitPreparationIdle=false;
     await this.prepareForNewCapture(context);
     this.captureId=util.generateRandomUUID(false).replace(/-/g,'');
     this.liveJobId='';
@@ -226,6 +246,7 @@ export class LocalReconstructionService {
    * is kept solely as the A/B control leg after the replay model completes.
    */
   async build(context:common.UIAbilityContext,pkg:ResolvedPackage):Promise<string>{
+    this.portraitPreparationIdle=false;
     if(this.activeBuild&&this.activeBuild.pkgDir===pkg.dir)return this.activeBuild.jobId;
     const jobId=util.generateRandomUUID(false).replace(/-/g,'');
     if(this.activeBuild){
@@ -463,9 +484,19 @@ export class LocalReconstructionService {
     const directory=context.filesDir+'/models/'+jobId;
     this.ensureDir(directory);
     assets.writeAtomic(directory+'/portrait.gaussian.ply',bytes.buffer as ArrayBuffer);
-    const focus=this.portraitFocus(context,jobId,bytes,header,bounds);
+    // Source camera positions and scene density do not establish a head centre.
+    // The initial profile is resolved only after exact source/PLY verification.
+    const focus:PortraitFocus|undefined=undefined;
     const view=this.viewJson(header,bounds,focus,sha,warnings);
     assets.writeAtomic(directory+'/portrait.view.json',JSON.stringify(view));
+    try{
+      const pkgDir=this.activeBuild?.pkgDir;
+      if(pkgDir){
+        const manifest=JSON.parse(fs.readTextSync(pkgDir+'/manifest.json')) as PackageManifest;
+        assets.writeAtomic(directory+'/portrait.input.json',JSON.stringify({schemaVersion:1,captureId:manifest.captureId,
+          reconstructionId:jobId,assetHash:sha,inputVersion:'capture-reference-v1'}));
+      }
+    }catch(_){}
     console.info('SELF_LOCAL_RECON_FINALIZED '+JSON.stringify({jobId,
       points:header?header.vertexCount:0,bytes:bytes.byteLength,sha256:sha.substring(0,16),
       warnings,bounds:bounds?bounds.center.concat([bounds.radius]):[],

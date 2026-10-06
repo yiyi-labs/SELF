@@ -824,6 +824,8 @@ struct SelfMirrorPage {
           view:this.context.filesDir+'/models/'+jobId+'/portrait.view.json'};
         this.assets.writeAtomic(this.context.filesDir+'/reconstruction-result.json',JSON.stringify(saved));
         this.stars.upsert(jobId,this.keptStarName||this.starNameDraft);this.refreshStars();
+        await LocalReconstructionService.shared().settlePortraitPreparation();
+        await LocalReconstructionService.shared().preparePortraitSourceReferences(this.context,jobId);
         this.reconProgress=100;
         if(this.waitingMinimized){
           this.reconstructionReadyId=jobId;this.reconstructionOutcome='ready';

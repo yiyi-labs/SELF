@@ -23,6 +23,7 @@ struct SpatialReconApi {
     decltype(&HMS_SpatialRecon_SetRunningMode) mode = nullptr;
     decltype(&HMS_SpatialRecon_PauseSession) pause = nullptr;
     decltype(&HMS_SpatialRecon_ResumeSession) resume = nullptr;
+    decltype(&HMS_SpatialRecon_GetRefinedFrame) refined = nullptr; // optional; never gates model success
     bool loaded = false;
     bool complete() const;
     static SpatialReconApi load();
@@ -52,6 +53,7 @@ private:
     void clearCompletion();
     void refresh();
     void release();
+    nlohmann::json copyRefinedCameras() const;
     void require(State, const char*) const;
     void ok(HMS_SpatialReconStatus, const char*);
     void push(const nlohmann::json&, std::vector<uint8_t>);
@@ -75,6 +77,7 @@ private:
     // Replay path uses the same task-lifetime retention: doReplay fills these
     // members (NOT locals) so buffers survive until the next release()/Destroy.
     std::vector<std::vector<uint8_t>> replayFrames_;
+    nlohmann::json portraitInputTimes_=nlohmann::json::array();
     size_t bytes_ = 0, frameCount_ = 0, memoryBudget_ = 0;
     int width_ = 0, height_ = 0;
     bool pushStopped_ = false; // SDK frame budget reached; capture continues without new pushes
