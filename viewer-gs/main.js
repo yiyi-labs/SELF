@@ -1,7 +1,7 @@
 import { Application, Asset, Entity, FILLMODE_FILL_WINDOW, RESOLUTION_AUTO, WORKBUFFER_UPDATE_ONCE, Color, Vec3 } from 'playcanvas';
 import { selectVisibleSplats, normalizeLasso, selectionSlot, shouldRecordLassoPoint, makeOriginalColors, applyDigitalTint, applyDigitalLayers, applyCareScenario, DIGITAL_PRESETS } from './gs-edit.js';
 import { upperLeftLuma, createToneTracker } from './tone.js';
-import { add,scale,len,clampRadius,twoFingerPanDelta,composeOrbitCamera } from './portrait-camera-math.js';
+import { clampRadius } from './portrait-camera-math.js';
 import { runPortraitFocus,handleDetectResult,compactProfile } from './portrait-focus.js';
 
 const canvas=document.getElementById('portrait'), outline=document.getElementById('lasso'), status=document.getElementById('status');
@@ -109,15 +109,15 @@ async function start(){
       let yaw=0,pitch=0,zoom=openingZoom,targetYaw=0,targetPitch=0,targetZoom=openingZoom;
       let firstCamera=true;
       // ---- portrait profile (version 2) -------------------------------------
-      // anchor A: persistent head navigation centre. pivotGoal: the pan target
-      // for P (initially A). headSphere + margin drive the near limit so the
+      // anchor A: persistent head navigation centre. headSphere + margin
+      // drive the near limit so the
       // camera cannot travel into the head; sceneFar keeps the whole captured
       // room reachable. New profiles bypass BOTH legacy quirks (the 1.36
       // opening multiplier and the recordedFov aim offset).
       const validPortrait=p=>p&&p.version===2&&finite3(p.pivot)&&finite3(p.front)&&finite3(p.up)
         &&Number.isFinite(p.fitDistance)&&p.fitDistance>0&&p.headHalf&&Number.isFinite(p.headHalf.u);
       let portrait2=false;
-      let anchor=null,pivotGoal=null,headSphere=null,headMargin=0,sceneFar=0;
+      let anchor=null,headSphere=null,headMargin=0,sceneFar=0;
       let userTouched=false;
       const applyPortraitProfile=p=>{
         portrait2=true;
@@ -126,7 +126,6 @@ async function start(){
         original=normal(p.front.slice()).map(x=>x*p.fitDistance);
         radius=p.fitDistance;
         target=anchor.slice();
-        pivotGoal=anchor.slice();
         headSphere={center:anchor.slice(),radius:Math.max(p.headHalf.x,p.headHalf.u,p.headHalf.f)};
         headMargin=Math.max(p.headHalf.u*2*.02,1e-4);
         sceneFar=Math.max(p.fitDistance*4,(Number.isFinite(p.sceneR)?p.sceneR:radius)*1.15);
@@ -137,7 +136,6 @@ async function start(){
         app.renderNextFrame=true;
       };
       if(validPortrait(view.portraitView))applyPortraitProfile(view.portraitView);
-      pivotGoal=target.slice();
       // Keep the face sharp when still; reduce fill rate only during camera motion.
       // On high-resolution tablets the transparent splats overdraw millions of pixels.
       const movingPixelRatio=()=>{
@@ -289,41 +287,13 @@ async function start(){
         for(let i=0;i<points.length;i+=Math.max(1,Math.floor(points.length/8)))addSparks(points[i]);
       }};
       let lastOverlay=0,aimPoint=target;
-      const movePointers=new Map();let twoFinger=null;
+      const movePointers=new Map();let pinchDistance=0,pinchStartZoom=0,pinchStartGap=0;
       const update=(dt=1/60)=>{if(preview&&!touching)targetYaw=Math.max(yawBounds[0],Math.min(yawBounds[1],Math.sin(performance.now()*.00027)*.23));
-        // Two-finger gestures are consumed ONCE per rendered frame from the
-        // latest pointer table (never per pointermove event): the two arrival
-        // orders of the fingers cannot produce transient zoom/pan jumps.
-        if(twoFinger&&twoFinger.dirty){
-          twoFinger.dirty=false;
-          const pts=twoFinger.ids.map(id=>movePointers.get(id)).filter(Boolean);
-          if(pts.length===2){
-            const rectNow=canvas.getBoundingClientRect();
-            const gapNow=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
-            const nextZoom=clampZoom(twoFinger.zoom0*twoFinger.gap0/Math.max(1,gapNow));
-            // Logical camera under the GOAL state (pivotGoal/yaw/pitch/next r):
-            // pan rays must use the full composed camera, never the world up.
-            const logical=composeOrbitCamera(pivotGoal,original,up,targetYaw,targetPitch,radius*nextZoom);
-            if(logical){
-              const delta=twoFingerPanDelta({
-                mPrev:{x:twoFinger.mPrev.x-rectNow.left,y:twoFinger.mPrev.y-rectNow.top},
-                mNow:{x:(pts[0].x+pts[1].x)/2-rectNow.left,y:(pts[0].y+pts[1].y)/2-rectNow.top},
-                camBasis:logical.basis,fovY:camera.camera.fov,
-                aspect:rectNow.width/Math.max(1,rectNow.height),
-                width:rectNow.width,height:rectNow.height,pivot:pivotGoal});
-              if(delta&&delta.every(Number.isFinite))pivotGoal=add(pivotGoal,delta);
-            }
-            targetZoom=nextZoom;
-            twoFinger.mPrev={x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2};
-          }
-        }
-        // Portrait profiles re-clamp the radius every frame against the head
-        // envelope (continuous interval): limits live in update, never on
-        // finger release, so nothing snaps back.
+        // Portrait profiles keep a continuous-interval radius guard against the
+        // head envelope every frame (gesture feel is the original smooth path).
         if(portrait2)zoom=clampRadius(zoom,zoom*radius,target,orbitForward(yaw,pitch),
           headSphere,headMargin,Math.max(headMargin,camera.camera.nearClip*2),sceneFar)/radius;
-        const pivotMoving=pivotGoal?Math.abs(pivotGoal[0]-target[0])+Math.abs(pivotGoal[1]-target[1])+Math.abs(pivotGoal[2]-target[2])>.001*Math.max(.01,radius):false;
-        const settling=Math.abs(targetYaw-yaw)>.002||Math.abs(targetPitch-pitch)>.002||Math.abs(targetZoom-zoom)>.002||pivotMoving;
+        const settling=Math.abs(targetYaw-yaw)>.002||Math.abs(targetPitch-pitch)>.002||Math.abs(targetZoom-zoom)>.002;
         setMotionResolution(touching||settling);
         if(!firstCamera&&!settling)return;
         firstCamera=false;
@@ -331,13 +301,13 @@ async function start(){
         const elapsed=Number.isFinite(dt)?Math.max(0,Math.min(dt,.05)):1/60;
         const blend=1-Math.pow(.8,elapsed*60);
         yaw+=(targetYaw-yaw)*blend;pitch+=(targetPitch-pitch)*blend;zoom+=(targetZoom-zoom)*blend;
-        if(pivotGoal)target=target.map((value,i)=>value+(pivotGoal[i]-value)*blend);
         const afterYaw=rotate(original,up,yaw),forward=normal(afterYaw.map(x=>-x));
         const right=normal([forward[1]*up[2]-forward[2]*up[1],forward[2]*up[0]-forward[0]*up[2],forward[0]*up[1]-forward[1]*up[0]]);
         const offset=rotate(afterYaw,right,pitch);
         camera.setPosition(...offset.map((x,i)=>target[i]+x*zoom));
-        // Legacy recorded-FOV models aim slightly below the pivot; portrait
-        // profiles always look straight at the current pivot P.
+        // The triangulated target sits near the upper face. Aim a little
+        // lower so the chin, neck and recorded room stay in one frame.
+        // Portrait profiles always look straight at the pivot instead.
         aimPoint=(!portrait2&&recordedFov)?target.map((value,i)=>value-up[i]*radius*zoom*.075):target;
         camera.lookAt(...aimPoint,...up);cameraRevision++;app.renderNextFrame=true;
         if(selections.length&&performance.now()-lastOverlay>32){lastOverlay=performance.now();drawOutline();}};
@@ -347,24 +317,11 @@ async function start(){
       let lastInteraction=-2000;
       const interaction=()=>{if(performance.now()-lastInteraction>1800){lastInteraction=performance.now();console.log('SELF_GS_VIEWER_INTERACTION');}};
       const pointer=event=>{const r=canvas.getBoundingClientRect();return {x:event.clientX-r.left,y:event.clientY-r.top};};
-      const pointerCenter=()=>{const points=[...movePointers.values()];return {x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2};};
-      const endTwoFinger=()=>{twoFinger=null;};
-      const freezeOnRelease=()=>{ // last finger gone: stop exactly where the screen is
-        targetYaw=yaw;targetPitch=pitch;targetZoom=zoom;
-        if(pivotGoal)pivotGoal=target.slice();
-      };
+      const pointerGap=()=>{const points=[...movePointers.values()];return Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y);};
       canvas.addEventListener('pointerdown',event=>{interaction();userTouched=true;touching=true;lastX=event.clientX;lastY=event.clientY;canvas.setPointerCapture(event.pointerId);
         if(mode==='move'){
           movePointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
-          // Two-finger start: rebase the gesture to the CURRENT live state and
-          // freeze rotation targets; the third+ finger never disturbs the
-          // tracked pair (fixed earliest two IDs).
-          if(movePointers.size>=2&&!twoFinger){
-            const ids=[...movePointers.keys()].slice(0,2);
-            const pts=ids.map(id=>movePointers.get(id));
-            twoFinger={ids,dirty:false,gap0:Math.max(1,Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)),
-              zoom0:targetZoom,mPrev:{x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2}};
-          }
+          if(movePointers.size===2){pinchDistance=pointerGap();pinchStartZoom=targetZoom;pinchStartGap=pinchDistance;}
           return;
         }
         if(mode==='lasso'){polygon=[pointer(event)];drawOutline();}});
@@ -375,22 +332,27 @@ async function start(){
         else{
           if(!movePointers.has(event.pointerId))return;
           movePointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
-          if(twoFinger){
-            // Two-finger state is only marked dirty here; the update loop
-            // consumes the LATEST pair once per rendered frame.
-            if(twoFinger.ids.includes(event.pointerId))twoFinger.dirty=true;
-          }else if(movePointers.size===1){
+          if(movePointers.size>=2){
+            const distance=pointerGap();
+            // Anchored pinch: compute from THIS gesture's start values, set only
+            // the target — the update loop smoothly interpolates zoom toward it.
+            // This gives natural gesture-following without the jumpy raw snapping
+            // that setting zoom=targetZoom directly would cause.
+            if(pinchStartGap>4&&distance>4){
+              targetZoom=clampZoom(pinchStartZoom*pinchStartGap/distance);
+              app.renderNextFrame=true;
+            }
+          }else{
             targetYaw=Math.max(yawBounds[0],Math.min(yawBounds[1],targetYaw+(event.clientX-lastX)*.008));
             targetPitch=Math.max(pitchBounds[0],Math.min(pitchBounds[1],targetPitch+(event.clientY-lastY)*.008));
           }
         }
         lastX=event.clientX;lastY=event.clientY;});
       canvas.addEventListener('pointerup',event=>{if(mode==='move'){
-        movePointers.delete(event.pointerId);
-        if(twoFinger&&twoFinger.ids.includes(event.pointerId))endTwoFinger(); // 2->1: rebase the survivor's orbit anchor
-        touching=movePointers.size>0;
-        if(!touching)freezeOnRelease(); // stop exactly where the screen is
-        else if(movePointers.size===1){const remaining=movePointers.values().next().value;lastX=remaining.x;lastY=remaining.y;}
+        const wasPinch=movePointers.size>=2;
+        movePointers.delete(event.pointerId);touching=movePointers.size>0;pinchDistance=0;
+        if(wasPinch)lastPinchEnd=performance.now(); // suppress double-tap after pinch release
+        if(touching){const remaining=movePointers.values().next().value;lastX=remaining.x;lastY=remaining.y;}
         return;
       }if(!touching)return;touching=false;if(mode!=='lasso')return;
         try{const first=polygon[0],last=polygon[polygon.length-1];
@@ -414,23 +376,27 @@ async function start(){
           report('SELECTED',t('selected',selections.length));
         }catch(error){send('GS_FAILED',{message:String(error)});report('SELECTION_FAILED',String(error));}
         polygon=[];drawOutline();});
-      canvas.addEventListener('pointercancel',event=>{
-        movePointers.delete(event.pointerId);
-        if(twoFinger&&twoFinger.ids.includes(event.pointerId))endTwoFinger();
-        touching=movePointers.size>0;
-        if(!touching)freezeOnRelease();
-        else if(movePointers.size===1){const remaining=movePointers.values().next().value;lastX=remaining.x;lastY=remaining.y;}
+      canvas.addEventListener('pointercancel',event=>{if(movePointers.size>=2)lastPinchEnd=performance.now();movePointers.delete(event.pointerId);touching=movePointers.size>0;pinchDistance=0;
+        if(touching){const remaining=movePointers.values().next().value;lastX=remaining.x;lastY=remaining.y;}
         polygon=[];drawOutline();});
       canvas.addEventListener('wheel',event=>{userTouched=true;targetZoom=clampZoom(targetZoom*Math.exp(event.deltaY*.001));event.preventDefault();},{passive:false});
-      // No double-tap anywhere in this viewer: accidental taps must never
-      // reset the camera (canvas already sets touch-action:none in HTML).
+      // Double-tap resets to the portrait framing. Must NOT fire after a pinch:
+      // lifting two fingers looks like two rapid taps to a naive timer.
+      // Track whether multi-touch was active; suppress reset for 400ms after.
+      let lastTap=0,lastPinchEnd=-10000;
+      canvas.addEventListener('pointerup',event=>{
+        const now=performance.now();
+        if(now-lastPinchEnd<400)return; // pinch just ended — this is a finger release, not a tap
+        if(now-lastTap<320&&movePointers.size===0){
+          targetYaw=0;targetPitch=0;targetZoom=openingZoom;app.renderNextFrame=true;
+        }
+        lastTap=now;});
       command=payload=>{
         if(payload.action==='FRONT'){
-          // Explicit single-click "front" reset. Portrait profiles return to
-          // the head anchor A; legacy models fall back to their opening view.
+          // Explicit "front" reset (same target state as double-tap; retained
+          // for tool-side entry points).
           userTouched=true;
-          if(portrait2){pivotGoal=anchor.slice();targetYaw=0;targetPitch=0;targetZoom=openingZoom;}
-          else{targetYaw=0;targetPitch=0;targetZoom=openingZoom;}
+          targetYaw=0;targetPitch=0;targetZoom=openingZoom;
           app.renderNextFrame=true;return;
         }
         if(payload.action==='VIEW_SNAPSHOT'){
