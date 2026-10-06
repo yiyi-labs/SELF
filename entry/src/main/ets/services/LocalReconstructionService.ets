@@ -49,9 +49,27 @@ export class LocalReconstructionService {
     liveJobId:this.liveJobId,jobId:this.jobId,clientJobId:this.client.currentJobId()});}
   async settlePortraitPreparation():Promise<void>{
     // Existing owner, existing close path. No new session and no capture changes.
-    try{await this.closeOwnedSession('portrait-post-model');}catch(_){return;}
+    const generation=this.portraitCaptureGeneration;
+    await this.closeOwnedSession('portrait-post-model');
+    if(generation!==this.portraitCaptureGeneration)return;
     this.portraitCaptureIntent=false;
     this.portraitPreparationIdle=true;
+  }
+  async prepareCompletedPortrait(context:common.UIAbilityContext,jobId:string):Promise<void>{
+    const path=context.filesDir+'/models/'+jobId+'/portrait.preparation.json';
+    const trace:string[]=[];
+    const record=(stage:string):void=>{
+      trace.push(JSON.stringify({stage,at:Date.now(),state:this.portraitAnalysisState()}));
+      try{const file=fs.openSync(path+'.tmp',fs.OpenMode.CREATE|fs.OpenMode.READ_WRITE|fs.OpenMode.TRUNC);
+        try{fs.writeSync(file.fd,JSON.stringify({jobId,stages:trace}));}finally{fs.closeSync(file);}
+        fs.renameSync(path+'.tmp',path);}catch(_){}
+    };
+    record('MODEL_SAVED');
+    try{
+      await this.settlePortraitPreparation();record('OWNER_RELEASED');
+      if(!this.isPortraitAnalysisIdle()){record('PREEMPTED_OR_NOT_IDLE');return;}
+      await this.preparePortraitSourceReferences(context,jobId);record('SOURCE_PREPARATION_FINISHED');
+    }catch(error){record('OPTIONAL_FAILED '+String(error));}
   }
   async preparePortraitSourceReferences(context:common.UIAbilityContext,jobId:string):Promise<void>{
     console.info('SELF_PORTRAIT_SOURCE_ADMISSION '+this.portraitAnalysisState());
@@ -505,6 +523,9 @@ export class LocalReconstructionService {
       points:header?header.vertexCount:0,bytes:bytes.byteLength,sha256:sha.substring(0,16),
       warnings,bounds:bounds?bounds.center.concat([bounds.radius]):[],
       focus:focus?this.focusSummary(focus):null}));
+    // One completion boundary: the caller cannot publish/open the model before
+    // its original owner releases and the bounded source preparation settles.
+    await this.prepareCompletedPortrait(context,jobId);
   }
   /** mkdir -p equivalent: single-level mkdirSync cannot create parents. */
   private ensureDir(path:string):void{

@@ -1,5 +1,6 @@
 #include "PortraitEvidence.h"
 #include <atomic>
+#include <algorithm>
 #include <condition_variable>
 #include <deque>
 #include <filesystem>
@@ -163,7 +164,7 @@ Json portraitCandidateIndex(const Json& request) {
     uint64_t version=1469598103934665603ull;
     for(const auto& part:{refined.dump(),Json(links).dump(),Json(submissions).dump(),Json(guides).dump()})
         for(unsigned char c:part){version^=c;version*=1099511628211ull;}
-    out["inputVersion"]="capture-reference-v1-"+std::to_string(version);
+    out["inputVersion"]="capture-reference-v2-ranked-"+std::to_string(version);
     if(links.empty()){out["status"]="EXPOSURE_LINKS_UNAVAILABLE";return out;}
     std::map<std::string,std::vector<Json>> byTime, byUpdate;
     std::map<std::string,std::vector<Json>> replayInputs;
@@ -172,7 +173,7 @@ Json portraitCandidateIndex(const Json& request) {
         const auto inputs=readJson(root/"self-reconstruction"/jobId/"portrait.inputs.json");
         if(inputs.is_null()||inputs.value("reconstructionId","")!=jobId){out["status"]="SDK_INPUT_MAP_UNAVAILABLE";return out;}
         for(unsigned char c:inputs.dump()){version^=c;version*=1099511628211ull;}
-        out["inputVersion"]="capture-reference-v1-"+std::to_string(version);
+        out["inputVersion"]="capture-reference-v2-ranked-"+std::to_string(version);
         for(const auto& input:inputs.at("frames"))if(input.value("captureId","")==captureId && input.value("status",-1)==0)
             replayInputs[input.value("archiveFrameId","")].push_back(input);
     }
@@ -230,7 +231,28 @@ Json portraitCandidateIndex(const Json& request) {
         guide.contains("observation")&&guide["observation"].is_array()&&guide["observation"].size()==1)
         guideKeys.insert(guide["source"].value("frameKey",""));
     std::set<size_t> selected;
-    for(size_t i=0;i<matched.size()&&selected.size()<2;++i)if(guideKeys.count(matched[i]["source"].value("frameKey","")))selected.insert(i);
+    // Existing CoreVision values only rank exact-exposure candidates after
+    // reconstruction; they do not establish a frontal source observation.
+    std::map<std::string,double> rank;
+    for(const auto& guide:guides){
+        if(guide.value("kind","")!="corevision-raw"||!guide.contains("source")||
+           guide["source"].value("captureId","")!=captureId||!guide.contains("observation")||
+           !guide["observation"].is_array()||guide["observation"].size()!=1)continue;
+        const auto& face=guide["observation"][0];
+        if(!face.contains("pose")||!face.contains("probability")||!face["probability"].is_number()||face["probability"].get<double>()<.9)continue;
+        const auto& pose=face["pose"];
+        if(!pose.contains("yaw")||!pose["yaw"].is_number()||!pose.contains("pitch")||!pose["pitch"].is_number())continue;
+        const double yaw=std::abs(pose["yaw"].get<double>()),pitch=std::abs(pose["pitch"].get<double>());
+        if(!std::isfinite(yaw)||!std::isfinite(pitch)||yaw>35||pitch>30)continue;
+        const auto key=guide["source"].value("frameKey","");const double score=yaw+pitch*.25;
+        if(!rank.count(key)||score<rank[key])rank[key]=score;
+    }
+    std::vector<std::pair<double,size_t>> ranked;
+    for(size_t i=0;i<matched.size();++i){const auto key=matched[i]["source"].value("frameKey","");
+        if(rank.count(key))ranked.push_back({rank[key],i});}
+    std::sort(ranked.begin(),ranked.end());
+    for(const auto& candidate:ranked){if(selected.size()>=4)break;selected.insert(candidate.second);}
+    if(selected.empty())for(size_t i=0;i<matched.size()&&selected.size()<2;++i)if(guideKeys.count(matched[i]["source"].value("frameKey","")))selected.insert(i);
     const size_t remaining=count-selected.size();
     for(size_t i=0;i<remaining;++i)selected.insert(i*(matched.size()-1)/std::max<size_t>(1,remaining-1));
     for(size_t i=0;i<matched.size()&&selected.size()<count;++i)selected.insert(i);

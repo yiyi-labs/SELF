@@ -13,7 +13,8 @@ interface CandidateIndex { schemaVersion:number; inputVersion:string; assetHash:
 interface SourceFace { candidate:SourceCandidate; face:PortraitNativeFace; detectorWidth:number; detectorHeight:number;
   rawPoints:PortraitFacePoint[]; rawBoxCorners:PortraitFacePoint[]; rawToDetector:number[]; }
 interface SourceReport { schemaVersion:number; inputVersion:string; assetHash:string; captureId:string; reconstructionId:string;
-  status:string; coordinateContractId:string; analysed:number; selected:SourceFace[]; errors:string[]; }
+  status:string; coordinateContractId:string; analysed:number; selected:SourceFace[]; errors:string[]; evaluations?:SourceEvaluation[]; }
+interface SourceEvaluation {frameKey:string;faces:number;reason:string;face?:PortraitNativeFace;}
 
 /** Inverse of the explicit rotate-then-resize analysis copy. Pixel-edge
  * coordinates match CoreVision rectangles; all four box corners are retained. */
@@ -45,7 +46,7 @@ export async function preparePortraitSources(context:common.UIAbilityContext,job
   if(fs.accessSync(output)){try{previous=JSON.parse(fs.readTextSync(output)) as SourceReport;}catch(_){}}
   const vision=new HuaweiPortraitVisionService(isIdle,mayRelease);
   const report:SourceReport={schemaVersion:1,inputVersion:'capture-reference-v1',assetHash:input.assetHash,
-    captureId:input.captureId,reconstructionId:jobId,status:'NOT_ANALYSED',coordinateContractId:'unverified',analysed:0,selected:[],errors:[]};
+    captureId:input.captureId,reconstructionId:jobId,status:'NOT_ANALYSED',coordinateContractId:'unverified',analysed:0,selected:[],errors:[],evaluations:[]};
   try{
     await native.arCamera('{"op":"portraitEvidenceFlush"}');
     if(!isIdle())return;
@@ -54,7 +55,7 @@ export async function preparePortraitSources(context:common.UIAbilityContext,job
     if(previous?.assetHash===input.assetHash&&previous.inputVersion===index.inputVersion){
       // Keep the completed report on a cache hit; finally must not overwrite it.
       report.status=previous.status;report.inputVersion=previous.inputVersion;report.selected=previous.selected;
-      report.analysed=previous.analysed;report.errors=previous.errors;return;
+      report.analysed=previous.analysed;report.errors=previous.errors;report.evaluations=previous.evaluations;return;
     }
     report.inputVersion=index.inputVersion;
     const evidenceDir=context.filesDir+'/portrait-evidence/'+input.captureId;
@@ -82,11 +83,17 @@ export async function preparePortraitSources(context:common.UIAbilityContext,job
         const faces=await vision.detect(pixel);report.analysed++;
         if(faces===null){report.status='BUDGET_OR_CAPTURE_PREEMPTED';break;}
         // No automatic identity swapping between multiple faces.
+        const evaluation:SourceEvaluation={frameKey:candidate.source.frameKey,faces:faces.length,reason:'FACE_COUNT'};
+        report.evaluations?.push(evaluation);
         if(faces.length!==1)continue;
         const face=faces[0];
+        evaluation.face=face;evaluation.reason='SOURCE_QUALITY';
         if(face.yaw===null||face.pitch===null||face.roll===null||face.probability<.9||face.width<160||
-          Math.abs(face.yaw)>12||Math.abs(face.pitch)>10||Math.abs(face.roll)>8||face.points.length!==5||
+          Math.abs(face.yaw)>15||Math.abs(face.pitch)>25||Math.abs(face.roll)>25||face.points.length!==5||
           (face.block!==null&&face.block!==-1&&face.block!==0))continue;
+        // Wider source pitch/roll only admits a navigation reference. The
+        // horizontal final render still must pass the original strict gate.
+        evaluation.reason='NAVIGATION_REFERENCE_REQUIRES_FINAL_VERIFICATION';
         const corners:PortraitFacePoint[]=[{x:face.left,y:face.top},{x:face.left+face.width,y:face.top},
           {x:face.left+face.width,y:face.top+face.height},{x:face.left,y:face.top+face.height}];
         observations.push({candidate,face,detectorWidth:size.width,detectorHeight:size.height,
