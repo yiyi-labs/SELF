@@ -16,6 +16,8 @@ import { UiText } from '../services/UiText';
 export struct CameraCaptureView {
  @Prop motion:boolean=true;
  @Prop language:string='zh';
+ @Prop portraitCaptureToken:number=0;
+ onPortraitCaptureReleased:(token:number)=>void=()=>{};
  @State status:string='';
  @State ready:boolean=false;
  @State busy:boolean=true;
@@ -245,6 +247,9 @@ export struct CameraCaptureView {
  }
  aboutToDisappear():void{
   this.expired=true;this.epoch++;clearTimeout(this.coverageTimer);clearTimeout(this.faceTimer);this.localGuide.stop();this.capture.dispose();
+  const token=this.portraitCaptureToken;
+  // Notify optional analysis only after the ORIGINAL guide/session teardown.
+  Promise.all([this.localGuide.stop(),this.capture.dispose()]).then(()=>this.onPortraitCaptureReleased(token)).catch(()=>{});
   if(this.hostContext&&!this.clipSaved){
    LocalReconstructionService.shared().abortCapture(this.hostContext).catch((e:Error)=>console.warn('SELF_ABORT_FAILED '+String(e)));
   }

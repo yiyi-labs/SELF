@@ -45,6 +45,7 @@ interface GsHistoryDisplay {groupId:string;label:string;items:GsHistoryItem[];ca
 export struct PersonalPortraitEditor {
   @Prop gaussianPath:string='';
   @Prop viewPath:string='';
+  @Prop preparePortrait:boolean=true;
   @Prop assetId:string='';
   @Prop language:string='zh';
   @Prop @Watch('cloudAccessChanged') cloudEnabled:boolean=false;
@@ -54,6 +55,7 @@ export struct PersonalPortraitEditor {
   onReady:()=>void=()=>{};
   onFailure:(message:string)=>void=()=>{};
   onInteraction:()=>void=()=>{};
+  onCaptionSuppress:(suppressed:boolean)=>void=()=>{};
   onEnableCloud:()=>boolean=()=>false;
   onDeclineCloud:()=>void=()=>{};
   onBackgroundTone:(light:boolean)=>void=()=>{};
@@ -101,7 +103,7 @@ export struct PersonalPortraitEditor {
   @State ready:boolean=false;
   @State actionsRevealed:boolean=false;
   private actionsRevealTimer:number=-1;
-  @State tool:string='move';
+  @State @Watch('syncCaptionSuppression') tool:string='move';
   @State toolPressed:boolean=false;
   @State bubble:boolean=false;
   @State selected:boolean=false;
@@ -112,7 +114,7 @@ export struct PersonalPortraitEditor {
   @State applied:boolean=false;
   @State comparing:boolean=false;
   @State keyboardOpen:boolean=false;
-  @State historyOpen:boolean=false;
+  @State @Watch('syncCaptionSuppression') historyOpen:boolean=false;
   @State historyPressed:boolean=false;
   @State libraryOpen:boolean=false;
   @State expandedCareGroup:string='';
@@ -472,6 +474,7 @@ export struct PersonalPortraitEditor {
     this.getUIContext().animateTo({duration:200,curve:Curve.EaseOut},()=>{this.tool='lasso';this.bubble=false;});
     this.command('ARM_APPEND');this.onInteraction();
   }
+  private syncCaptionSuppression():void{this.onCaptionSuppress(this.historyOpen||this.tool==='lasso');}
   private toggleTool():void{
     if(!this.ready||this.waiting)return;
     if(this.comparing)this.previewHistory('');
@@ -661,7 +664,7 @@ export struct PersonalPortraitEditor {
 
   build(){
     Stack(){
-      GaussianPortraitSurface({gaussianPath:this.gaussianPath,viewPath:this.viewPath,editCommand:this.editCommand,language:this.language,
+      GaussianPortraitSurface({gaussianPath:this.gaussianPath,viewPath:this.viewPath,editCommand:this.editCommand,language:this.language,preparePortrait:this.preparePortrait,
         onReady:()=>this.viewerReady(),onFailure:(message:string)=>{this.waiting=false;this.onFailure(message);},
         onEditFailure:(message:string)=>{if(this.pendingObservationQuote){
           const quote=this.pendingObservationQuote,messageId=this.pendingObservationMessageId;
