@@ -99,7 +99,7 @@ struct Recording {
 };
 std::unique_ptr<Recording> recording;
 
-Json detect(const std::vector<uint8_t>& rgba, int width, int height, int& rawFaces, int& peakScore) {
+Json detect(const std::vector<uint8_t>& rgba, int width, int height, int& rawFaces, int& peakScore, int minScore = 80) {
     // Preserve aspect ratio; bounded CPU inference. No identity embeddings or network.
     // Keep finer facial detail for five-point fitting without feeding the
     // full 960 px analysis frame through the CPU detector on every pass.
@@ -118,7 +118,10 @@ Json detect(const std::vector<uint8_t>& rgba, int width, int height, int& rawFac
     if (result) for (int i = 0; i < std::min(result[0], 32); ++i) {
         const short* p = reinterpret_cast<const short*>(buffer + 4) + i * FACEDETECTION_RESULT_STRIDE_SHORTS;
         peakScore = std::max(peakScore, int(p[0]));
-        if (p[0] < 80 || p[3] < 20 || p[4] < 20) continue;
+        // minScore defaults to the capture-verified 80; viewer snapshot
+        // detection passes a measured lower gate (GS renders score 22-63 on
+        // true faces - device evidence 2026-10-06) via the request.
+        if (p[0] < minScore || p[3] < 20 || p[4] < 20) continue;
         Json landmarks = Json::array();
         for (int k = 0; k < 5; ++k) landmarks.push_back({{"x", double(p[5 + 2 * k]) / w}, {"y", double(p[6 + 2 * k]) / h}});
         faces.push_back({{"confidence", p[0] / 100.0}, {"x", double(p[1]) / w}, {"y", double(p[2]) / h}, {"width", double(p[3]) / w}, {"height", double(p[4]) / h}, {"landmarks", landmarks}});
@@ -158,7 +161,8 @@ nlohmann::json cameraProcess(const Json& request, const std::vector<uint8_t>& rg
     auto start = std::chrono::steady_clock::now();
     if (request.value("record", false)) { check(recording != nullptr, "Capture session ended"); recording->frame(rgba, w, h, request.at("timestamp")); }
     int rawFaces = 0, peakScore = 0;
-    Json faces = request.value("detect", true) ? detect(rgba, w, h, rawFaces, peakScore) : Json::array();
+    const int minScore = request.value("minScore", 80);
+    Json faces = request.value("detect", true) ? detect(rgba, w, h, rawFaces, peakScore, minScore) : Json::array();
     return {{"faces", faces}, {"rawFaces", rawFaces}, {"peakScore", peakScore}, {"processingMs", std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count()}, {"frames", recording ? recording->frames : 0}};
 }
 }

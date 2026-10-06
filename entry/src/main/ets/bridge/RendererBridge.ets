@@ -8,6 +8,7 @@ export interface GsViewSnapshot {
 }
 export interface MessagePayload {
   action?:string;
+  peakScore?:number;
   serial?:number;
   preset?:string;
   strength?:number;
@@ -39,6 +40,16 @@ export interface MessagePayload {
   webgl2?: boolean;
   light?: boolean;
   gsView?: GsViewSnapshot;
+  snapshotId?: string;
+  faces?: GsFaceBox[];
+  portraitView?: Record<string, Object>;
+}
+/** Device-local face detection result on a viewer-rendered snapshot
+ *  (normalized coordinates, five landmarks, same contract as capture). */
+export interface GsFacePoint { x: number; y: number; }
+export interface GsFaceBox {
+  x: number; y: number; width: number; height: number;
+  confidence?: number; landmarks?: GsFacePoint[];
 }
 export interface GsRenderLayer {maskBase64:string;preset:string;strength:number;}
 export interface RenderOperation {
