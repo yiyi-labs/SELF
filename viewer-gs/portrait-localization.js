@@ -5,12 +5,15 @@ const median=v=>v.slice().sort((a,b)=>a-b)[Math.floor(v.length/2)];
 const sub=(a,b)=>add(a,scale(b,-1));
 
 // Keep the vendor's fixed identities; never relabel a failed/upside-down face.
-export function usableObservation(face,width,height,{final=false,staticView=false}={}) {
+export function usableObservation(face,width,height,{final=false,staticView=false,navigationReference=false,pitchFallback=false}={}) {
   if(!face||face.landmarks?.length!==5)return false;
   if(![face.x,face.y,face.width,face.height,face.yaw,face.pitch,face.roll].every(Number.isFinite))return false;
   if(face.width*width<(final?160:45)||face.height*height<45)return false;
   if(face.x<.01||face.y<.01||face.x+face.width>.99||face.y+face.height>.99)return false;
-  if(Math.abs(face.yaw)>(staticView?22:12)||Math.abs(face.pitch)>10||(!final&&Math.abs(face.roll)>25))return false;
+  // A source-verified horizontal seed can see a face off-axis. It supplies
+  // rays for local geometry only; final framing must still pass the strict gate.
+  const pitchLimit=(navigationReference&&!final)||(final&&pitchFallback)?25:10;
+  if(Math.abs(face.yaw)>(staticView?22:12)||Math.abs(face.pitch)>pitchLimit||(!final&&Math.abs(face.roll)>25))return false;
   const p=face.landmarks;
   if(p.some(q=>![q.x,q.y].every(Number.isFinite)||q.x<face.x||q.x>face.x+face.width||q.y<face.y||q.y>face.y+face.height))return false;
   const eyes=(p[0].y+p[1].y)/2,mouth=(p[3].y+p[4].y)/2;
@@ -45,12 +48,13 @@ export function fitStaticLandmarks(observations) {
   return {points,evidence};
 }
 
-export function localFaceGeometry(points,reference,data,viewport,{preserveSourceHeight=false}={}) {
+export function localFaceGeometry(points,reference,data,viewport,{preserveSourceHeight=false,useNoseHeight=false}={}) {
   const eyeDistance=len(sub(points[1],points[0]));
   if(!(eyeDistance>1e-7))return {error:'LOCAL_SUPPORT_UNKNOWN'};
   // A face-surface anchor, never an invented back-of-head centre.
   let anchor=scale(points.slice(0,3).reduce((a,p)=>add(a,p),[0,0,0]),1/3);
   const worldUp=norm(reference.snap.camera.up);
+  if(useNoseHeight)anchor=add(anchor,scale(worldUp,dot(points[2],worldUp)-dot(anchor,worldUp)));
   if(preserveSourceHeight){
     // Keep the elevation that the horizontal source view actually verified.
     // Bound it by measured eye/mouth support; never invent a face distance or
@@ -100,6 +104,36 @@ export function localFaceGeometry(points,reference,data,viewport,{preserveSource
   return {pivot:anchor,front,up,headHalf:half,eyeDistance,fitDistance:fit.r,
     fitFovY:60,fitAspect:viewport.width/viewport.height,fitMeasured:fit.measured,
     framingSource:'face-only',localSupport:{nearest,eyeDistance,supportedLandmarks:[0,1,2]},bounds:corners};
+}
+
+// One small vertical orbit on the existing local face envelope. The direction
+// comes from independently reconstructed eye/mouth support, never phone pose
+// or a vendor Euler sign. Both camera endpoints share a circle; its optical
+// axis stays horizontal by moving the aim height together with the camera.
+export function localVerticalArc(geometry,points,viewport) {
+  if(points.length!==5||!geometry.bounds?.length)return null;
+  const {pivot,front,up,fitDistance:r}=geometry;
+  const eyes=scale(add(points[0],points[1]),.5),mouth=scale(add(points[3],points[4]),.5);
+  let normal=cross(sub(points[1],points[0]),sub(eyes,mouth));
+  if(len(normal)<geometry.eyeDistance*geometry.eyeDistance*.05)return null;
+  normal=norm(normal);if(dot(normal,front)<0)normal=scale(normal,-1);
+  const cap=10*Math.PI/180;
+  let angle=Math.max(-cap,Math.min(cap,Math.atan2(dot(normal,up),dot(normal,front))));
+  const heights=points.map(p=>dot(sub(p,pivot),up));
+  const shift=Math.max(Math.min(...heights),Math.min(Math.max(...heights),r*Math.sin(angle)));
+  angle=Math.asin(Math.max(-1,Math.min(1,shift/r)));
+  if(!Number.isFinite(angle)||Math.abs(angle)<Math.PI/360)return null;
+  const target=add(pivot,scale(up,shift)),distance=r*Math.cos(angle);
+  const half={...geometry.headHalf,u:Math.max(...geometry.bounds.map(p=>Math.abs(dot(sub(p,target),up))))};
+  const tangent=Math.tan(geometry.fitFovY*Math.PI/360),depth=distance-half.f;
+  const measured={heightFraction:half.u/(depth*tangent),widthFraction:half.x/(depth*tangent*viewport.width/viewport.height)};
+  // A bounded local adjustment may use the reserved image margin. This is
+  // still face-only support; the actual final render must pass all visibility,
+  // pose and reprojection checks before any profile can be saved.
+  if(!(depth>0)||measured.heightFraction>.67||measured.widthFraction>.90)return null;
+  return {...geometry,pivot:target,fitDistance:distance,headHalf:half,fitMeasured:measured,
+    navigationArc:{center:pivot.slice(),radius:r,angleDegrees:angle*180/Math.PI,
+      start:add(pivot,scale(front,r)),end:add(target,scale(front,distance))}};
 }
 
 // Exposure/structure checks retain absolute contrast; normalized correlation

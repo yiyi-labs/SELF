@@ -116,11 +116,13 @@ async function start(){
       // camera cannot travel into the head; sceneFar keeps the whole captured
       // room reachable. New profiles bypass BOTH legacy quirks (the 1.36
       // opening multiplier and the recordedFov aim offset).
-      const validPortrait=p=>{
+      const validPortrait=(p,allowPitchLimited=false)=>{
         if(!p||p.version!==2)return false;
         // Only marker-verified profiles from the render-contract resolver apply;
         // legacy unverified v2 blocks are ignored (the host backs them up).
-        if(p.verified!==true||p.resolverVersion!==2||!p.renderContractId)return false;
+        const safePitchFallback=allowPitchLimited&&p.verified===false&&p.pitchLimited===true&&
+          p.confidence==='visible-face-pitch-limited'&&p.attemptVersion===view.portraitAttemptVersion;
+        if((p.verified!==true&&!safePitchFallback)||p.resolverVersion!==2||!p.renderContractId)return false;
         if(p.assetHash!==view.assetSha256)return false;
         if(p.sourceKind==='capture-reference'&&p.inputVersion!==view.portraitInputVersion)return false;
         if(p.configHash!==PORTRAIT_CONFIG||p.modelTransformHash!=='identity-ply-v1')return false;
@@ -166,6 +168,7 @@ async function start(){
         return true;
       };
       if(validPortrait(view.portraitView))applyPortraitProfile(view.portraitView);
+      else if(validPortrait(view.portraitFallback,true))applyPortraitProfile(view.portraitFallback);
       pivotGoal=target.slice();
       // One opening decision. Keep the original loading state until the real
       // main-camera frame; expiry or input permanently closes auto-application.
@@ -597,6 +600,7 @@ async function start(){
           window.__selfPortraitAttemptAck=payload=>{if(payload.focusRunId!==focusRunId)return;
             clearTimeout(timer);window.__selfPortraitAttemptAck=null;resolve(payload.busy!==true);};
           send('GS_PREPARATION_STARTED',{focusRunId,text:JSON.stringify({assetHash:view.assetSha256,
+              attemptVersion:view.portraitAttemptVersion||'',
             configHash:PORTRAIT_CONFIG,inputVersion:view.portraitInputVersion||'',resolverVersion:2,verified:false,reason:'ATTEMPT_STARTED',startedAt:Date.now()})});
         });
         admitted.then(ok=>ok?runPortraitFocus({app,mainCamera:camera,data,view,identity,viewport:{width:rect.width,height:rect.height},
@@ -606,16 +610,17 @@ async function start(){
             if(!result||result.error){
               console.warn('SELF_GS_PORTRAIT_FOCUS_FAIL '+JSON.stringify(result||{error:'none'}));
               send('GS_PREPARATION_FINISHED',{text:JSON.stringify({assetHash:view.assetSha256,configHash:PORTRAIT_CONFIG,
+                  attemptVersion:view.portraitAttemptVersion||'',
                 inputVersion:view.portraitInputVersion||'',resolverVersion:2,verified:false,reason:result?.error||'UNKNOWN',finishedAt:Date.now()})});
               finishOpening();
               return;
             }
-            if(result.verified!==true){
+            if(result.verified!==true&&result.pitchLimited!==true){
               console.warn('SELF_GS_PORTRAIT_FOCUS_UNVERIFIED '+JSON.stringify({stage:result.stage,detail:result.detail}));
               finishOpening();
               return;
             }
-            console.info('SELF_GS_PORTRAIT_FOCUS_OK '+JSON.stringify(
+            console.info((result.verified?'SELF_GS_PORTRAIT_FOCUS_OK ':'SELF_GS_PORTRAIT_PITCH_FALLBACK ')+JSON.stringify(
               {confidence:result.confidence,contract:result.renderContractId,
                 fit:Math.round(result.fitDistance*1e4)/1e4,
                 measuredH:Math.round(result.fitMeasured.heightFraction*1000)/1000,
@@ -623,8 +628,8 @@ async function start(){
                 stability:result.stability,verify:{ok:result.verify.ok,faceWidthPx:result.verify.faceWidthPx},
                 stats:result.stats}));
             const compact=compactProfile(result);
-            send('GS_PROFILE',{portraitView:compact,focusRunId});
-            if(!userTouched&&!openingDecided&&performance.now()<openingDeadline&&validPortrait(compact)&&
+            send(result.verified?'GS_PROFILE':'GS_PITCH_FALLBACK',{portraitView:compact,focusRunId});
+            if(!userTouched&&!openingDecided&&performance.now()<openingDeadline&&validPortrait(compact,true)&&
               Math.abs(canvas.getBoundingClientRect().width/Math.max(1,canvas.getBoundingClientRect().height)-compact.fitAspect)<.001){
               applyPortraitProfile(compact);
               // Confirm one real main-screen frame at the new framing before

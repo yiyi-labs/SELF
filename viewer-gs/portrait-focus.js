@@ -57,6 +57,7 @@ export function handleDetectResult(payload){
     return;
   }
   entry.resolve({snapshotId:id.snapshotId,
+    detectionError:payload.detectionError,
     faces:Array.isArray(payload.faces)?payload.faces:[],
     rawFaces:Number.isFinite(payload.rawFaces)?payload.rawFaces:0,
     peakScore:Number.isFinite(payload.peakScore)?payload.peakScore:0,
@@ -336,8 +337,8 @@ export async function runPortraitFocus(env){
  *  digits never collapse small model scales to zero). */
 export function compactProfile(profile){
   const r3=v=>v.map(x=>sig(x,6));
-  return {version:2,resolverVersion:2,verified:profile.verified===true,
-    configHash:profile.configHash,modelTransformHash:profile.modelTransformHash,
+    return {version:2,resolverVersion:2,verified:profile.verified===true,pitchLimited:profile.pitchLimited===true,
+      configHash:profile.configHash,modelTransformHash:profile.modelTransformHash,attemptVersion:profile.attemptVersion,
     cameraContractId:profile.cameraContractId,sourceKind:profile.sourceKind,
     framingSource:profile.framingSource,createdAt:Date.now(),
     inputVersion:profile.inputVersion,referenceFrameKey:profile.referenceFrameKey,

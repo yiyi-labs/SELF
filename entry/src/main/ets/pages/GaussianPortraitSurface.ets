@@ -13,6 +13,7 @@ interface PendingDetect {snapshotId:string;width:number;height:number;
   focusRunId:string;transferId:string;cameraKey:string;layoutId:string;}
 interface ProfileSidecar {schemaVersion:number;savedAt:number;assetId:string;
   focusRunId:string;viewer:string;portraitView:Record<string,Object>;}
+const PORTRAIT_ATTEMPT_VERSION:string='source-reference-r4-pitch-fallback-20261006';
 
 /** App-private 3DGS bytes served only to the bundled, offline viewer. */
 @Component
@@ -130,7 +131,7 @@ export struct GaussianPortraitSurface {
     }catch(error){
       console.error('SELF_GS_SNAPSHOT_DETECT_FAILED '+String(error));
       try{this.bridge.send('DETECT_RESULT',{snapshotId:pending.snapshotId,
-        focusRunId:pending.focusRunId,transferId:pending.transferId,faces:[]});}catch(_){}
+        focusRunId:pending.focusRunId,transferId:pending.transferId,detectionError:String(error),faces:[]});}catch(_){}
     }finally{
       if(pixel){try{await pixel.release();}catch(error){console.warn('SELF_PORTRAIT_PIXEL_RELEASE '+String(error));}}
       this.detectBusy=false;
@@ -206,7 +207,7 @@ export struct GaussianPortraitSurface {
           let previousSameAsset:boolean=false;
           if(fs.accessSync(attemptPath)){
             try{const previous=JSON.parse(fs.readTextSync(attemptPath)) as Record<string,Object>;
-              previousSameAsset=previous['assetHash']===view['assetSha256']&&String(previous['inputVersion']||'')===this.portraitInputVersion(String(view['assetSha256']));}catch(_){}
+              previousSameAsset=previous['assetHash']===view['assetSha256']&&String(previous['inputVersion']||'')===this.portraitInputVersion(String(view['assetSha256']))&&previous['attemptVersion']===PORTRAIT_ATTEMPT_VERSION;}catch(_){}
           }
           if(attempt['assetHash']===view['assetSha256']&&(!previousSameAsset||diagnostic)){
             this.writeTextAtomic(attemptPath,message.payload.text);accepted=true;
@@ -257,6 +258,17 @@ export struct GaussianPortraitSurface {
         }catch(_){} // optional persistence never changes MODEL_READY
         return;
       }
+      if(message.type==='GS_PITCH_FALLBACK'){
+        try{
+          const fallback=message.payload.portraitView as Record<string,Object>|undefined;
+          const view=JSON.parse(fs.readTextSync(this.viewPath)) as Record<string,Object>;
+          if(fallback&&fallback['verified']===false&&fallback['pitchLimited']===true&&fallback['resolverVersion']===2&&
+             fallback['assetHash']===view['assetSha256']&&fallback['attemptVersion']===PORTRAIT_ATTEMPT_VERSION){
+            this.writeTextAtomic(this.viewPath.substring(0,this.viewPath.lastIndexOf('/'))+'/portrait.fallback.json',JSON.stringify(fallback));
+          }
+        }catch(_){}
+        return;
+      }
       if(message.type==='GS_SELECTION'&&message.payload.count!==undefined&&message.payload.total!==undefined&&
         message.payload.x!==undefined&&message.payload.y!==undefined)
         this.selection={regionId:message.payload.regionId||'gs-selected',count:message.payload.count,total:message.payload.total,x:message.payload.x,y:message.payload.y};
@@ -304,6 +316,15 @@ export struct GaussianPortraitSurface {
       if(isView){
         const diagnostic=JSON.parse(fs.readTextSync(path)) as Record<string,Object>;
         diagnostic['portraitPreparation']=this.preparePortrait;
+        diagnostic['portraitAttemptVersion']=PORTRAIT_ATTEMPT_VERSION;
+        try{
+          const fallbackPath=path.substring(0,path.lastIndexOf('/'))+'/portrait.fallback.json';
+          if(fs.accessSync(fallbackPath)&&fs.statSync(fallbackPath).size<=4096){
+            const fallback=JSON.parse(fs.readTextSync(fallbackPath)) as Record<string,Object>;
+            if(fallback['assetHash']===diagnostic['assetSha256']&&fallback['attemptVersion']===PORTRAIT_ATTEMPT_VERSION)
+              diagnostic['portraitFallback']=fallback;
+          }
+        }catch(_){}
           const source=this.portraitSources(String(diagnostic['assetSha256']));
           if(source)diagnostic['portraitSources']=source;
           diagnostic['portraitInputVersion']=this.portraitInputVersion(String(diagnostic['assetSha256']));
@@ -312,7 +333,7 @@ export struct GaussianPortraitSurface {
           const attemptPath=path.substring(0,path.lastIndexOf('/'))+'/portrait.attempt.json';
           try{if(fs.accessSync(attemptPath)){
             const attempt=JSON.parse(fs.readTextSync(attemptPath)) as Record<string,Object>;
-            if(attempt['assetHash']===diagnostic['assetSha256']&&String(attempt['inputVersion']||'')===diagnostic['portraitInputVersion'])
+            if(attempt['assetHash']===diagnostic['assetSha256']&&String(attempt['inputVersion']||'')===diagnostic['portraitInputVersion']&&attempt['attemptVersion']===PORTRAIT_ATTEMPT_VERSION)
               diagnostic['portraitPreparation']=false;
           }}catch(_){} // optional/cache corruption cannot hide a valid model
         }

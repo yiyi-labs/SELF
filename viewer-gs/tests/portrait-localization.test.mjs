@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { usableObservation,fitStaticLandmarks,localFaceGeometry,facePatchEvidence } from '../portrait-localization.js';
+import { usableObservation,fitStaticLandmarks,localFaceGeometry,localVerticalArc,facePatchEvidence } from '../portrait-localization.js';
 import { add,scale,norm,dot,cross } from '../portrait-camera-math.js';
 
 const face={x:.2,y:.2,width:.6,height:.6,yaw:0,pitch:0,roll:0,block:0,
@@ -29,6 +29,15 @@ test('static fit requires an independent observation with strict reprojection',(
   assert.equal(good.error,undefined);assert.ok(good.points.every((p,i)=>Math.hypot(...add(p,scale(points[i],-1)))<1e-6));
   observations[3].face.landmarks[2].y+=.1;
   assert.equal(fitStaticLandmarks(observations).error,'STATIC_REPROJECTION_FAILED');
+});
+
+test('source navigation pitch tolerance never relaxes final or unsourced acceptance',()=>{
+  const seed={...face,pitch:19};
+  assert.equal(usableObservation(seed,1280,1280),false);
+  assert.equal(usableObservation(seed,1280,1280,{navigationReference:true}),true);
+  assert.equal(usableObservation(seed,1280,1280,{staticView:true,navigationReference:true}),true);
+  assert.equal(usableObservation(seed,1280,1280,{final:true,navigationReference:true}),false);
+  assert.equal(usableObservation({...seed,pitch:26},1280,1280,{navigationReference:true}),false);
 });
 test('face geometry requires actual distributed PLY support and records face-only limits',()=>{
   const data={getProp:name=>points.map(p=>p[['x','y','z'].indexOf(name)])};
@@ -59,4 +68,48 @@ test('source close view preserves a measured reference height without camera til
     assert.ok(Math.abs(good.pivot[1]-Math.max(-.03,Math.min(.03,height)))<1e-9);
     assert.ok(Math.abs(dot(good.front,good.up))<1e-9);
   }
+});
+
+test('local alternate uses the measured nose height and recomputes its horizontal FOV fit',()=>{
+  const data={getProp:name=>points.map(p=>p[['x','y','z'].indexOf(name)])};
+  const good=localFaceGeometry(points,observation([0,.3,.6]),data,{width:500,height:1000},{useNoseHeight:true});
+  assert.equal(good.error,undefined);assert.equal(good.pivot[1],points[2][1]);
+  assert.equal(good.front[1],0);assert.deepEqual(good.up,[0,1,0]);
+  assert.ok(good.fitMeasured.heightFraction<=.551&&good.fitMeasured.widthFraction<=.821);
+});
+
+test('vertical refinement moves on a small circle, remains horizontal and is invariant to model scale/location/yaw',()=>{
+  for(const sign of [-1,1])for(const sceneScale of [.1,1,10])for(const yaw of [0,.7]){
+    const tilt=sign*.3;
+    const transform=p=>[7+sceneScale*(p[0]*Math.cos(yaw)+p[2]*Math.sin(yaw)),
+      -3+sceneScale*p[1],2+sceneScale*(-p[0]*Math.sin(yaw)+p[2]*Math.cos(yaw))];
+    const modelPoints=points.map(p=>transform([p[0],p[1]*Math.cos(tilt)-p[2]*Math.sin(tilt),p[1]*Math.sin(tilt)+p[2]*Math.cos(tilt)]));
+    const pivot=transform([0,0,0]),front=[Math.sin(yaw),0,Math.cos(yaw)];
+    const bounds=[[-.07,-.08,0],[-.07,.08,0],[.07,-.08,0],[.07,.08,0]].map(transform);
+    const g={pivot,front,up:[0,1,0],fitDistance:.65*sceneScale,eyeDistance:.06*sceneScale,fitFovY:60,
+      headHalf:{x:.07*sceneScale,u:.08*sceneScale,f:.02*sceneScale},bounds};
+    const arc=localVerticalArc(g,modelPoints,{width:500,height:1000});assert.ok(arc);
+    const a=arc.navigationArc;
+    for(const p of [a.start,a.end])assert.ok(Math.abs(Math.hypot(...add(p,scale(a.center,-1)))-a.radius)<1e-9);
+    assert.ok(Math.abs(a.angleDegrees)<=10.000001&&Math.abs(a.angleDegrees)>=.5);
+    assert.ok(Math.abs(a.end[1]-a.start[1])>sceneScale*.001,'camera must move, not rotate in place');
+    assert.equal(a.end[1],arc.pivot[1]);assert.deepEqual(arc.up,[0,1,0]);assert.deepEqual(arc.front,front);
+    assert.ok(arc.pivot[1]>=Math.min(...modelPoints.map(p=>p[1]))-1e-9&&arc.pivot[1]<=Math.max(...modelPoints.map(p=>p[1]))+1e-9);
+  }
+});
+
+test('pitch-only fallback retains final visibility restrictions without pretending to be frontal',()=>{
+  const tilted={...face,pitch:19};
+  assert.equal(usableObservation(tilted,1280,1280,{final:true}),false);
+  assert.equal(usableObservation(tilted,1280,1280,{final:true,pitchFallback:true}),true);
+  for(const patch of [{yaw:20},{pitch:null},{block:1},{x:-.1},{pitch:26}])
+    assert.equal(usableObservation({...tilted,...patch},1280,1280,{final:true,pitchFallback:true}),false);
+});
+
+test('vertical refinement rejects an unmeasurable plane or an envelope that would exceed the image',()=>{
+  const g={pivot:[0,0,0],front:[0,0,1],up:[0,1,0],fitDistance:.1,eyeDistance:.06,fitFovY:60,
+    headHalf:{x:.3,u:.3,f:.02},bounds:[[-.3,-.3,0],[.3,.3,0]]};
+  assert.equal(localVerticalArc(g,Array(5).fill([0,0,0]),{width:500,height:1000}),null);
+  const tilted=points.map(p=>[p[0],p[1],p[2]+p[1]*.3]);
+  assert.equal(localVerticalArc(g,tilted,{width:500,height:1000}),null);
 });

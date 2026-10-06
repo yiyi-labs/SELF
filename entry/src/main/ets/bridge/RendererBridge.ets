@@ -52,6 +52,7 @@ export interface MessagePayload {
   rawFaces?: number;
   minScoreUsed?: number;
   layoutId?: string;
+  detectionError?:string;
   portraitView?: Record<string, Object>;
   yaw?:number|null;
   pitch?:number|null;

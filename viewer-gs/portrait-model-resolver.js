@@ -1,5 +1,5 @@
 import { add,scale,norm,cross,dot,len } from './portrait-camera-math.js';
-import { PORTRAIT_CONFIG,usableObservation,fitStaticLandmarks,localFaceGeometry,facePatchEvidence } from './portrait-localization.js';
+import { PORTRAIT_CONFIG,usableObservation,fitStaticLandmarks,localFaceGeometry,localVerticalArc,facePatchEvidence } from './portrait-localization.js';
 import { sourceCamera,SOURCE_CAMERA_ADAPTER } from './portrait-source-camera.js';
 const rotate=(v,axis,t)=>add(add(scale(v,Math.cos(t)),scale(cross(axis,v),Math.sin(t))),scale(axis,dot(axis,v)*(1-Math.cos(t))));
 
@@ -16,6 +16,8 @@ export async function resolveModelPortrait(env,{SnapshotRig,requestDetection,fnv
     if(!available())throw new Error('PORTRAIT_BUDGET');
     detects++;
     const det=await requestDetection(env,snap,snap.rgba);
+    if(det.detectionError)throw new Error(det.detectionError);
+    if(det.timeout)throw new Error('DETECTION_TIMEOUT');
     if(det.fnv!==fnv1a32(snap.rgba)||!det.layoutId)throw new Error('SNAPSHOT_IDENTITY_MISMATCH');
     if(det.faces?.length!==1)return {snap,face:null};
     return {snap,face:det.faces[0],adapter:makeProject(snap,contract.rowOrder)};
@@ -47,7 +49,7 @@ export async function resolveModelPortrait(env,{SnapshotRig,requestDetection,fnv
         const o=await observe({...camera,up:[0,1,0],target:add(camera.pos,level),
           id:env.focusRunId+'-source-level',cameraKey:camera.frameKey+'-level'});
         evidence.references.push({sourceLevel:camera.frameKey,face:o.face});
-        if(o.face&&usableObservation(o.face,o.snap.width,o.snap.height)){
+        if(o.face&&usableObservation(o.face,o.snap.width,o.snap.height,{navigationReference:true})){
           reference=o;sourceBinding={inputVersion:env.view.portraitInputVersion,referenceFrameKey:camera.frameKey,
             refinedCameraKey:String(camera.refinedIndex),adapterVersion:SOURCE_CAMERA_ADAPTER};break;
         }
@@ -81,35 +83,65 @@ export async function resolveModelPortrait(env,{SnapshotRig,requestDetection,fnv
       const delta=scale(right,offset);
       const o=await observe({id:env.focusRunId+'-static-'+observations.length,cameraKey:'static-'+offset,
         pos:add(reference.snap.camera.pos,delta),target:add(aim,delta),up,width:1280,height:1280});
-      if(!o.face||!usableObservation(o.face,o.snap.width,o.snap.height,{staticView:true}))return {error:'STATIC_SUBJECT_UNKNOWN'};
+      if(!o.face||!usableObservation(o.face,o.snap.width,o.snap.height,{staticView:true,navigationReference:!!sourceBinding}))return {error:'STATIC_SUBJECT_UNKNOWN'};
       observations.push(o);
     }
     const triangulation=fitStaticLandmarks(observations);
     evidence.triangulation=triangulation;
     if(triangulation.error)return triangulation;
-    const geometry=localFaceGeometry(triangulation.points,reference,env.data,env.viewport,{preserveSourceHeight:!!sourceBinding});
+    let geometry=localFaceGeometry(triangulation.points,reference,env.data,env.viewport,{preserveSourceHeight:!!sourceBinding});
     evidence.geometry=geometry;
     if(geometry.error)return geometry;
     const aspect=env.viewport.width/env.viewport.height;
     const width=Math.round(1280*Math.min(1,aspect)),height=Math.round(1280/Math.max(1,aspect));
-    const final=await observe({id:env.focusRunId+'-verify',cameraKey:'final-face-only',
-      pos:add(geometry.pivot,scale(geometry.front,geometry.fitDistance)),target:geometry.pivot,up:geometry.up,aspect,width,height});
+    const verifyView=g=>observe({id:env.focusRunId+'-verify-'+detects,cameraKey:'final-face-only',
+      pos:add(g.pivot,scale(g.front,g.fitDistance)),target:g.pivot,up:g.up,aspect,width,height});
+    let final=await verifyView(geometry);
+    const assess=o=>{
+      if(!o.face||!usableObservation(o.face,width,height,{final:true,pitchFallback:true}))return null;
+      const patches=facePatchEvidence(o.snap,o.face);
+      const errors=triangulation.points.map((p,i)=>{
+        const q=o.adapter.project(p),landmark=o.face.landmarks[i];
+        return q.front?Math.hypot(q.px-landmark.x*width,q.py-landmark.y*height):Infinity;
+      });
+      const tolerance=Math.max(4,o.face.width*width*.03);
+      const complete=o.face.x>.03&&o.face.y>.03&&o.face.x+o.face.width<.97&&o.face.y+o.face.height<.97;
+      if(!complete||patches.some(p=>!p.pass)||errors.some(e=>e>tolerance))return null;
+      return {patches,errors,tolerance,complete,pose:{yaw:o.face.yaw,pitch:o.face.pitch,roll:o.face.roll,block:o.face.block}};
+    };
+    let best=null;
+    const retain=()=>{const check=assess(final);if(check&&(!best||Math.abs(final.face.pitch)<Math.abs(best.final.face.pitch)))
+      best={geometry,final,check};};
+    retain();
+    // At most one reference-local alternate: the independently triangulated
+    // nose height, with a new FOV fit. No vendor Euler -> world rotation,
+    // fixed distance, camera tilt or scene search. The same final gate applies.
+    if(sourceBinding&&final.face&&!usableObservation(final.face,width,height,{final:true})&&
+       usableObservation(final.face,width,height,{navigationReference:true})&&available()){
+      const alternate=localFaceGeometry(triangulation.points,reference,env.data,env.viewport,{useNoseHeight:true});
+      if(!alternate.error&&len(add(alternate.pivot,scale(geometry.pivot,-1)))>geometry.eyeDistance*.05){
+        evidence.firstVerify={face:final.face,geometry};
+        geometry=alternate;evidence.geometry=geometry;
+        try{final=await verifyView(geometry);retain();}catch(error){evidence.adjustmentError=String(error);}
+      }
+    }
+    if(final.face&&Math.abs(final.face.pitch)>10&&
+       usableObservation(final.face,width,height,{navigationReference:true})&&available()){
+      const arc=localVerticalArc(geometry,triangulation.points,env.viewport);
+      if(arc){
+        evidence.beforeArc={face:final.face,geometry};geometry=arc;evidence.geometry=geometry;
+        try{final=await verifyView(geometry);retain();}catch(error){evidence.arcError=String(error);}
+      }
+    }
     evidence.verify={face:final.face};
-    if(!final.face||!usableObservation(final.face,width,height,{final:true}))return {error:'CLOSE_VIEW_NOT_FRONTAL'};
-    const patches=facePatchEvidence(final.snap,final.face);
-    const errors=triangulation.points.map((p,i)=>{
-      const q=final.adapter.project(p),landmark=final.face.landmarks[i];
-      return q.front?Math.hypot(q.px-landmark.x*width,q.py-landmark.y*height):Infinity;
-    });
-    const tolerance=Math.max(4,final.face.width*width*.03);
-    const complete=final.face.x>.03&&final.face.y>.03&&final.face.x+final.face.width<.97&&final.face.y+final.face.height<.97;
-    evidence.verify={patches,errors,tolerance,complete,pose:{yaw:final.face.yaw,pitch:final.face.pitch,roll:final.face.roll,block:final.face.block}};
-    if(!complete||patches.some(p=>!p.pass)||errors.some(e=>e>tolerance))return {error:'VIEW_QUALITY_LIMITED'};
-    return {...geometry,verified:true,resolverVersion:2,configHash:PORTRAIT_CONFIG,
+    if(!best)return {error:'CLOSE_VIEW_NOT_CONFIRMED'};
+    ({geometry,final}=best);evidence.geometry=geometry;evidence.verify=best.check;
+    const verified=usableObservation(final.face,width,height,{final:true});
+    return {...geometry,verified,pitchLimited:!verified,attemptVersion:env.view.portraitAttemptVersion,resolverVersion:2,configHash:PORTRAIT_CONFIG,
       modelTransformHash:'identity-ply-v1',cameraContractId:contract.id,renderContractId:contract.id,
       ...sourceBinding,assetHash:env.view.assetSha256,sourceKind:sourceBinding?'capture-reference':'model-space-fallback',sceneR:env.view.sceneRadius||savedRange,
       visibilityEvidence:evidence.verify,verify:{ok:true,faceWidthPx:final.face.width*width},
-      confidence:'restricted-face-only',stats:{detects,elapsedMs:Math.round(performance.now()-started)}};
+      confidence:verified?'restricted-face-only':'visible-face-pitch-limited',stats:{detects,elapsedMs:Math.round(performance.now()-started)}};
   } catch(error) {return {error:String(error),verified:false};}
   finally {
     if(env.view.portraitDiagnostic)env.send('GS_FOCUS_DIAGNOSTIC',{focusRunId:env.focusRunId,
