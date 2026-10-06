@@ -50,7 +50,7 @@ export class ARCameraCaptureSession {
         throw new Error('此设备不支持后置空间追踪（AR SLAM），无法进行端侧建模采集');
       // Analysis frames flow into the original guidance pipeline unchanged.
       await native.arCamera(JSON.stringify({op:'sink'}),(frame:ARAnalysisFrame)=>{
-        this.localGuide.consumeBytes(frame.bytes,frame.width,frame.height,frame.rotation);
+        this.localGuide.consumeBytes(frame.bytes,frame.width,frame.height,frame.rotation,frame.sourceJson);
       });
       this.displayRotation=display.getDefaultDisplaySync().rotation*90;
       const pixels=this.surfacePixels();

@@ -4,6 +4,7 @@ import { fileIo as fs } from '@kit.CoreFileKit';
 import { faceDetector } from '@kit.CoreVisionKit';
 import native from 'libself_native.so';
 import { DetectedFace,FaceAnchor,FaceAnchorTracker,FacePoint } from './FaceAnchorTracker';
+import { CaptureReferenceRepository, GuideTicket } from './CaptureReferenceRepository';
 interface FrameRequest {op:string;width:number;height:number;timestamp:number;record:boolean;detect:boolean;}
 interface FrameResult {faces:DetectedFace[];rawFaces:number;peakScore:number;processingMs:number;frames:number;}
 interface StartRequest {op:string;fd:number;width:number;height:number;}
@@ -12,6 +13,7 @@ interface ClipStats {frames:number;width:number;height:number;durationMs:number;
 interface ClipEvidence {schemaVersion:number;source:string;createdAt:number;durationMs:number;width:number;height:number;bytes:number;frames:number;fps:number;previewStarted:boolean;reconstructionStatus:string;poseData:boolean;private:boolean;}
 /** Device-local camera Surface only, no UI capture/network. One in-flight CPU job. */
 export class LocalFaceGuide {
+ private references:CaptureReferenceRepository=new CaptureReferenceRepository();
  private stopped:boolean=false;
  private task:Promise<void>|undefined;private closing:Promise<void>|undefined;
  private errors:number=0;private tracker:FaceAnchorTracker=new FaceAnchorTracker();
@@ -64,12 +66,13 @@ export class LocalFaceGuide {
   }
  }
  /** Same-source AR analysis frames enter the identical pipeline with tight NV21 buffers. */
- async consumeBytes(buffer:ArrayBuffer,width:number,height:number,rotation:number):Promise<void>{
+ async consumeBytes(buffer:ArrayBuffer,width:number,height:number,rotation:number,sourceJson?:string):Promise<void>{
   if(this.stopped||Date.now()<this.nextFrameAt)return;
   // The AR camera loop already downscales to <=960; keep the original detection
   // cadence so recording never starves the guidance layer.
   this.nextFrameAt=Date.now()+(this.recording?33:80);
-  this.task=this.processBytes(buffer,width,height,1003,rotation,Date.now(),undefined);
+  const ticket=this.references.bind(sourceJson);
+  this.task=this.processBytes(buffer,width,height,1003,rotation,Date.now(),undefined,ticket);
   try{await this.task;}
   catch(e){
    console.info('SELF_CAMERA_READ_ERROR ar-bytes '+JSON.stringify(e));this.onResult(undefined);this.tracker.reset();
@@ -98,7 +101,7 @@ export class LocalFaceGuide {
    console.info('SELF_AR_COLOR_PROBE '+JSON.stringify({yMean:y,uMean:u,vMean:v,uvDiff:diff,w,h,srcBytes:src.length})+out);
   }catch(e){console.info('SELF_AR_COLOR_PROBE_FAILED '+JSON.stringify(e));}
  }
- private async processBytes(bytes:ArrayBuffer,w:number,h:number,format:number,rotation:number,began:number,frame?:image.Image):Promise<void>{
+ private async processBytes(bytes:ArrayBuffer,w:number,h:number,format:number,rotation:number,began:number,frame?:image.Image,ticket?:GuideTicket):Promise<void>{
   let pixel:image.PixelMap|undefined;let stage='receiver';
   try{
    if(!frame)this.logColorStats(bytes,w,h);
@@ -132,6 +135,7 @@ export class LocalFaceGuide {
     catch(e){console.info('SELF_AR_FACE_CAPABILITY_FAILED '+String(e));}
    }
    let found:DetectedFace[]=result.faces;
+   if(detect)this.references.record(ticket,'native-raw',result.faces,w,h,actual.size.width,actual.size.height,rotation);
    found.forEach((face:DetectedFace)=>{face.sampleAt=began;});
    if(!this.visionTried){
     this.visionTried=true;
@@ -145,6 +149,7 @@ export class LocalFaceGuide {
      // Core Vision pass avoids four expensive orientation probes per miss.
      const info:faceDetector.VisionInfo={pixelMap:pixel};
      const faces=await faceDetector.detect(info);
+     this.references.record(ticket,'corevision-raw',faces,w,h,actual.size.width,actual.size.height,rotation);
      const official=faces.map((face:faceDetector.Face)=>({confidence:face.probability,x:face.rect.left/this.width,y:face.rect.top/this.height,width:face.rect.width/this.width,height:face.rect.height/this.height,landmarks:face.points.map((point:faceDetector.FacePoint)=>({x:point.x/this.width,y:point.y/this.height} as FacePoint)),yaw:face.pose.yaw,roll:face.pose.roll} as DetectedFace));
      if(official.length!==this.visionLogCount||began-this.visionLogAt>5000){this.visionLogAt=began;this.visionLogCount=official.length;console.info('SELF_COREVISION_FACES '+official.length);}
      if(official.length===1&&official[0].confidence>=.8&&official[0].landmarks.length===5){official[0].sampleAt=began;official[0].poseSampleAt=began;this.lastVisionFaces=official;this.lastVisionAt=began;this.visionMisses=0;}
@@ -206,5 +211,5 @@ export class LocalFaceGuide {
   if(this.path&&fs.accessSync(this.path))fs.unlinkSync(this.path);this.path='';
  }
  stop():Promise<void>{if(!this.closing)this.closing=this.finishStop();return this.closing;}
- private async finishStop():Promise<void>{this.stopped=true;try{await this.task;}catch(_){}await this.cancelRecording();if(this.visionReady){try{await faceDetector.release();}catch(_){}}this.tracker.reset();}
+ private async finishStop():Promise<void>{this.stopped=true;this.references.cancel();try{await this.task;}catch(_){}await this.cancelRecording();if(this.visionReady){try{await faceDetector.release();}catch(_){}}this.tracker.reset();}
 }

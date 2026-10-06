@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.5.0)
 project(self_native)
 set(CMAKE_CXX_STANDARD 17)
 add_library(self_native SHARED napi.cpp RendererSession.cpp ProductScene.cpp ImagePipeline.cpp GltfAssetLoader.cpp RegionSelection.cpp)
-target_sources(self_native PRIVATE SpatialReconstruction.cpp ARCameraSession.cpp)
+target_sources(self_native PRIVATE SpatialReconstruction.cpp ARCameraSession.cpp PortraitEvidence.cpp)
 # Hvigor supplies the installed commercial SDK include directory. Optional runtime
 # functions use decltype + dlsym; SDK stub libraries are never copied into the HAP.
 target_sources(self_native PRIVATE CameraPipeline.cpp vendor/libfacedetection/facedetectcnn.cpp vendor/libfacedetection/facedetectcnn-model.cpp vendor/libfacedetection/facedetectcnn-data.cpp)

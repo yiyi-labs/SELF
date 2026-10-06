@@ -1,6 +1,7 @@
 #include "ARCameraSession.h"
 #include "SpatialReconstruction.h"
 #include "CameraPipeline.h"
+#include "PortraitEvidence.h"
 #include <napi/native_api.h>
 #include <hilog/log.h>
 #include <ar/ar_engine_core.h>
@@ -16,6 +17,7 @@
 #include <string>
 #include <thread>
 #include <atomic>
+#include <array>
 #include <vector>
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
@@ -65,6 +67,7 @@ struct ArApi {
     decltype(&HMS_AREngine_ARPose_Destroy) poseDestroy = nullptr;
     decltype(&HMS_AREngine_ARPose_GetPoseRaw) poseGetRaw = nullptr;
     decltype(&HMS_AREngine_ARCamera_GetPose) cameraPose = nullptr;
+    decltype(&HMS_AREngine_ARCamera_GetImageIntrinsics) cameraImageIntrinsics = nullptr;
     decltype(&HMS_AREngine_ARCameraIntrinsics_Create) intrCreate = nullptr;
     decltype(&HMS_AREngine_ARCameraIntrinsics_Destroy) intrDestroy = nullptr;
     decltype(&HMS_AREngine_ARCameraIntrinsics_GetFocalLength) intrFocal = nullptr;
@@ -114,6 +117,7 @@ ArApi loadArApi() {
     AR(planeRowStride, HMS_AREngine_ARImage_GetPlaneRowStride);
     AR(poseCreate, HMS_AREngine_ARPose_Create); AR(poseDestroy, HMS_AREngine_ARPose_Destroy);
     AR(poseGetRaw, HMS_AREngine_ARPose_GetPoseRaw); AR(cameraPose, HMS_AREngine_ARCamera_GetPose);
+    AR(cameraImageIntrinsics, HMS_AREngine_ARCamera_GetImageIntrinsics);
     AR(intrCreate, HMS_AREngine_ARCameraIntrinsics_Create); AR(intrDestroy, HMS_AREngine_ARCameraIntrinsics_Destroy);
     AR(intrFocal, HMS_AREngine_ARCameraIntrinsics_GetFocalLength);
     AR(intrPrincipal, HMS_AREngine_ARCameraIntrinsics_GetPrincipalPoint);
@@ -156,7 +160,7 @@ const char* kFragSrc =
     "void main() { oColor = texture(uTex, vUv); }\n";
 
 // Delivered to ArkTS through the frame threadsafe function; ownership moves with the call.
-struct AnalysisFrame { std::vector<uint8_t> nv21; int32_t width = 0, height = 0, rotation = 0; int64_t timestampNs = 0; };
+struct AnalysisFrame { std::vector<uint8_t> nv21; int32_t width = 0, height = 0, rotation = 0; int64_t timestampNs = 0; Json source; };
 void frameJsEvent(napi_env env, napi_value callback, void*, void* data) {
     std::unique_ptr<AnalysisFrame> frame(static_cast<AnalysisFrame*>(data));
     if (!env || !callback || !frame) return;
@@ -171,6 +175,12 @@ void frameJsEvent(napi_env env, napi_value callback, void*, void* data) {
     };
     number("width", frame->width); number("height", frame->height);
     number("rotation", frame->rotation); number("timestampNs", static_cast<double>(frame->timestampNs));
+    // Historical numeric timestamp remains UI-only. Exposure time is lossless.
+    try { if (!frame->source.is_null() && frame->source.value("captureId","")==portraitEvidenceCapture(portraitEvidenceCurrent())) {
+        const auto text = frame->source.dump(); napi_value v = nullptr;
+        napi_create_string_utf8(env, text.c_str(), text.size(), &v);
+        napi_set_named_property(env, object, "sourceJson", v);
+    } } catch (...) { /* Optional metadata cannot prevent the existing UI frame. */ }
     napi_value global = nullptr, result = nullptr; napi_get_undefined(env, &global);
     napi_call_function(env, global, callback, 1, &object, &result);
 }
@@ -212,10 +222,99 @@ struct ArCamera {
     std::atomic<bool> exceededMax{false};
     std::atomic<int64_t> lastTrackingFrame{0};
     int64_t lastAnalysisNs = 0;
+    std::string portraitWorldEpoch;
+    bool portraitWorldContinuous = true;
+    bool portraitEverTracked = false;
+    Json portraitMeasurement;
+    std::array<uint64_t,2048> portraitFrameHistogram{};
+    uint64_t portraitFrameSamples=0,portraitSnapshotSamples=0,portraitSnapshotNs=0,portraitSnapshotMaxNs=0;
+    int64_t portraitPreviousFrameNs=0;
+    std::string portraitTimingCapture;
     // sinks
     void* frameSink = nullptr;   // napi_threadsafe_function
 };
 ArCamera& camera() { static ArCamera* value = new ArCamera(); return *value; }
+
+// Optional same-update numerical snapshot; never calls Update or retains handles.
+// The original archive/input remains untouched, including its old calibration.
+Json portraitMeasurement(ArCamera& g, AREngine_ARCamera* camera, bool archiveWillRead) {
+    Json out{{"worldEpochId", g.portraitWorldEpoch}, {"cameraId", "ar-rear-world"},
+        {"worldContinuity", g.portraitWorldContinuous ? "session-continuous" : "unknown-after-tracking-loss"},
+        {"arUpdateSeq", std::to_string(g.updates.load())}, {"trackingState", g.lastTracking.load()},
+        {"poseConvention", "ARCamera_GetPose-raw-xyzw-xyz"}, {"calibrationSpace", "ARCamera_GetImageIntrinsics"},
+        {"poseRaw7", nullptr}, {"K", nullptr}, {"D", nullptr}, {"calibrationWidth", nullptr}, {"calibrationHeight", nullptr}};
+    int64_t ts = 0;
+    const auto timeStatus = archiveWillRead ? static_cast<AREngine_ARStatus>(-1) : g.api.frameTimestamp(g.session, g.frame, &ts);
+    out["arTimestampNs"] = timeStatus == ARENGINE_SUCCESS && ts > 0 ? Json(std::to_string(ts)) : Json(nullptr);
+    out["arTimestampStatus"] = static_cast<int>(timeStatus);
+    AREngine_ARPose* pose = nullptr;
+    const float identity[7] = {0,0,0,1,0,0,0}; float raw[7]{};
+    auto poseStatus = archiveWillRead ? static_cast<AREngine_ARStatus>(-1) : g.api.poseCreate(g.session, identity, 7, &pose);
+    if (poseStatus == ARENGINE_SUCCESS && pose) {
+        poseStatus = g.api.cameraPose(g.session, camera, pose);
+        if (poseStatus == ARENGINE_SUCCESS) poseStatus = g.api.poseGetRaw(g.session, pose, raw, 7);
+        if (poseStatus == ARENGINE_SUCCESS) out["poseRaw7"] = {raw[0],raw[1],raw[2],raw[3],raw[4],raw[5],raw[6]};
+        g.api.poseDestroy(pose);
+    }
+    out["poseStatus"] = static_cast<int>(poseStatus);
+    AREngine_ARCameraIntrinsics* intr = nullptr;
+    auto intrStatus = g.api.intrCreate(g.session, &intr);
+    if (intrStatus == ARENGINE_SUCCESS && intr) {
+        intrStatus = g.api.cameraImageIntrinsics ? g.api.cameraImageIntrinsics(g.session, camera, intr) : static_cast<AREngine_ARStatus>(-1);
+        if (intrStatus == ARENGINE_SUCCESS) {
+            float fx=0,fy=0,cx=0,cy=0,d[8]{}; int32_t w=0,h=0;
+            const auto a=g.api.intrFocal(g.session,intr,&fx,&fy), b=g.api.intrPrincipal(g.session,intr,&cx,&cy);
+            const auto c=g.api.intrDims(g.session,intr,&w,&h), e=g.api.intrDistortion(g.session,intr,d,8);
+            out["calibrationStatuses"]={static_cast<int>(a),static_cast<int>(b),static_cast<int>(c),static_cast<int>(e)};
+            if(a==ARENGINE_SUCCESS && b==ARENGINE_SUCCESS && c==ARENGINE_SUCCESS && fx>0 && fy>0 && w>0 && h>0) {
+                out["K"]={fx,fy,cx,cy}; out["calibrationWidth"]=w; out["calibrationHeight"]=h;
+            }
+            if(e==ARENGINE_SUCCESS) out["D"]={d[0],d[1],d[2],d[3],d[4],d[5],d[6],d[7]};
+        }
+        g.api.intrDestroy(intr);
+    }
+    out["intrinsicsStatus"]=static_cast<int>(intrStatus);
+    return out;
+}
+Json portraitExposure(ArCamera& g, int64_t imageTs, int w, int h) {
+    auto writer=portraitEvidenceCurrent();
+    if (!writer || imageTs<=0 || g.portraitMeasurement.is_null()) return nullptr;
+    auto out=g.portraitMeasurement;
+    const auto captureId=portraitEvidenceCapture(writer);
+    out["schemaVersion"]=1; out["captureId"]=captureId;
+    out["exposureId"]=std::to_string(imageTs); out["imageTimestampNs"]=std::to_string(imageTs);
+    out["frameKey"]=captureId+"/ar-rear-world/"+g.portraitWorldEpoch+"/"+std::to_string(imageTs);
+    out["timestampDomain"]="AREngine_ARImage_GetTimestamp";
+    out["clockContractId"]="unverified-pushARFrame";
+    out["imageWidth"]=w; out["imageHeight"]=h; out["imageFormat"]="nv21-tight-fullres";
+    out["imageRef"]=nullptr; out["imageState"]="not-committed";
+    out["implementationVersion"]="capture-reference-v1";
+    out["rawToGuideRotationCW"]=((g.displayDegrees.load()+g.sensorOffset)%360+360)%360/90*90;
+    return out;
+}
+void portraitTimingSample(ArCamera& g,int64_t now) {
+    auto writer=portraitEvidenceCurrent();const auto capture=portraitEvidenceCapture(writer);
+    if(capture.empty())return;
+    if(capture!=g.portraitTimingCapture){
+        g.portraitTimingCapture=capture;g.portraitFrameHistogram.fill(0);g.portraitFrameSamples=0;
+        g.portraitSnapshotSamples=g.portraitSnapshotNs=g.portraitSnapshotMaxNs=0;g.portraitPreviousFrameNs=0;
+    }
+    if(g.portraitPreviousFrameNs>0){const auto micros=std::max<int64_t>(0,(now-g.portraitPreviousFrameNs)/1000);
+        ++g.portraitFrameHistogram[std::min<size_t>(2047,static_cast<size_t>(micros/1000))];++g.portraitFrameSamples;}
+    g.portraitPreviousFrameNs=now;
+}
+void portraitTimingWrite(ArCamera& g) {
+    if(!g.portraitFrameSamples)return;
+    auto percentile=[&](double ratio){uint64_t n=0;const auto threshold=static_cast<uint64_t>(std::ceil(g.portraitFrameSamples*ratio));
+        for(size_t i=0;i<g.portraitFrameHistogram.size();++i){n+=g.portraitFrameHistogram[i];if(n>=threshold)return i+1;}return size_t(2048);};
+    auto writer=portraitEvidenceCurrent();if(portraitEvidenceCapture(writer)!=g.portraitTimingCapture)return;
+    portraitEvidenceAppend(writer,"timing",{{"captureId",g.portraitTimingCapture},{"frameIntervalSamples",g.portraitFrameSamples},
+        {"p50MsUpperBound",percentile(.5)},{"p95MsUpperBound",percentile(.95)},{"p99MsUpperBound",percentile(.99)},
+        {"histogramBinMs",1},{"overflowIntervals",g.portraitFrameHistogram.back()},
+        {"snapshotSamples",g.portraitSnapshotSamples},{"snapshotTotalNs",std::to_string(g.portraitSnapshotNs)},
+        {"snapshotMaxNs",std::to_string(g.portraitSnapshotMaxNs)},
+        {"scope","AR-loop-interval; snapshot timing covers getters and JSON value copy only; not total feature overhead"}});
+}
 
 bool glCheck(const char* what) {
     GLenum e = glGetError();
@@ -441,6 +540,8 @@ void deliverAnalysis(ArCamera& g, AnalysisFrame&& frame) {
 // SDK intrinsics + both engine timestamps. Writer thread owns all file IO so the
 // AR loop never blocks on storage; the queue is bounded and drops are recorded.
 struct ArchiveCandidate {
+    Json portraitSource;
+    std::shared_ptr<PortraitEvidenceWriter> portraitWriter;
     int64_t seq = 0;
     int64_t imageTsNs = 0, arTsNs = 0, wallMs = 0;
     float poseRaw7[7] = {0, 0, 0, 1, 0, 0, 0}; // [qx,qy,qz,qw, tx,ty,tz] raw camera pose
@@ -540,9 +641,18 @@ void archiveWriterLoop() {
                 index.open(g_archive.dir + "/frame-index.jsonl", std::ios::app);
                 if (!index) throw std::runtime_error("index open failed");
             }
-            index << frameRecordJson(*item);
+            const auto recordText = frameRecordJson(*item); // reuse the existing hash, never hash twice
+            index << recordText;
             index.flush();
             g_archive.written.fetch_add(1);
+            try { if (!item->portraitSource.is_null() && index) {
+                auto link=item->portraitSource;
+                const auto record=Json::parse(recordText);
+                link["imageRef"]=record.at("image"); link["imageState"]="committed";
+                link["archiveFrameId"]=record.at("frameId");
+                link["archiveEpoch"]=record.at("epoch");
+                portraitEvidenceAppend(item->portraitWriter,"exposure-links",std::move(link));
+            } } catch (...) { /* optional sidecar cannot mark the archive PARTIAL */ }
         } catch (const std::exception& e) {
             g_archive.error = e.what();
             ARLOG(LOG_ERROR, "archive writer: %{public}s", g_archive.error.c_str());
@@ -555,6 +665,7 @@ Json archiveBegin(const Json& request) {
     if (g_archive.enabled.load()) return {{"ok", false}, {"message", "上一采集包尚未封存"}};
     g_archive.dir = request.at("dir").get<std::string>();
     g_archive.captureId = request.at("captureId").get<std::string>();
+    portraitEvidenceBegin(g_archive.dir,g_archive.captureId);
     g_archive.error.clear();
     g_archive.seq = g_archive.enqueued = g_archive.written = g_archive.dropped = 0;
     g_archive.epoch = 0; g_archive.lastTrackingState = -1;
@@ -676,15 +787,22 @@ void makeArchiveCandidate(ArCamera& g, AREngine_ARCamera* camera) {
     // the SDK-reported intrinsics contract. raw7 = [qx,qy,qz,qw, tx,ty,tz].
     AREngine_ARPose* pose = nullptr;
     const float identity[7] = {0, 0, 0, 1, 0, 0, 0};
-    if (api.poseCreate(g.session, identity, 7, &pose) == ARENGINE_SUCCESS && pose) {
-        if (api.cameraPose(g.session, camera, pose) == ARENGINE_SUCCESS &&
-            api.poseGetRaw(g.session, pose, cand->poseRaw7, 7) == ARENGINE_SUCCESS) {
+    auto portraitPoseStatus=api.poseCreate(g.session, identity, 7, &pose);
+    if (portraitPoseStatus == ARENGINE_SUCCESS && pose) {
+        portraitPoseStatus=api.cameraPose(g.session, camera, pose);
+        if (portraitPoseStatus == ARENGINE_SUCCESS)portraitPoseStatus=api.poseGetRaw(g.session, pose, cand->poseRaw7, 7);
+        if (portraitPoseStatus == ARENGINE_SUCCESS) {
             cand->quatNorm = std::sqrt(
                 cand->poseRaw7[0] * cand->poseRaw7[0] + cand->poseRaw7[1] * cand->poseRaw7[1] +
                 cand->poseRaw7[2] * cand->poseRaw7[2] + cand->poseRaw7[3] * cand->poseRaw7[3]);
         }
         api.poseDestroy(pose);
     }
+    try { if(!g.portraitMeasurement.is_null()){
+        g.portraitMeasurement["poseStatus"]=static_cast<int>(portraitPoseStatus);
+        if(portraitPoseStatus==ARENGINE_SUCCESS && pose)g.portraitMeasurement["poseRaw7"]={cand->poseRaw7[0],cand->poseRaw7[1],
+            cand->poseRaw7[2],cand->poseRaw7[3],cand->poseRaw7[4],cand->poseRaw7[5],cand->poseRaw7[6]};
+    } } catch (...) {}
     AREngine_ARCameraIntrinsics* intr = nullptr;
     if (api.intrCreate(g.session, &intr) == ARENGINE_SUCCESS && intr) {
         api.intrFocal(g.session, intr, &cand->fx, &cand->fy);
@@ -693,13 +811,19 @@ void makeArchiveCandidate(ArCamera& g, AREngine_ARCamera* camera) {
         api.intrDistortion(g.session, intr, cand->distortion, 8);
         api.intrDestroy(intr);
     }
-    api.frameTimestamp(g.session, g.frame, &cand->arTsNs);
+    const auto portraitTimeStatus=api.frameTimestamp(g.session, g.frame, &cand->arTsNs);
+    try { if(!g.portraitMeasurement.is_null()){
+        g.portraitMeasurement["arTimestampStatus"]=static_cast<int>(portraitTimeStatus);
+        g.portraitMeasurement["arTimestampNs"]=portraitTimeStatus==ARENGINE_SUCCESS&&cand->arTsNs>0?Json(std::to_string(cand->arTsNs)):Json(nullptr);
+    } } catch (...) {}
     AREngine_ARImage* image = nullptr;
     if (api.acquireCameraImage(g.session, g.frame, &image) == ARENGINE_SUCCESS && image) {
         int w = 0, h = 0;
         api.imageTimestamp(g.session, image, &cand->imageTsNs);
         packNV21(g, image, 1, cand->nv21, w, h); // full resolution, no resampling
         cand->imageW = w; cand->imageH = h;
+        try { cand->portraitSource=portraitExposure(g,cand->imageTsNs,w,h);
+            cand->portraitWriter=portraitEvidenceCurrent(); } catch (...) {}
         api.imageRelease(image);
     }
     // Portrait framing evidence: rotate the detection copy 90° CW to match the
@@ -785,6 +909,7 @@ void arLoop(ArCamera* g) {
             ARLOG(LOG_ERROR, "arLoop: preview GL not ready (%{public}s); analysis continues", g->error.c_str());
         }
         const int64_t diagNow = steadyNs();
+        if(g_archive.enabled.load()){try{portraitTimingSample(*g,diagNow);}catch(...){}}
         if (diagNow - lastDiagNs > 5000000000LL) {
             lastDiagNs = diagNow;
             ARLOG(LOG_INFO, "arLoop: updates=%{public}llu drawn=%{public}llu analysis=%{public}llu track=%{public}d pushed=%{public}llu accepted=%{public}llu rejected=%{public}llu surf=%{public}ux%{public}u",
@@ -792,6 +917,7 @@ void arLoop(ArCamera* g) {
                 (unsigned long long)g->analysisFrames.load(), g->lastTracking.load(),
                 (unsigned long long)g->pushed.load(), (unsigned long long)g->accepted.load(),
                 (unsigned long long)g->rejected.load(), g->surfW, g->surfH);
+            try{portraitTimingWrite(*g);}catch(...){}
         }
         AREngine_ARStatus st = api.update(g->session, g->frame);
         if (st != ARENGINE_SUCCESS) { usleep(30 * 1000); continue; }
@@ -800,11 +926,22 @@ void arLoop(ArCamera* g) {
         // tracking state via the frame camera
         AREngine_ARCamera* camera = nullptr;
         bool tracking = false;
+        g->portraitMeasurement=nullptr;
         if (api.acquireCamera(g->session, g->frame, &camera) == ARENGINE_SUCCESS && camera) {
             AREngine_ARTrackingState state = ARENGINE_TRACKING_STATE_STOPPED;
             api.trackingState(g->session, camera, &state);
             tracking = state == ARENGINE_TRACKING_STATE_TRACKING;
             g->lastTracking = static_cast<int>(state);
+            if(tracking)g->portraitEverTracked=true;
+            else if(g->portraitEverTracked)g->portraitWorldContinuous=false;
+            if(g_archive.enabled.load() &&
+                ((tracking && steadyNs()-g_archive.lastCandidateNs>=100000000LL) ||
+                 (g->frameSink && steadyNs()-g->lastAnalysisNs>=analysisIntervalNs))) {
+                const auto snapshotStart=steadyNs();
+                try { g->portraitMeasurement=portraitMeasurement(*g,camera,tracking && !g_archive.sealing.load() && steadyNs()-g_archive.lastCandidateNs>=100000000LL); } catch (...) {}
+                const auto cost=static_cast<uint64_t>(steadyNs()-snapshotStart);
+                ++g->portraitSnapshotSamples;g->portraitSnapshotNs+=cost;g->portraitSnapshotMaxNs=std::max(g->portraitSnapshotMaxNs,cost);
+            }
             if (tracking) g->lastTrackingFrame.store(steadyNs());
             // Synchronized capture package: epoch id bumps when tracking is LOST;
             // candidates are only taken while TRACKING (contiguous runs stay replayable).
@@ -826,6 +963,15 @@ void arLoop(ArCamera* g) {
         if (tracking && !g->exceededMax.load()) {
             const int64_t now = steadyNs();
             const int pushSt = reconstructionPushAR(g->session, g->frame, now, tracking);
+            try { if(g_archive.enabled.load() && !g->portraitMeasurement.is_null()) {
+                auto writer=portraitEvidenceCurrent();
+                portraitEvidenceAppend(writer,"sdk-submissions",{{"captureId",portraitEvidenceCapture(writer)},
+                    {"worldEpochId",g->portraitWorldEpoch},{"cameraId","ar-rear-world"},
+                    {"arUpdateSeq",std::to_string(g->updates.load())},
+                    {"arTimestampNs",g->portraitMeasurement["arTimestampNs"]},
+                    {"localOrderCheckNs",std::to_string(now)},{"sdkTimestampNs",nullptr},
+                    {"api","PushARFrame"},{"status",pushSt},{"timestampSource","sdk-owned-unknown"}});
+            } } catch (...) {}
             ++g->pushed; g->lastPushStatus = pushSt;
             if (pushSt == 0) ++g->accepted;
             else if (pushSt == 1023700001) g->exceededMax = true; // SDK frame budget reached; stop pushing
@@ -841,7 +987,22 @@ void arLoop(ArCamera* g) {
                 frame.timestampNs = now;
                 const int degrees = g->displayDegrees.load();
                 frame.rotation = ((degrees + g->sensorOffset) % 360 + 360) % 360 / 90 * 90;
-                if (packAnalysis(*g, image, frame)) { ++g->analysisFrames; deliverAnalysis(*g, std::move(frame)); }
+                if (packAnalysis(*g, image, frame)) {
+                    try { if(g_archive.enabled.load()) {
+                        int64_t imageTs=0;
+                        if(api.imageTimestamp(g->session,image,&imageTs)==ARENGINE_SUCCESS) {
+                            frame.source=portraitExposure(*g,imageTs,g->imgW.load(),g->imgH.load());
+                            if(!frame.source.is_null()){
+                                const int sampleStep=(std::max(g->imgW.load(),g->imgH.load())+959)/960;
+                                frame.source["rawToAnalysis"]={{"width",frame.width},{"height",frame.height},
+                                    {"rotationCW",frame.rotation},{"mirrorX",false},{"mirrorY",false},
+                                    {"crop",{0,0,frame.width*sampleStep,frame.height*sampleStep}},{"sampleStep",sampleStep},
+                                    {"resample","packNV21-integer-step-origin-aligned"},{"undistorted",false}};
+                            }
+                        }
+                    } } catch (...) { frame.source=nullptr; }
+                    ++g->analysisFrames; deliverAnalysis(*g, std::move(frame));
+                }
                 api.imageRelease(image);
             }
         }
@@ -852,6 +1013,7 @@ void arLoop(ArCamera* g) {
         }
         usleep(15 * 1000); // ~60 Hz ceiling, verified probe cadence
     }
+    try{portraitTimingWrite(*g);}catch(...){}
     api.sessionPause(g->session);
     glTeardown(*g);
 }
@@ -865,6 +1027,8 @@ Json arCameraOpen(void* napiEnv, void* arktsContext, const Json& request) {
     if (!g.api.complete())
         return {{"ok", false}, {"message", "此设备的 AR Engine 不可用，无法进行端侧建模采集"}};
     g.error.clear(); g.failed = false; g.exceededMax = false;
+    g.portraitWorldEpoch="session-"+std::to_string(steadyNs());
+    g.portraitWorldContinuous=true;g.portraitEverTracked=false;
     g.pushed = g.accepted = g.rejected = g.updates = g.analysisFrames = 0;
     // WORLD SLAM support is authoritative per the on-device contract (rear camera only).
     const auto slam = g.api.check(ARENGINE_FEATURE_TYPE_SLAM);
@@ -927,6 +1091,11 @@ Json arCameraOpen(void* napiEnv, void* arktsContext, const Json& request) {
 Json arCameraCommand(const Json& request) {
     ArCamera& g = camera();
     const auto op = request.at("op").get<std::string>();
+    // Optional disk matching must never hold the camera owner mutex.
+    if (op == "portraitGuide") return portraitEvidenceGuide(request);
+    if (op == "portraitEvidenceStatus") return portraitEvidenceStatus();
+    if (op == "portraitEvidenceFlush") { portraitEvidenceFlush(); return portraitEvidenceStatus(); }
+    if (op == "portraitCandidateIndex") return portraitCandidateIndex(request);
     std::lock_guard<std::recursive_mutex> lock(g.mutex);
     if (op == "archiveSelfTest") {
         // Fault-injection self-test on a SYNTHETIC package only (never user data):
