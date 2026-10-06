@@ -53,6 +53,9 @@ export interface MessagePayload {
   minScoreUsed?: number;
   layoutId?: string;
   portraitView?: Record<string, Object>;
+  yaw?:number|null;
+  pitch?:number|null;
+  roll?:number|null;
 }
 /** Device-local face detection result on a viewer-rendered snapshot
  *  (normalized coordinates, five landmarks, same contract as capture). */
@@ -60,6 +63,7 @@ export interface GsFacePoint { x: number; y: number; }
 export interface GsFaceBox {
   x: number; y: number; width: number; height: number;
   confidence?: number; landmarks?: GsFacePoint[];
+  yaw?:number|null; pitch?:number|null; roll?:number|null; block?:number|null;
 }
 export interface GsRenderLayer {maskBase64:string;preset:string;strength:number;}
 export interface RenderOperation {
@@ -88,7 +92,7 @@ export class RendererBridge {
   revision: number = 0;
   ready: boolean = false;
   onMessage: (message: Envelope) => void = () => {};
-  onBytes: (kind: string, bytes: ArrayBuffer) => void = () => {};
+  onBytes: (kind: string, bytes: ArrayBuffer, transferId:string) => void = () => {};
   private incoming: MessagePayload | undefined = undefined;
   private incomingBytes: ArrayBuffer | undefined = undefined;
   private incomingOffset: number = 0;
@@ -120,7 +124,7 @@ export class RendererBridge {
         if(m.type==='TRANSFER_CANCEL'){this.incoming=undefined;this.incomingBytes=undefined;this.incomingOffset=0;return;}
         if (m.type === 'TRANSFER_END') {
           if (!this.incoming || this.incoming.transferId !== m.payload.transferId || !this.incomingBytes || this.incomingOffset!==this.incomingBytes.byteLength) { throw new Error('Incomplete transfer'); }
-          this.onBytes(this.incoming.kind || '', this.incomingBytes);
+          this.onBytes(this.incoming.kind || '', this.incomingBytes,this.incoming.transferId||'');
           this.incoming = undefined; this.incomingBytes = undefined; return;
         }
         this.onMessage(m);

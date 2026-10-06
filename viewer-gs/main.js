@@ -1,8 +1,9 @@
 import { Application, Asset, Entity, FILLMODE_FILL_WINDOW, RESOLUTION_AUTO, WORKBUFFER_UPDATE_ONCE, Color, Vec3 } from 'playcanvas';
 import { selectVisibleSplats, normalizeLasso, selectionSlot, shouldRecordLassoPoint, makeOriginalColors, applyDigitalTint, applyDigitalLayers, applyCareScenario, DIGITAL_PRESETS } from './gs-edit.js';
 import { upperLeftLuma, createToneTracker } from './tone.js';
-import { add,scale,len,clampRadius,twoFingerPanDelta,composeOrbitCamera } from './portrait-camera-math.js';
+import { add,scale,len,clampRadius,twoFingerPanDelta,composeOrbitCamera,fitOpeningDistance } from './portrait-camera-math.js';
 import { runPortraitFocus,handleDetectResult,compactProfile } from './portrait-focus.js';
+import { PORTRAIT_CONFIG } from './portrait-localization.js';
 
 const canvas=document.getElementById('portrait'), outline=document.getElementById('lasso'), status=document.getElementById('status');
 const preview=document.body.dataset.preview==='true';
@@ -64,6 +65,7 @@ window.addEventListener('message',event=>{
         return;}
       if(!identity||frame.sessionId!==identity.sessionId||frame.assetId!==identity.assetId)return;
       if(frame.type==='DETECT_RESULT'){handleDetectResult(frame.payload);return;}
+      if(frame.type==='GS_PREPARATION_ACK'){window.__selfPortraitAttemptAck?.(frame.payload);return;}
       if(frame.type==='GS_COMMAND')command(frame.payload);
     }catch(error){send('GS_FAILED',{message:String(error)});}};
   if(modelReady)port.postMessage(JSON.stringify({schemaVersion:1,type:'READY',payload:{webgl2:true}}));
@@ -118,7 +120,10 @@ async function start(){
         if(!p||p.version!==2)return false;
         // Only marker-verified profiles from the render-contract resolver apply;
         // legacy unverified v2 blocks are ignored (the host backs them up).
-        if(p.verified!==true||!(p.resolverVersion>=1)||!p.renderContractId)return false;
+        if(p.verified!==true||p.resolverVersion!==2||!p.renderContractId)return false;
+        if(p.assetHash!==view.assetSha256)return false;
+        if(p.sourceKind==='capture-reference'&&p.inputVersion!==view.portraitInputVersion)return false;
+        if(p.configHash!==PORTRAIT_CONFIG||p.modelTransformHash!=='identity-ply-v1')return false;
         if(!finite3(p.pivot)||!finite3(p.front)||!finite3(p.up))return false;
         const fl=Math.hypot(...p.front),ul=Math.hypot(...p.up);
         if(!(fl>1e-9)||!(ul>1e-9))return false;
@@ -132,6 +137,14 @@ async function start(){
       let anchor=null,pivotGoal=null,headSphere=null,headMargin=0,sceneFar=0;
       let userTouched=false;
       const applyPortraitProfile=p=>{
+        const rect=canvas.getBoundingClientRect(),aspect=rect.width/Math.max(1,rect.height);
+        if(Math.abs(aspect-p.fitAspect)>.001){
+          const fit=fitOpeningDistance({pivot:p.pivot,front:p.front,up:p.up,half:p.headHalf,
+            viewport:{width:rect.width,height:rect.height},fovY:p.fitFovY,
+            heightFraction:p.framingSource==='face-only'?.55:.67,widthFraction:p.framingSource==='face-only'?.82:.90});
+          if(!fit)return false;
+          p={...p,fitDistance:fit.r,fitAspect:aspect};
+        }
         portrait2=true;
         anchor=p.pivot.slice();
         up=normal(p.up.slice());
@@ -150,9 +163,28 @@ async function start(){
         yawBounds=[-Infinity,Infinity]; // portrait profiles allow continuous multi-turn yaw
         firstCamera=true; // force one full recomposition this frame
         app.renderNextFrame=true;
+        return true;
       };
       if(validPortrait(view.portraitView))applyPortraitProfile(view.portraitView);
       pivotGoal=target.slice();
+      // One opening decision. Keep the original loading state until the real
+      // main-camera frame; expiry or input permanently closes auto-application.
+      const openingDeadline=performance.now()+8000;
+      let openingDecided=false;
+      let presentableSent=false,presentationFrameReady=false;
+      const presentable=()=>{if(presentableSent||!presentationFrameReady||!port||!identity)return;presentableSent=true;
+        send('GS_PRESENTABLE');console.log('SELF_GS_VIEWER_READY');};
+      const finishOpening=()=>{
+        if(openingDecided){presentable();return;}
+        openingDecided=true;status.classList.add('quiet');
+        const frame=component=>{if(component!==camera.camera)return;
+          app.scene.off('postrender',frame);presentationFrameReady=true;presentable();};
+        app.scene.on('postrender',frame);queueMicrotask(()=>{app.renderNextFrame=true;});
+      };
+      if(view.portraitPreparation&&!portrait2&&!preview){
+        setTimeout(finishOpening,8000);
+        for(const event of ['pointerdown','wheel'])canvas.addEventListener(event,finishOpening,{capture:true,passive:true});
+      }
       // Keep the face sharp when still; reduce fill rate only during camera motion.
       // On high-resolution tablets the transparent splats overdraw millions of pixels.
       const movingPixelRatio=()=>{
@@ -542,8 +574,7 @@ async function start(){
       };
       modelReady=true;if(port)port.postMessage(JSON.stringify({schemaVersion:1,type:'READY',payload:{webgl2:true}}));
       if(!preview){setTimeout(sampleTone,450);setInterval(sampleTone,3200);}
-      report('READY',t('ready',data.numSplats));
-      setTimeout(()=>status.classList.add('quiet'),1300);
+      if(openingDecided)status.classList.add('quiet');
       console.log(`SELF_GS_VIEWER_VIEW ${view.sourceFrame} ${view.faceTrackCount} ${view.fovDegrees} init=${view.viewerInit||"none"} radius=${Number.isFinite(view.sceneRadius)?Math.round(view.sceneRadius*1000)/1000:"?"} portrait=${portrait2?'v2':'none'}`);
       // First open of an un-profiled personal model: localize the head inside
       // THIS render space (snapshots -> native detection -> triangulation ->
@@ -555,21 +586,33 @@ async function start(){
         if(focusStarted)return;
         // One skip diagnostic per open: which precondition is missing is the
         // first question every on-device investigation needs answered.
-        const reason=preview?'preview':portrait2?'profiled':!port?'no-port':!identity?'no-identity':null;
-        if(reason){console.info('SELF_GS_PORTRAIT_FOCUS_SKIP '+reason);return;}
+        const reason=preview?'preview':portrait2?'profiled':!view.portraitPreparation?'prepared-view-only':!port?'no-port':!identity?'no-identity':null;
+        if(reason){console.info('SELF_GS_PORTRAIT_FOCUS_SKIP '+reason);
+          if(reason!=='no-port'&&reason!=='no-identity')finishOpening();return;}
         focusStarted=true;
         const rect=canvas.getBoundingClientRect();
         const focusRunId='run-'+Date.now()+'-'+Math.floor(Math.random()*1e5);
-        runPortraitFocus({app,mainCamera:camera,data,view,identity,viewport:{width:rect.width,height:rect.height},
+        const admitted=new Promise(resolve=>{
+          const timer=setTimeout(()=>{window.__selfPortraitAttemptAck=null;resolve(false);},1500);
+          window.__selfPortraitAttemptAck=payload=>{if(payload.focusRunId!==focusRunId)return;
+            clearTimeout(timer);window.__selfPortraitAttemptAck=null;resolve(payload.busy!==true);};
+          send('GS_PREPARATION_STARTED',{focusRunId,text:JSON.stringify({assetHash:view.assetSha256,
+            configHash:PORTRAIT_CONFIG,inputVersion:view.portraitInputVersion||'',resolverVersion:2,verified:false,reason:'ATTEMPT_STARTED',startedAt:Date.now()})});
+        });
+        admitted.then(ok=>ok?runPortraitFocus({app,mainCamera:camera,data,view,identity,viewport:{width:rect.width,height:rect.height},
           focusRunId,send,sendBytes,
-          onStage:stage=>console.info('SELF_GS_PORTRAIT_FOCUS_STAGE '+stage)})
+          onStage:stage=>console.info('SELF_GS_PORTRAIT_FOCUS_STAGE '+stage)}):{error:'ATTEMPT_ALREADY_RECORDED'})
           .then(result=>{
             if(!result||result.error){
               console.warn('SELF_GS_PORTRAIT_FOCUS_FAIL '+JSON.stringify(result||{error:'none'}));
+              send('GS_PREPARATION_FINISHED',{text:JSON.stringify({assetHash:view.assetSha256,configHash:PORTRAIT_CONFIG,
+                inputVersion:view.portraitInputVersion||'',resolverVersion:2,verified:false,reason:result?.error||'UNKNOWN',finishedAt:Date.now()})});
+              finishOpening();
               return;
             }
             if(result.verified!==true){
               console.warn('SELF_GS_PORTRAIT_FOCUS_UNVERIFIED '+JSON.stringify({stage:result.stage,detail:result.detail}));
+              finishOpening();
               return;
             }
             console.info('SELF_GS_PORTRAIT_FOCUS_OK '+JSON.stringify(
@@ -581,20 +624,25 @@ async function start(){
                 stats:result.stats}));
             const compact=compactProfile(result);
             send('GS_PROFILE',{portraitView:compact,focusRunId});
-            if(!userTouched){
+            if(!userTouched&&!openingDecided&&performance.now()<openingDeadline&&validPortrait(compact)&&
+              Math.abs(canvas.getBoundingClientRect().width/Math.max(1,canvas.getBoundingClientRect().height)-compact.fitAspect)<.001){
               applyPortraitProfile(compact);
               // Confirm one real main-screen frame at the new framing before
               // declaring the default applied (loading hint flow untouched).
               app.renderNextFrame=true;
-              app.once('frameend',()=>console.info('SELF_GS_PORTRAIT_APPLIED auto'));
+              const reveal=component=>{if(component!==camera.camera)return;
+                app.scene.off('postrender',reveal);finishOpening();};
+              app.scene.on('postrender',reveal);
             }else{
               console.info('SELF_GS_PORTRAIT_APPLIED deferred-user-active');
+              finishOpening();
             }
           })
-          .catch(error=>console.warn('SELF_GS_PORTRAIT_FOCUS_ERROR '+String(error)));
+          .catch(error=>{console.warn('SELF_GS_PORTRAIT_FOCUS_ERROR '+String(error));finishOpening();});
       };
       maybeStartFocus();
       window.__selfMaybeStartFocus=maybeStartFocus;
+      if(port&&identity&&openingDecided)presentable();
       window.addEventListener('resize',()=>{app.resizeCanvas();adjustRecordedFraming();resizeOutline();drawOutline();app.renderNextFrame=true;});
     }catch(error){report('ERROR',t('drawFail')+String(error));}
   });app.assets.load(asset);
