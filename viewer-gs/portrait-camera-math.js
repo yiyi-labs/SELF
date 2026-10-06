@@ -148,7 +148,7 @@ const voxelKey=(x,y,z)=>x+'|'+y+'|'+z;
  * Walls and clothing that fall inside the loose box but are not connected to
  * the face surface are excluded by construction.
  */
-export function headEnvelope(points,basis,loose,voxelSize,seeds){
+export function headEnvelope(points,basis,loose,voxelSize,seeds,options={}){
   // basis coordinates: origin at E, axes X/U/F (unit).
   const toLocal=p=>{const r=sub(p,basis.E);
     return [dot(r,basis.X),dot(r,basis.U),dot(r,basis.F)];};
@@ -164,26 +164,58 @@ export function headEnvelope(points,basis,loose,voxelSize,seeds){
       add(scale(basis.U,(Math.floor(l[1]/voxelSize)+.5)*voxelSize),scale(basis.F,(Math.floor(l[2]/voxelSize)+.5)*voxelSize)))),n:1});
   }
   if(voxels.size<8)return {error:'sparse'};
+  // Localization variant: snap each seed to the nearest OCCUPIED voxel within
+  // a bounded distance so an exact empty seed voxel never orphans the growth.
+  const occupied=()=>voxels;
   const seedKeys=new Set();
-  for(const s of seeds){const l=toLocal(s);
-    if(inBounds(l))seedKeys.add(voxelKey(Math.floor(l[0]/voxelSize),Math.floor(l[1]/voxelSize),Math.floor(l[2]/voxelSize)));}
+  const snapDistance=options.snapDistance??0;
+  for(const s of seeds){
+    const l=toLocal(s);
+    if(!inBounds(l))continue;
+    const k=voxelKey(Math.floor(l[0]/voxelSize),Math.floor(l[1]/voxelSize),Math.floor(l[2]/voxelSize));
+    if(voxels.has(k)){seedKeys.add(k);continue;}
+    if(snapDistance>0){
+      const r=Math.ceil(snapDistance/voxelSize);
+      let bestKey=null,bestDist=Infinity;
+      const bx=Math.floor(l[0]/voxelSize),by=Math.floor(l[1]/voxelSize),bz=Math.floor(l[2]/voxelSize);
+      for(let dx=-r;dx<=r;dx++)for(let dy=-r;dy<=r;dy++)for(let dz=-r;dz<=r;dz++){
+        const nk=voxelKey(bx+dx,by+dy,bz+dz);
+        if(!voxels.has(nk))continue;
+        const d=Math.hypot(dx,dy,dz)*voxelSize;
+        if(d<=snapDistance&&d<bestDist){bestDist=d;bestKey=nk;}
+      }
+      if(bestKey)seedKeys.add(bestKey);
+    }
+  }
   if(seedKeys.size===0)return {error:'no-seed-support'};
-  // BFS from any seed voxel that exists in the cloud (face surface must be
-  // supported by the model itself).
-  let start=null;
-  for(const k of seedKeys)if(voxels.has(k)){start=k;break;}
-  if(!start)return {error:'seed-outside-cloud'};
-  const seen=new Set([start]),queue=[start];
-  const neighbours=k=>{const [x,y,z]=k.split('|').map(Number);
+  // Multi-seed growth: any existing seed voxel can start; all seed clusters
+  // that the growth reaches are kept (the face surface must be supported by
+  // the model itself, never fabricated).
+  const use26=(options.adjacency??6)===26;
+  const depthJump=options.depthJump??Infinity;
+  const depthOf=k=>{const cell=voxels.get(k);
+    return cell?dot(sub(cell.c,basis.E),basis.F):0;};
+  const neighbours=(k,fromDepth)=>{
+    const [x,y,z]=k.split('|').map(Number);
     const out=[];
     for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++){
-      if(Math.abs(dx)+Math.abs(dy)+Math.abs(dz)!==1)continue; // 6-adjacency
-      out.push(voxelKey(x+dx,y+dy,z+dz));
+      const m=Math.abs(dx)+Math.abs(dy)+Math.abs(dz);
+      if(m===0)continue;
+      if(!use26&&m!==1)continue; // 6-adjacency by default
+      const nk=voxelKey(x+dx,y+dy,z+dz);
+      if(!voxels.has(nk))continue;
+      if(Number.isFinite(depthJump)&&Number.isFinite(fromDepth)
+        &&Math.abs(depthOf(nk)-fromDepth)>depthJump)continue; // depth fault: stop
+      out.push(nk);
     }
     return out;};
+  const seen=new Set();
+  const queue=[];
+  for(const k of seedKeys)if(voxels.has(k)&&!seen.has(k)){seen.add(k);queue.push(k);}
+  if(seen.size===0)return {error:'seed-outside-cloud'};
   while(queue.length){
     const k=queue.pop();
-    for(const nk of neighbours(k))if(!seen.has(nk)&&voxels.has(nk)){seen.add(nk);queue.push(nk);}
+    for(const nk of neighbours(k,depthOf(k)))if(!seen.has(nk)){seen.add(nk);queue.push(nk);}
   }
   const locals=[];
   for(const k of seen){const cell=voxels.get(k);
@@ -375,3 +407,145 @@ export function classifyLandmarks(points,width,height){
   if(eyes[1].y>mouth[0].y-2)return null; // eyes must sit above mouth
   return {EL:eyes[0],ER:eyes[1],N:nose,ML:mouth[0],MR:mouth[1]};
 }
+
+// ============================================================================
+// Localization-only additions (render-contract era). None of these alter the
+// shared gesture math above; production pixel<->ray mapping goes through the
+// marker-verified contract (see portrait-focus.js), not assumptions.
+// ============================================================================
+
+export const ROW_ORDER_TOP_DOWN=0;   // row 0 of the buffer is the visual top
+export const ROW_ORDER_BOTTOM_UP=1;  // GL readPixels default: row 0 = bottom
+
+/** NDC -> pixel under an explicit, calibrated row-order contract. */
+export function pixelFromNdc(ndcX,ndcY,width,height,rowOrder){
+  const x=(ndcX*.5+.5)*width;
+  const y=rowOrder===ROW_ORDER_TOP_DOWN?(.5-ndcY*.5)*height:(ndcY*.5+.5)*height;
+  return [x,y];
+}
+
+/** Pixel -> NDC under the same contract (inverse of pixelFromNdc). */
+export function ndcFromPixel(px,py,width,height,rowOrder){
+  const ndcX=px/width*2-1;
+  const ndcY=rowOrder===ROW_ORDER_TOP_DOWN?1-py/height*2:py/height*2-1;
+  return [ndcX,ndcY];
+}
+
+/**
+ * Vendor landmark contract (libfacedetection YuNet, fixed channel order):
+ * index 0=image-left eye, 1=image-right eye, 2=nose tip, 3=image-left mouth
+ * corner, 4=image-right mouth corner. Identity comes from the vendor index
+ * and NEVER gets re-derived from geometry. Views failing the sanity gates
+ * are REJECTED with a reason - points are never renamed to look valid.
+ */
+export const VENDOR_LAYOUT_ID='yunet-5:v1:0=eyeL,1=eyeR,2=nose,3=mouthL,4=mouthR';
+
+/**
+ * Decode vendor-ordered normalized landmarks into fixed-identity pixels.
+ * Sanity gates (rejection only): finite, sane spread, no extreme roll,
+ * upright near-frontal arrangement (eyes above mouth, nose between). An
+ * upside-down or heavily rolled face is rejected, not re-sorted.
+ */
+export function decodeVendorLandmarks(points,width,height){
+  if(!Array.isArray(points)||points.length!==5)return {reject:'count'};
+  const P=points.map(p=>({x:p.x*width,y:p.y*height}));
+  if(P.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y)))return {reject:'nonfinite'};
+  const [eyeL,eyeR,nose,mouthL,mouthR]=P;
+  const eyeDx=eyeR.x-eyeL.x,eyeDy=eyeR.y-eyeL.y;
+  const eyeSpan=Math.hypot(eyeDx,eyeDy);
+  const mouthSpan=Math.hypot(mouthR.x-mouthL.x,mouthR.y-mouthL.y);
+  if(eyeSpan<8)return {reject:'tiny-eyes'};
+  if(mouthSpan<4)return {reject:'tiny-mouth'};
+  if(Math.abs(eyeDy)>Math.abs(eyeDx))return {reject:'extreme-roll'};
+  // Vendor contract: index 0 is the image-LEFT eye. An x-swapped pair means
+  // the layout contract does not hold for this detection - reject the view.
+  if(eyeL.x>eyeR.x+1)return {reject:'eye-order'};
+  const eyeMid={x:(eyeL.x+eyeR.x)/2,y:(eyeL.y+eyeR.y)/2};
+  const mouthMid={x:(mouthL.x+mouthR.x)/2,y:(mouthL.y+mouthR.y)/2};
+  if(eyeMid.y>mouthMid.y-2)return {reject:'not-upright'}; // eyes must sit above mouth
+  if(Math.abs(nose.x-eyeMid.x)>eyeSpan*1.2)return {reject:'nose-offline'};
+  if(nose.y<eyeMid.y-2||nose.y>mouthMid.y+2)return {reject:'nose-offline-y'};
+  return {EL:eyeL,ER:eyeR,N:nose,ML:mouthL,MR:mouthR,VENDOR_LAYOUT_ID};
+}
+
+/** Controlled close-in geometry: the camera keeps FACING the direction of
+ *  travel toward the subject (dot(forward,dir)>0). Never pos/-dir. */
+export function computeCloseInView(camPos,dir,dist){
+  const forward=norm(dir);
+  const pos=add(camPos,scale(forward,dist));
+  return {pos,target:add(pos,forward)}; // looks along +dir, i.e. at the face
+}
+
+/**
+ * Consensus triangulation on REAL pixel reprojection. views:
+ * [{camPos:[3], dir:[unit world ray through pixel], project:(X)=>{px,py,front},
+ *    pixel:[x,y], faceWidthPx}]. Steps: drop near-duplicate cameras, seed
+ * from all parallax-qualified pairs (existing DLT), score candidates by
+ * inlier count under a pixel tolerance, refine the winner with a few
+ * reweighted DLT passes, and report per-view pixel residuals honestly.
+ */
+export function consensusTriangulate(views,{minParallaxDeg=2,pixelTol=null,refinePasses=3}={}){
+  const kept=[];
+  for(const v of views){
+    if(!v||!finite(v.camPos)||!finite(v.dir)||!finite(v.pixel))continue;
+    if(kept.some(k=>Math.hypot(k.camPos[0]-v.camPos[0],k.camPos[1]-v.camPos[1],k.camPos[2]-v.camPos[2])<1e-4
+      &&Math.hypot(k.pixel[0]-v.pixel[0],k.pixel[1]-v.pixel[1])<1.5))continue; // near-duplicate exposure
+    kept.push(v);
+  }
+  if(kept.length<2)return {error:'need-two-views',views:kept.length};
+  const pairAngle=(a,b)=>Math.acos(Math.min(1,Math.max(-1,dot(a.dir,b.dir))))*180/Math.PI;
+  const seeds=[];
+  for(let i=0;i<kept.length;i++)for(let j=i+1;j<kept.length;j++){
+    if(pairAngle(kept[i],kept[j])<minParallaxDeg)continue;
+    const tri=triangulatePoint([{origin:kept[i].camPos,dir:kept[i].dir},{origin:kept[j].camPos,dir:kept[j].dir}],{huberPasses:0});
+    if(!tri.error&&finite(tri.point))seeds.push(tri.point);
+  }
+  if(!seeds.length)return {error:'no-parallax-pair',views:kept.length};
+  const residual=(X,v)=>{
+    const p=v.project(X);
+    if(!p||!p.front||!Number.isFinite(p.px)||!Number.isFinite(p.py))return Infinity;
+    return Math.hypot(p.px-v.pixel[0],p.py-v.pixel[1]);
+  };
+  // Clustering tolerance calibrated to MEASURED vendor-landmark noise on
+  // GS renders (score-45 detections jitter 20-40px on a ~340px face =
+  // 5-12% of face width; device evidence SELF_GS_LANDMARK_PIXELS 2026-10-06).
+  // The camera-quality 5% assumption rejected even exact pair seeds.
+  const tol=pixelTol??Math.max(10,0.15*Math.max(...kept.map(v=>v.faceWidthPx||200)));
+  let best=null;
+  for(const X of seeds){
+    const res=kept.map(v=>residual(X,v));
+    const inliers=kept.map((v,i)=>res[i]<=tol?res[i]:Infinity);
+    const count=inliers.filter(Number.isFinite).length;
+    const finiteRes=inliers.filter(Number.isFinite).sort((a,b)=>a-b);
+    const med=finiteRes.length?finiteRes[Math.floor(finiteRes.length/2)]:Infinity;
+    if(!best||count>best.count||(count===best.count&&med<best.median))best={X,count,median:med,tol};
+  }
+  if(!best||best.count<2)return {error:'no-consensus',views:kept.length,
+    diag:{seeds:seeds.length,bestCount:best?best.count:0,
+      bestMedian:Number.isFinite(best?.median)?Math.round(best.median*10)/10:null,tol:Math.round(best?.tol??-1)}};
+  let X=best.X;
+  for(let pass=0;pass<refinePasses;pass++){
+    const obs=[];
+    kept.forEach((v)=>{const r=residual(X,v);if(Number.isFinite(r)&&r<=best.tol*2)obs.push({origin:v.camPos,dir:v.dir,w:1/Math.max(1,r)});});
+    if(obs.length<2)break;
+    const tri=triangulatePoint(obs,{huberPasses:0});
+    if(tri.error||!finite(tri.point))break;
+    // Guard against divergence: keep the move only if consensus residual improves.
+    const score=C=>kept.reduce((s,v)=>{const r=residual(C,v);return s+(Number.isFinite(r)&&r<=best.tol?1:0);},0)
+      +1e-9*kept.reduce((s,v)=>{const r=residual(C,v);return s+(Number.isFinite(r)?r:1e9);},0)*-1;
+    const before=score(X),after=score(tri.point);
+    if(after<before-1e-6)break;
+    X=tri.point;
+  }
+    const residuals=kept.map(v=>residual(X,v));
+  // Inliers are views within the consensus tolerance (NOT merely finite).
+  const inliers=residuals.map(r=>Number.isFinite(r)&&r<=tol);
+  const sorted=residuals.filter((r,i)=>inliers[i]).sort((a,b)=>a-b);
+  return {point:X,views:kept.length,inliers,residualsPx:residuals,
+    inlierCount:inliers.filter(Boolean).length,
+    medianPx:sorted.length?sorted[Math.floor(sorted.length/2)]:Infinity,
+    p90Px:sorted.length?sorted[Math.min(sorted.length-1,Math.floor(sorted.length*.9))]:Infinity,
+    outlierPx:residuals.map((r,i)=>inliers[i]?null:(Number.isFinite(r)?Math.round(r):null))};
+}
+/** Round to significant digits: keeps small model scales from collapsing to 0. */
+export const sig=(v,digits=6)=>Number(Number(v).toPrecision(digits));

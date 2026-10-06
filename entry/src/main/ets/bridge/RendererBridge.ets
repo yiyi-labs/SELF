@@ -41,7 +41,17 @@ export interface MessagePayload {
   light?: boolean;
   gsView?: GsViewSnapshot;
   snapshotId?: string;
+  focusRunId?: string;
+  cameraKey?: string;
+  layout?: string;
+  fnv?: number;
+  byteLength?: number;
+  rowOrder?: string;
+  busy?: boolean;
   faces?: GsFaceBox[];
+  rawFaces?: number;
+  minScoreUsed?: number;
+  layoutId?: string;
   portraitView?: Record<string, Object>;
 }
 /** Device-local face detection result on a viewer-rendered snapshot

@@ -9,8 +9,10 @@ export interface GsCapture {width:number;height:number;images:number;view?:GsVie
 interface DetectFacePoint {x:number;y:number;}
 interface DetectFaceBox {x:number;y:number;width:number;height:number;confidence?:number;landmarks?:DetectFacePoint[];}
 interface DetectFrameResult {faces?:DetectFaceBox[];rawFaces?:number;peakScore?:number;processingMs?:number;}
-interface PendingDetect {snapshotId:string;width:number;height:number;}
-interface ProfileSidecar {schemaVersion:number;savedAt:number;assetId:string;viewer:string;portraitView:Record<string,Object>;}
+interface PendingDetect {snapshotId:string;width:number;height:number;
+  focusRunId:string;transferId:string;cameraKey:string;layoutId:string;}
+interface ProfileSidecar {schemaVersion:number;savedAt:number;assetId:string;
+  focusRunId:string;viewer:string;portraitView:Record<string,Object>;}
 
 /** App-private 3DGS bytes served only to the bundled, offline viewer. */
 @Component
@@ -37,6 +39,11 @@ export struct GaussianPortraitSurface {
   private lastCommand:string='';
   private pendingDetect:PendingDetect|undefined=undefined;
   private detectBusy:boolean=false;
+  private static fnv1a32(bytes:Uint8Array):number{
+    let h:number=0x811c9dc5|0;
+    for(let i=0;i<bytes.length;i++){h=(h^bytes[i])|0;h=Math.imul(h,0x01000193)|0;}
+    return h>>>0;
+  }
   private snapshotDumpCount:number=0;
   aboutToDisappear():void{this.bridge.dispose();this.clean=undefined;this.selection=undefined;this.capture=undefined;this.pendingDetect=undefined;}
 
@@ -55,7 +62,19 @@ export struct GaussianPortraitSurface {
   private async runPendingDetect(bytes:ArrayBuffer):Promise<void>{
     const pending=this.pendingDetect;
     this.pendingDetect=undefined;
-    if(!pending||this.detectBusy)return;
+    if(!pending)return;
+    if(this.detectBusy){
+      try{this.bridge.send('DETECT_RESULT',{snapshotId:pending.snapshotId,
+        focusRunId:pending.focusRunId,transferId:pending.transferId,busy:true,faces:[]});}catch(_){}
+      return;
+    }
+    if(bytes.byteLength!==pending.width*pending.height*4){
+      try{this.bridge.send('DETECT_RESULT',{snapshotId:pending.snapshotId,
+        focusRunId:pending.focusRunId,transferId:pending.transferId,busy:true,faces:[],
+        layoutId:'byte-length-mismatch'});}catch(_){}
+      console.error('SELF_GS_SNAPSHOT_LEN_MISMATCH '+pending.snapshotId+' '+bytes.byteLength);
+      return;
+    }
     this.detectBusy=true;
     try{
       // One-time diagnostic dump of the first two snapshots (raw RGBA, device
@@ -72,7 +91,7 @@ export struct GaussianPortraitSurface {
         }catch(error){console.warn('SELF_GS_SNAPSHOT_DUMP_FAILED '+String(error));}
       }
       const request=JSON.stringify({op:'frame',width:pending.width,height:pending.height,
-        timestamp:Date.now(),record:false,detect:true,minScore:55});
+        timestamp:Date.now(),record:false,detect:true,minScore:45});
       const result=JSON.parse((await native.camera(request,bytes)).json) as DetectFrameResult;
       const faces:GsFaceBox[]=[];
       for(const face of result.faces??[]){
@@ -83,37 +102,68 @@ export struct GaussianPortraitSurface {
       }
       console.info('SELF_GS_SNAPSHOT_DETECT '+JSON.stringify({snapshotId:pending.snapshotId,
         faces:faces.length,rawFaces:result.rawFaces??0,ms:Math.round(result.processingMs??0)}));
-      this.bridge.send('DETECT_RESULT',{snapshotId:pending.snapshotId,faces,peakScore:result.peakScore??0});
+      // Identity + FNV-1a echo: the viewer can prove the bytes it sent are the
+      // bytes this detection ran on (bridge integrity per shot).
+      this.bridge.send('DETECT_RESULT',{snapshotId:pending.snapshotId,
+        focusRunId:pending.focusRunId,transferId:pending.transferId,
+        faces,peakScore:result.peakScore??0,rawFaces:result.rawFaces??0,
+        minScoreUsed:45,layoutId:pending.layoutId||'yunet-5:v1',
+        fnv:GaussianPortraitSurface.fnv1a32(new Uint8Array(bytes))});
     }catch(error){
       console.error('SELF_GS_SNAPSHOT_DETECT_FAILED '+String(error));
-      try{this.bridge.send('DETECT_RESULT',{snapshotId:pending.snapshotId,faces:[]});}catch(_){}
+      try{this.bridge.send('DETECT_RESULT',{snapshotId:pending.snapshotId,
+        focusRunId:pending.focusRunId,transferId:pending.transferId,faces:[]});}catch(_){}
     }finally{
       this.detectBusy=false;
     }
+  }
+  /** FNV-1a 32 over the received bytes (mirrors the viewer-side helper). */
+  private static fnv(bytes:Uint8Array):number{
+    let h:number=0x811c9dc5|0;
+    for(let i=0;i<bytes.length;i++){h=(h^bytes[i])|0;h=Math.imul(h,0x01000193)|0;}
+    return h>>>0;
   }
   /** Persist the compact portrait profile the viewer derived from THIS ply:
    *  full detail to the sidecar, and a merged view.json so the next open
    *  starts framed without re-running localization. view.json must stay
    *  within the 4KB serving guard — oversized merges keep the sidecar only. */
-  private persistPortraitProfile(portraitView:Record<string,Object>):void{
+  private persistPortraitProfile(portraitView:Record<string,Object>,focusRunId:string):void{
     try{
       const directory=this.viewPath.substring(0,this.viewPath.lastIndexOf('/'));
       if(!directory)return;
-      const envelope:ProfileSidecar={schemaVersion:1,savedAt:Date.now(),assetId:this.bridge.assetId,
-        viewer:'portrait-focus-v1',portraitView:portraitView};
+      const envelope:ProfileSidecar={schemaVersion:2,savedAt:Date.now(),assetId:this.bridge.assetId,
+        focusRunId:focusRunId,viewer:'portrait-focus-v2',portraitView:portraitView};
       this.writeTextAtomic(directory+'/portrait.profile.json',JSON.stringify(envelope));
       if(fs.accessSync(this.viewPath)){
         const merged=JSON.parse(fs.readTextSync(this.viewPath)) as Record<string,Object>;
+        const previous=merged['portraitView'] as Record<string,Object>|undefined;
+        // Legacy/unverified block: back it up once, then replace. Verified
+        // blocks are simply superseded by the newer run.
+        if(previous&&previous['verified']!==true){
+          this.writeTextAtomic(directory+'/portrait.view.pre-contract.bak.json',
+            JSON.stringify({portraitView:previous}));
+        }
         merged['portraitView']=portraitView;
         const text=JSON.stringify(merged);
-        if(text.length<=3800){
+        const bytes=GaussianPortraitSurface.utf8Bytes(text);
+        if(bytes<=3800){
           this.writeTextAtomic(this.viewPath,text);
-          console.info('SELF_GS_PROFILE_SAVED '+JSON.stringify({viewBytes:text.length,dir:directory}));
+          console.info('SELF_GS_PROFILE_SAVED '+JSON.stringify({run:focusRunId,viewBytes:bytes,dir:directory}));
         }else{
-          console.warn('SELF_GS_PROFILE_VIEW_SKIPPED size '+text.length);
+          console.warn('SELF_GS_PROFILE_VIEW_SKIPPED bytes '+bytes);
         }
       }
     }catch(error){console.error('SELF_GS_PROFILE_SAVE_FAILED '+String(error));}
+  }
+  /** UTF-8 byte length without external APIs (profile content is ASCII-safe;
+   *  multi-byte sequences counted explicitly). */
+  private static utf8Bytes(text:string):number{
+    let bytes=0;
+    for(let i=0;i<text.length;i++){
+      const code=text.charCodeAt(i);
+      bytes+=code<0x80?1:code<0x800?2:code<0xd800||code>=0xe000?3:1;
+    }
+    return bytes;
   }
   private writeTextAtomic(path:string,text:string):void{
     const temporary=path+'.tmp';
@@ -135,14 +185,20 @@ export struct GaussianPortraitSurface {
       if(message.type==='GS_DETECT_REQUEST'){
         const payload=message.payload;
         if(payload.snapshotId&&payload.width&&payload.height){
-          const pending:PendingDetect={snapshotId:payload.snapshotId,width:payload.width,height:payload.height};
+          const pending:PendingDetect={snapshotId:payload.snapshotId,width:payload.width,height:payload.height,
+            focusRunId:payload.focusRunId||'',transferId:payload.transferId||'',
+            cameraKey:payload.cameraKey||'',layoutId:payload.layout||''};
           this.pendingDetect=pending;
         }
         return;
       }
       if(message.type==='GS_PROFILE'){
-        const portraitView=message.payload.portraitView;
-        if(portraitView)this.persistPortraitProfile(portraitView as Record<string,Object>);
+        const portraitView=message.payload.portraitView as Record<string,Object>|undefined;
+        if(portraitView&&portraitView['verified']===true){
+          this.persistPortraitProfile(portraitView,String(message.payload.focusRunId||''));
+        }else{
+          console.warn('SELF_GS_PROFILE_REJECTED unverified');
+        }
         return;
       }
       if(message.type==='GS_SELECTION'&&message.payload.count!==undefined&&message.payload.total!==undefined&&

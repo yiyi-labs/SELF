@@ -48,7 +48,7 @@ const rotate=(v,a,t)=>{const c=Math.cos(t),s=Math.sin(t),d=v[0]*a[0]+v[1]*a[1]+v
 
 let port,identity,modelReady=false,command=()=>{};
 const send=(type,payload={})=>{if(port&&identity)port.postMessage(JSON.stringify({schemaVersion:1,...identity,requestId:'',type,payload}));};
-const sendBytes=(kind,bytes)=>{const transferId=`gs-${Date.now()}-${Math.floor(Math.random()*100000)}`;
+const sendBytes=(kind,bytes,explicitTransferId)=>{const transferId=explicitTransferId||`gs-${Date.now()}-${Math.floor(Math.random()*100000)}`;
   send('TRANSFER_BEGIN',{transferId,kind,length:bytes.byteLength});
   for(let offset=0;offset<bytes.byteLength;offset+=65536)
     port.postMessage(bytes.buffer.slice(bytes.byteOffset+offset,bytes.byteOffset+Math.min(offset+65536,bytes.byteLength)));
@@ -114,8 +114,20 @@ async function start(){
       // camera cannot travel into the head; sceneFar keeps the whole captured
       // room reachable. New profiles bypass BOTH legacy quirks (the 1.36
       // opening multiplier and the recordedFov aim offset).
-      const validPortrait=p=>p&&p.version===2&&finite3(p.pivot)&&finite3(p.front)&&finite3(p.up)
-        &&Number.isFinite(p.fitDistance)&&p.fitDistance>0&&p.headHalf&&Number.isFinite(p.headHalf.u);
+      const validPortrait=p=>{
+        if(!p||p.version!==2)return false;
+        // Only marker-verified profiles from the render-contract resolver apply;
+        // legacy unverified v2 blocks are ignored (the host backs them up).
+        if(p.verified!==true||!(p.resolverVersion>=1)||!p.renderContractId)return false;
+        if(!finite3(p.pivot)||!finite3(p.front)||!finite3(p.up))return false;
+        const fl=Math.hypot(...p.front),ul=Math.hypot(...p.up);
+        if(!(fl>1e-9)||!(ul>1e-9))return false;
+        const fu=Math.abs(p.front[0]*p.up[0]+p.front[1]*p.up[1]+p.front[2]*p.up[2])/(fl*ul);
+        if(fu>0.1)return false; // basis must be near-orthogonal
+        if(!p.headHalf||!(p.headHalf.x>1e-7)||!(p.headHalf.u>1e-7)||!(p.headHalf.f>1e-7))return false;
+        if(!(p.fitDistance>0)||!Number.isFinite(p.fitFovY))return false;
+        return true;
+      };
       let portrait2=false;
       let anchor=null,pivotGoal=null,headSphere=null,headMargin=0,sceneFar=0;
       let userTouched=false;
@@ -131,6 +143,9 @@ async function start(){
         headMargin=Math.max(p.headHalf.u*2*.02,1e-4);
         sceneFar=Math.max(p.fitDistance*4,(Number.isFinite(p.sceneR)?p.sceneR:radius)*1.15);
         camera.camera.nearClip=Math.max(1e-4,p.headHalf.u*2*.005);
+        // Projection contract: the fit was computed at this vertical FOV.
+        camera.camera.fov=Number.isFinite(p.fitFovY)?p.fitFovY:60;
+        camera.camera.horizontalFov=false;
         openingZoom=1;zoom=1;targetZoom=1;yaw=0;pitch=0;targetYaw=0;targetPitch=0;
         yawBounds=[-Infinity,Infinity]; // portrait profiles allow continuous multi-turn yaw
         firstCamera=true; // force one full recomposition this frame
@@ -182,7 +197,7 @@ async function start(){
         return Math.min(sceneFar/radius,Math.max(floor/radius,nextR/radius));
       };
       const clampZoom=value=>portrait2?portraitZoomClamp(value):Math.max(.04,Math.min(zoomMax,value));
-      const adjustRecordedFraming=()=>{if(!recordedFov)return;
+      const adjustRecordedFraming=()=>{if(!recordedFov||portrait2)return; // portrait profiles carry their own verified projection
         const rect=canvas.getBoundingClientRect(),aspect=rect.width/Math.max(1,rect.height);
         const horizontal=Math.min(58,view.captureHorizontalFovDegrees*1.12);
         const vertical=2*Math.atan(Math.tan(horizontal*Math.PI/360)/aspect)*180/Math.PI;
@@ -320,7 +335,7 @@ async function start(){
         // Portrait profiles re-clamp the radius every frame against the head
         // envelope (continuous interval): limits live in update, never on
         // finger release, so nothing snaps back.
-        if(portrait2)zoom=clampRadius(zoom,zoom*radius,target,orbitForward(yaw,pitch),
+        if(portrait2)zoom=clampRadius(zoom*radius,zoom*radius,target,orbitForward(yaw,pitch),
           headSphere,headMargin,Math.max(headMargin,camera.camera.nearClip*2),sceneFar)/radius;
         const pivotMoving=pivotGoal?Math.abs(pivotGoal[0]-target[0])+Math.abs(pivotGoal[1]-target[1])+Math.abs(pivotGoal[2]-target[2])>.001*Math.max(.01,radius):false;
         const settling=Math.abs(targetYaw-yaw)>.002||Math.abs(targetPitch-pitch)>.002||Math.abs(targetZoom-zoom)>.002||pivotMoving;
@@ -544,27 +559,34 @@ async function start(){
         if(reason){console.info('SELF_GS_PORTRAIT_FOCUS_SKIP '+reason);return;}
         focusStarted=true;
         const rect=canvas.getBoundingClientRect();
-        runPortraitFocus({app,mainCamera:camera,data,view,viewport:{width:rect.width,height:rect.height},
-          send,sendBytes,
+        const focusRunId='run-'+Date.now()+'-'+Math.floor(Math.random()*1e5);
+        runPortraitFocus({app,mainCamera:camera,data,view,identity,viewport:{width:rect.width,height:rect.height},
+          focusRunId,send,sendBytes,
           onStage:stage=>console.info('SELF_GS_PORTRAIT_FOCUS_STAGE '+stage)})
           .then(result=>{
             if(!result||result.error){
               console.warn('SELF_GS_PORTRAIT_FOCUS_FAIL '+JSON.stringify(result||{error:'none'}));
               return;
             }
+            if(result.verified!==true){
+              console.warn('SELF_GS_PORTRAIT_FOCUS_UNVERIFIED '+JSON.stringify({stage:result.stage,detail:result.detail}));
+              return;
+            }
             console.info('SELF_GS_PORTRAIT_FOCUS_OK '+JSON.stringify(
-              {confidence:result.confidence,views:result.checks.views,
-                pivotSpread:Math.round(result.checks.pivotSpread*1000)/1000,
-                frontSpreadDeg:Math.round(result.checks.frontSpreadDeg*10)/10,
+              {confidence:result.confidence,contract:result.renderContractId,
                 fit:Math.round(result.fitDistance*1e4)/1e4,
                 measuredH:Math.round(result.fitMeasured.heightFraction*1000)/1000,
                 measuredW:Math.round(result.fitMeasured.widthFraction*1000)/1000,
-                verify:result.verify,stats:result.stats}));
+                stability:result.stability,verify:{ok:result.verify.ok,faceWidthPx:result.verify.faceWidthPx},
+                stats:result.stats}));
             const compact=compactProfile(result);
-            send('GS_PROFILE',{portraitView:compact});
+            send('GS_PROFILE',{portraitView:compact,focusRunId});
             if(!userTouched){
               applyPortraitProfile(compact);
-              console.info('SELF_GS_PORTRAIT_APPLIED auto');
+              // Confirm one real main-screen frame at the new framing before
+              // declaring the default applied (loading hint flow untouched).
+              app.renderNextFrame=true;
+              app.once('frameend',()=>console.info('SELF_GS_PORTRAIT_APPLIED auto'));
             }else{
               console.info('SELF_GS_PORTRAIT_APPLIED deferred-user-active');
             }
