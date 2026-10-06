@@ -44,6 +44,9 @@ export class LocalReconstructionService {
   finishPortraitCaptureIntent(generation:number):void{if(generation===this.portraitCaptureGeneration)this.portraitCaptureIntent=false;}
   mayReleasePortraitVision():boolean{return !this.portraitCaptureIntent;}
   isPortraitAnalysisIdle():boolean{return !this.portraitCaptureIntent&&this.packageState!=='CAPTURING'&&(!this.activeBuild||this.portraitPreparationIdle)&&!this.liveJobId&&!this.jobId&&!this.client.currentJobId();}
+  portraitAnalysisState():string{return JSON.stringify({idle:this.isPortraitAnalysisIdle(),captureIntent:this.portraitCaptureIntent,
+    packageState:this.packageState,preparationIdle:this.portraitPreparationIdle,activeBuild:!!this.activeBuild,
+    liveJobId:this.liveJobId,jobId:this.jobId,clientJobId:this.client.currentJobId()});}
   async settlePortraitPreparation():Promise<void>{
     // Existing owner, existing close path. No new session and no capture changes.
     try{await this.closeOwnedSession('portrait-post-model');}catch(_){return;}
@@ -51,8 +54,9 @@ export class LocalReconstructionService {
     this.portraitPreparationIdle=true;
   }
   async preparePortraitSourceReferences(context:common.UIAbilityContext,jobId:string):Promise<void>{
+    console.info('SELF_PORTRAIT_SOURCE_ADMISSION '+this.portraitAnalysisState());
     try{await preparePortraitSources(context,jobId,()=>this.isPortraitAnalysisIdle(),()=>this.mayReleasePortraitVision());}
-    catch(_){} // optional evidence never rejects MODEL_READY
+    catch(error){console.warn('SELF_PORTRAIT_SOURCE_OPTIONAL_FAILED '+String(error));} // never rejects MODEL_READY
   }
   private static sole:LocalReconstructionService|undefined=undefined;
   private static selfTested:boolean=false;
