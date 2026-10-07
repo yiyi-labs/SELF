@@ -448,18 +448,21 @@ struct SelfMirrorPage {
     this.storyVisits[kind]=visits+1;
     this.storyCueTimer=setTimeout(()=>{this.storyCueTimer=-1;this.storyLine=next;this.revealStory();},delay);
   }
-  private startIntro():void{
+  private startIntro(fixedStoryIndex:number=-1):void{
     this.clearIntroTimers();
     const sets=this.introStory();
-    const historyPath=this.context.filesDir+'/self-intro-last-story';
-    let previous=-1;
-    try{previous=Number(fs.readTextSync(historyPath));}catch(_){}
-    const hasPrevious=Number.isInteger(previous)&&previous>=0&&previous<sets.length&&sets.length>1;
-    let index=Math.floor(Math.random()*(sets.length-(hasPrevious?1:0)));
-    if(hasPrevious&&index>=previous)index++;
+    let index=fixedStoryIndex;
+    if(!Number.isInteger(index)||index<0||index>=sets.length){
+      const historyPath=this.context.filesDir+'/self-intro-last-story';
+      let previous=-1;
+      try{previous=Number(fs.readTextSync(historyPath));}catch(_){}
+      const hasPrevious=Number.isInteger(previous)&&previous>=0&&previous<sets.length&&sets.length>1;
+      index=Math.floor(Math.random()*(sets.length-(hasPrevious?1:0)));
+      if(hasPrevious&&index>=previous)index++;
+      // Fixed launch stories leave the random replay history untouched.
+      try{this.assets.writeAtomic(historyPath,String(index));}catch(_){}
+    }
     const story=sets[index];
-    // Keep consecutive launches different without changing the story collection.
-    try{this.assets.writeAtomic(historyPath,String(index));}catch(_){}
     this.introStage=1;this.introLines=story;this.introRevealed=story.map((_line:string)=>0);
     this.introPageOpacity=1;this.introOverlayOpacity=1;
     if(!this.motion){
@@ -1103,7 +1106,8 @@ struct SelfMirrorPage {
     this.bridge.onToolChanged=(name:string)=>{this.tool=name;this.focusOpen=false;};
     this.audio.onStatus=(state:string)=>{this.audioState=state;if(state!=='playing')this.musicPulse=0;if(this.context.applicationInfo.debug)console.info('SELF_AUDIO_STATE '+state);if(state==='error'){this.musicOn=false;this.subtitle=this.tr('音乐暂时无法播放，你可以继续安静地使用镜面。');}};
     this.audio.onPulse=(value:number)=>this.musicPulse=value;
-    this.startIntro();if(this.introStage===0)this.revealStory();
+    // Temporary test welcome: remove the explicit index to restore random launches.
+    this.startIntro(3);if(this.introStage===0)this.revealStory();
 
     this.assets.registerRaw('sample-lee','assets/sample-head.glb');
     for(const name of ['lip','editable','protectionTest']){
