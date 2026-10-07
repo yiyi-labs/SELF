@@ -448,11 +448,18 @@ struct SelfMirrorPage {
     this.storyVisits[kind]=visits+1;
     this.storyCueTimer=setTimeout(()=>{this.storyCueTimer=-1;this.storyLine=next;this.revealStory();},delay);
   }
-  private startIntro(force:boolean=false):void{
-    if(!force&&fs.accessSync(this.context.filesDir+'/self-intro-seen'))return;
+  private startIntro():void{
     this.clearIntroTimers();
     const sets=this.introStory();
-    const story=sets[Math.floor(Math.random()*sets.length)];
+    const historyPath=this.context.filesDir+'/self-intro-last-story';
+    let previous=-1;
+    try{previous=Number(fs.readTextSync(historyPath));}catch(_){}
+    const hasPrevious=Number.isInteger(previous)&&previous>=0&&previous<sets.length&&sets.length>1;
+    let index=Math.floor(Math.random()*(sets.length-(hasPrevious?1:0)));
+    if(hasPrevious&&index>=previous)index++;
+    const story=sets[index];
+    // Keep consecutive launches different without changing the story collection.
+    try{this.assets.writeAtomic(historyPath,String(index));}catch(_){}
     this.introStage=1;this.introLines=story;this.introRevealed=story.map((_line:string)=>0);
     this.introPageOpacity=1;this.introOverlayOpacity=1;
     if(!this.motion){
@@ -496,7 +503,7 @@ struct SelfMirrorPage {
     this.clearIntroTimers();
     this.introStage=0;this.introLines=[];this.introRevealed=[];
     this.introPageOpacity=1;this.introOverlayOpacity=1;
-    this.assets.writeAtomic(this.context.filesDir+'/self-intro-seen','1');this.revealStory();
+    this.revealStory();
   }
 
   private activateGaussian(saved:SavedReconstruction,showNow:boolean=true):boolean{
@@ -1451,7 +1458,7 @@ struct SelfMirrorPage {
         }.width('100%')
         Row(){Text(this.tr('使用手写笔')).fontSize(15).fontColor('#E6EEF7').layoutWeight(1);Toggle({type:ToggleType.Switch,isOn:this.stylusHints}).id('stylus-hints-toggle').selectedColor(this.accent).onChange((value:boolean)=>{this.stylusHints=value;this.saveUi();})}.height(44)
         Text(this.tr('可用手写笔或触控在个人立体面容上圈选；先从小范围开始。')).fontSize(12).fontColor('#7E93AD')
-        this.settingsEntry('replay-intro','star_light.svg','重温最初的微光',()=>{this.close();this.returnOrigin();this.startIntro(true);})
+        this.settingsEntry('replay-intro','star_light.svg','重温最初的微光',()=>{this.close();this.returnOrigin();this.startIntro();})
         this.settingsEntry('open-cloud','cloud_lock_light.svg','隐私与云端',(event:ClickEvent)=>this.open('云端理解',event))
         this.settingsEntry('open-captures','camera_light.svg','采集记录',(event:ClickEvent)=>this.open('采集记录',event))
           if(this.transferEnabled){
