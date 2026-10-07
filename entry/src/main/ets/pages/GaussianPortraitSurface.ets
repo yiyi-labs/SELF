@@ -1,3 +1,5 @@
+import { SelfTransferCameraSession,parseWebCameraResult } from '../transfer/SelfTransferCamera';
+import { SelfViewerState } from '../transfer/SelfTransferContract';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { webview } from '@kit.ArkWeb';
 import { common } from '@kit.AbilityKit';
@@ -39,6 +41,15 @@ export struct GaussianPortraitSurface {
   private capture:GsCapture|undefined=undefined;
   private clean:ArrayBuffer|undefined=undefined;
   private lastCommand:string='';
+  private arrivalTaken:boolean=false;
+  private arrivalView:SelfViewerState|undefined=undefined;
+  private transferCapture=async ():Promise<SelfViewerState>=>{
+    let timer:number=-1;
+    try{return await Promise.race([
+      this.controller.runJavaScript('JSON.stringify(window.selfTransferCurrentView())').then((text:string)=>parseWebCameraResult(text)),
+      new Promise<SelfViewerState>((_resolve,reject)=>{timer=setTimeout(()=>reject(new Error('视角读取超时')),1500);})
+    ]);}finally{if(timer>=0)clearTimeout(timer);}
+  };
   private pendingDetect:PendingDetect|undefined=undefined;
   private detectBusy:boolean=false;
   private disposed:boolean=false;
@@ -65,7 +76,7 @@ export struct GaussianPortraitSurface {
     const source=this.portraitSources(assetHash);
     return source?String(source['inputVersion'])+'|hms26-w2c-cv-resize-v1':'';
   }
-  aboutToDisappear():void{this.disposed=true;this.portraitVision.invalidate();if(!this.detectBusy)this.portraitVision.end().catch(()=>{});this.bridge.dispose();this.clean=undefined;this.selection=undefined;this.capture=undefined;this.pendingDetect=undefined;}
+  aboutToDisappear():void{SelfTransferCameraSession.unregister(this.bridge.assetId,this.transferCapture);this.disposed=true;this.portraitVision.invalidate();if(!this.detectBusy)this.portraitVision.end().catch(()=>{});this.bridge.dispose();this.clean=undefined;this.selection=undefined;this.capture=undefined;this.pendingDetect=undefined;}
 
   private commandChanged():void {
     if(!this.bridge.ready||!this.editCommand||this.editCommand===this.lastCommand)return;
@@ -196,6 +207,7 @@ export struct GaussianPortraitSurface {
     if(!match){this.onFailure('个人模型路径不正确');return;}
     this.bridge.assetId=match[1];this.bridge.assetVersion=match[1];
     this.lastCommand='';
+    SelfTransferCameraSession.register(this.bridge.assetId,this.transferCapture);
     this.bridge.onMessage=(message:Envelope)=>{
       if(message.type==='GS_PREPARATION_STARTED'&&message.payload.text){
         let accepted:boolean=false;
@@ -315,6 +327,8 @@ export struct GaussianPortraitSurface {
       const modelId=/\/models\/([a-f0-9]{32})\//.exec(this.gaussianPath.replace(/\\/g,'/'));
       if(isView){
         const diagnostic=JSON.parse(fs.readTextSync(path)) as Record<string,Object>;
+        if(!this.previewMode&&!this.arrivalTaken&&modelId){this.arrivalTaken=true;this.arrivalView=SelfTransferCameraSession.take(modelId[1]);}
+        if(this.arrivalView)diagnostic['transferArrivalView']=this.arrivalView;
         diagnostic['portraitPreparation']=this.preparePortrait;
         diagnostic['portraitAttemptVersion']=PORTRAIT_ATTEMPT_VERSION;
         try{

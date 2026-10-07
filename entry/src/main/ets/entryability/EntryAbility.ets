@@ -20,6 +20,10 @@ export default class EntryAbility extends UIAbility {
   onCreate(want:Want):void{this.openWaiting(want);}
   onNewWant(want:Want,_launchParam:AbilityConstant.LaunchParam):void{this.openWaiting(want);}
   private openWaiting(want:Want):void{
+    const transferProbe=want.parameters?.selfTransferProbe;
+    if(typeof transferProbe==='number')this.selfTransfer?.probeSend(transferProbe);
+    const transferDiagnostic=want.parameters?.selfTransferDiagnostic;
+    if(typeof transferDiagnostic==='number')this.selfTransfer?.writeDiagnostics(transferDiagnostic);
     if(want.parameters?.portraitEvidenceAudit==='version')native.arCamera('{"op":"portraitEvidenceStatus"}')
       .then(result=>console.info('SELF_PORTRAIT_EVIDENCE_RUNTIME '+result.json)).catch(()=>{});
     // Explicit local engineering retry of saved inputs. The normal admission

@@ -1,3 +1,4 @@
+import { snapshotCamera,validTransferCamera } from './transfer-camera.js';
 import { Application, Asset, Entity, FILLMODE_FILL_WINDOW, RESOLUTION_AUTO, WORKBUFFER_UPDATE_ONCE, Color, Vec3 } from 'playcanvas';
 import { selectVisibleSplats, normalizeLasso, selectionSlot, shouldRecordLassoPoint, makeOriginalColors, applyDigitalTint, applyDigitalLayers, applyCareScenario, DIGITAL_PRESETS } from './gs-edit.js';
 import { upperLeftLuma, createToneTracker } from './tone.js';
@@ -95,7 +96,8 @@ async function start(){
       // models keep the view.json-authored values untouched.
       let target=view.target.slice(),up=normal(view.up),original=view.camera.map((x,i)=>x-target[i]);
       let radius=Math.hypot(...original);if(!Number.isFinite(radius)||radius<.01)throw Error(t('cameraParams'));
-      const recordedFov=Number.isFinite(view.captureHorizontalFovDegrees)&&view.captureHorizontalFovDegrees>=20&&view.captureHorizontalFovDegrees<=120;
+      const arrivalCamera=!preview&&validTransferCamera(view.transferArrivalView)?view.transferArrivalView:undefined;
+      const recordedFov=!arrivalCamera&&Number.isFinite(view.captureHorizontalFovDegrees)&&view.captureHorizontalFovDegrees>=20&&view.captureHorizontalFovDegrees<=120;
       const hasYawBounds=Array.isArray(view.safeYawDegrees)&&view.safeYawDegrees.length===2&&view.safeYawDegrees.every(Number.isFinite)&&view.safeYawDegrees[0]<=0&&view.safeYawDegrees[1]>=0;
       const hasPitchBounds=Array.isArray(view.safePitchDegrees)&&view.safePitchDegrees.length===2&&view.safePitchDegrees.every(Number.isFinite)&&view.safePitchDegrees[0]<=0&&view.safePitchDegrees[1]>=0;
       let yawBounds=hasYawBounds?view.safeYawDegrees.map(value=>value*Math.PI/180):[-Math.PI,Math.PI];
@@ -169,6 +171,16 @@ async function start(){
       };
       if(validPortrait(view.portraitView))applyPortraitProfile(view.portraitView);
       else if(validPortrait(view.portraitFallback,true))applyPortraitProfile(view.portraitFallback);
+      if(arrivalCamera){
+        target=arrivalCamera.target.slice();up=normal(arrivalCamera.up);original=arrivalCamera.camera.map((n,i)=>n-target[i]);radius=Math.hypot(...original);
+        camera.camera.fov=arrivalCamera.fovDegrees;
+        if(Number.isFinite(arrivalCamera.nearClip))camera.camera.nearClip=arrivalCamera.nearClip;
+        if(Number.isFinite(arrivalCamera.farClip))camera.camera.farClip=arrivalCamera.farClip;camera.camera.horizontalFov=false;
+        yaw=0;pitch=0;targetYaw=0;targetPitch=0;openingZoom=1;zoom=1;targetZoom=1;
+        // This session uses the arrival rig. The verified profile remains in view.json for later opens.
+        portrait2=false;view.portraitPreparation=false;yawBounds=[-Infinity,Infinity];
+        console.info('SELF_TRANSFER_ARRIVAL_CAMERA_APPLIED');
+      }
       pivotGoal=target.slice();
       // One opening decision. Keep the original loading state until the real
       // main-camera frame; expiry or input permanently closes auto-application.
@@ -258,6 +270,7 @@ async function start(){
           fovDegrees:camera.camera.fov,nearClip:camera.camera.nearClip,farClip:camera.camera.farClip,
           viewportWidth:rect.width,viewportHeight:rect.height,mirrored:false,crop:'fill-window'};};
       app.on('postrender',()=>{renderFrame++;lastRenderedView=viewSnapshot();});
+      window.selfTransferCurrentView=()=>snapshotCamera(lastRenderedView);
       const drawHistory=layers=>{applyDigitalLayers(resource,originalColors,layers);editRevision++;
         model.gsplat.workBufferUpdate=WORKBUFFER_UPDATE_ONCE;app.renderNextFrame=true;};
       const toneTracker=createToneTracker(),toneCanvas=document.createElement('canvas');
