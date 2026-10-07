@@ -1,0 +1,249 @@
+
+> self-harmonyos@0.1.0 test:transfer
+> node --test scripts/test-self-transfer.mjs
+
+SELF_TRANSFER_Error cancelled
+SELF_MODEL_IMPORTED received digest
+SELF_TRANSFER_Error cancelled
+SELF_SHARE_RECEIVE_REGISTERED windowId=739
+SELF_SHARE_SEND_REGISTERED windowId=739
+SELF_SHARE_RECEIVE_REGISTERED windowId=739
+SELF_SHARE_SEND_REGISTERED windowId=739
+SELF_SHARE_RECEIVE_REGISTERED windowId=739
+SELF_SHARE_SEND_REGISTERED windowId=739
+SELF_SHARE_RECEIVE_REGISTERED windowId=739
+SELF_SHARE_SEND_REGISTERED windowId=739
+SELF_SHARE_RECEIVE_REGISTERED windowId=739
+SELF_SHARE_SEND_REGISTERED windowId=739
+SELF_SHARE_RECEIVE_REGISTERED windowId=739
+SELF_SHARE_SEND_REGISTERED windowId=739
+SELF_SHARE_RECEIVE_REGISTERED windowId=739
+SELF_SHARE_SEND_REGISTERED windowId=739
+SELF_SHARE_RECEIVE_REGISTERED windowId=739
+SELF_SHARE_SEND_REGISTERED windowId=739
+SELF_SHARE_RECEIVE_REGISTERED windowId=739
+SELF_SHARE_SEND_REGISTERED windowId=739
+SELF_SHARE_RECEIVE_REGISTERED windowId=739
+SELF_SHARE_SEND_REGISTERED windowId=739
+SELF_SHARE_RECEIVE_REGISTERED windowId=739
+SELF_SHARE_SEND_REGISTERED windowId=739
+SELF_SHARE_RECEIVE_REGISTERED windowId=739
+SELF_SHARE_SEND_REGISTERED windowId=739
+SELF_SHARE_RECEIVE_REGISTERED windowId=739
+SELF_SHARE_SEND_REGISTERED windowId=739
+SELF_SHARE_RECEIVE_REGISTERED windowId=739
+SELF_SHARE_SEND_REGISTERED windowId=739
+SELF_SHARE_RECEIVE_REGISTERED windowId=739
+SELF_SHARE_SEND_REGISTERED windowId=739
+SELF_SHARE_RECEIVE_REGISTERED windowId=739
+SELF_SHARE_SEND_REGISTERED windowId=739
+SELF_SHARE_RECEIVE_REGISTERED windowId=739
+SELF_SHARE_SEND_REGISTERED windowId=739
+SELF_SHARE_RECEIVE_REGISTERED windowId=739
+SELF_SHARE_SEND_REGISTERED windowId=739
+SELF_SHARE_RECEIVE_REGISTERED windowId=739
+SELF_SHARE_SEND_REGISTERED windowId=739
+SELF_SHARE_RECEIVE_REGISTERED windowId=739
+SELF_SHARE_SEND_REGISTERED windowId=739
+SELF_SHARE_RECEIVE_REGISTERED windowId=851
+SELF_SHARE_RECEIVE_CALLBACK 1
+SELF_SHARE_SANDBOX_RECEIVE_REQUESTED
+SELF_SHARE_SANDBOX_DATA
+SELF_SHARE_SANDBOX_RESULT 0
+SELF_SHARE_SANDBOX_RECORD utd=general.zip-archive localPath=false
+SELF_PACKAGE_RECEIVED 11
+SELF_SHARE_SANDBOX_RESULT 0
+SELF_SHARE_RECEIVE_REGISTERED windowId=851
+SELF_SHARE_RECEIVE_CALLBACK 1
+SELF_SHARE_SANDBOX_RECEIVE_REQUESTED
+SELF_SHARE_SANDBOX_RESULT 0
+SELF_SHARE_SANDBOX_DATA
+SELF_SHARE_SANDBOX_RECORD utd=general.zip-archive localPath=false
+SELF_PACKAGE_RECEIVED 11
+SELF_SHARE_SANDBOX_RESULT 0
+SELF_SHARE_RECEIVE_REGISTERED windowId=851
+SELF_SHARE_RECEIVE_CALLBACK 1
+SELF_SHARE_SANDBOX_RECEIVE_REQUESTED
+SELF_SHARE_SANDBOX_RESULT 0
+SELF_SHARE_SANDBOX_DATA
+SELF_SHARE_SANDBOX_RECORD utd=general.object localPath=false
+SELF_PACKAGE_RECEIVED 11
+SELF_SHARE_SANDBOX_RESULT 0
+SELF_SHARE_RECEIVE_REGISTERED windowId=851
+SELF_SHARE_RECEIVE_CALLBACK 1
+SELF_SHARE_SANDBOX_RECEIVE_REQUESTED
+SELF_SHARE_SANDBOX_RESULT 2
+SELF_SHARE_SANDBOX_DATA
+SELF_SHARE_RECEIVE_REGISTERED windowId=853
+SELF_SHARE_RECEIVE_CALLBACK 1
+SELF_SHARE_SANDBOX_RECEIVE_REQUESTED
+SELF_SHARE_SANDBOX_DATA
+SELF_SHARE_SANDBOX_RESULT 0
+SELF_SHARE_SANDBOX_RECORD utd=general.object localPath=false
+✔ page intent, override, background, busy and exact-once lifecycle (1.2164ms)
+✔ late package preparation cannot register after page exit (0.1472ms)
+✔ receive started before background cannot publish after foreground resumes (0.5251ms)
+✔ manual receive restores AUTO and reports duplicate import separately (0.2866ms)
+✔ manual copy reservation excludes automatic receipt and cancels publication after navigation (0.1432ms)
+✔ bridge uses real window identity, exact callback off, exclusive directions, and API<20 guard (1.859ms)
+✔ official receive callback waits for BOTH data and success; accepts native sandbox paths; cancellation never publishes (15.2216ms)
+✔ sandbox reception rejects files outside its isolated directory without touching them (4.9977ms)
+SELF_PACKAGE_PREPARED f903954c-54d2-4ce1-a136-59d9d10220d1 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+✔ create standard package, manifest, immutable PLY, cache reuse and optional camera (211.41ms)
+SELF_PACKAGE_VALIDATED f903954c-54d2-4ce1-a136-59d9d10220d1 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_VALIDATED f903954c-54d2-4ce1-a136-59d9d10220d1 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_SHARE_RECEIVE_REGISTERED windowId=852
+SELF_SHARE_RECEIVE_CALLBACK 1
+SELF_SHARE_SANDBOX_RECEIVE_REQUESTED
+SELF_SHARE_RECEIVE_CALLBACK 2
+SELF_SHARE_RECEIVE_REJECTED_NOT_READY
+SELF_SHARE_SANDBOX_DATA
+SELF_SHARE_SANDBOX_RESULT 0
+SELF_SHARE_SANDBOX_RECORD utd=general.zip-archive localPath=false
+SELF_PACKAGE_RECEIVED 10414
+✔ atomic repository import, new local ID, duplicate package, no overwrite (236.8873ms)
+SELF_PACKAGE_VALIDATED f903954c-54d2-4ce1-a136-59d9d10220d1 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_MODEL_IMPORTED df56f3393e4c40438efde7d533c10293 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_SHARE_RECEIVE_REGISTERED windowId=852
+✔ system sandbox listener survives acceptance through file completion, then imports and opens the same named star (118.4517ms)
+SELF_PACKAGE_PREPARED b861ec93-e5f7-45b5-80a8-d0a908e0c0a2 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_PREPARED 6f77a941-bf7f-4f7d-a592-aafeed052f46 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_VALIDATED 6f77a941-bf7f-4f7d-a592-aafeed052f46 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_VALIDATED 6f77a941-bf7f-4f7d-a592-aafeed052f46 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_PREPARED a88b5cd3-bec9-43ae-90ef-df0870e1d705 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+✔ renaming a star refreshes package metadata without changing its PLY; repeated reception preserves its name (565.0215ms)
+✔ reject missing-manifest without publishing partial model; remove staging and incoming (100.6302ms)
+✔ reject missing-model without publishing partial model; remove staging and incoming (88.5698ms)
+✔ reject bad-sha without publishing partial model; remove staging and incoming (193.1095ms)
+✔ reject unsupported-version without publishing partial model; remove staging and incoming (201.3546ms)
+✔ reject unknown-required without publishing partial model; remove staging and incoming (201.1586ms)
+✔ reject invalid-zip without publishing partial model; remove staging and incoming (84.7741ms)
+✔ reject traversal without publishing partial model; remove staging and incoming (95.3214ms)
+✔ reject backslash without publishing partial model; remove staging and incoming (87.5304ms)
+✔ reject absolute without publishing partial model; remove staging and incoming (89.8536ms)
+✔ reject drive without publishing partial model; remove staging and incoming (85.5648ms)
+✔ reject duplicate-entry without publishing partial model; remove staging and incoming (89.7931ms)
+✔ reject local-central-mismatch without publishing partial model; remove staging and incoming (96.3848ms)
+✔ reject local-unicode-path without publishing partial model; remove staging and incoming (103.2542ms)
+✔ reject local-size-mismatch without publishing partial model; remove staging and incoming (99.5329ms)
+SELF_PACKAGE_VALIDATED f903954c-54d2-4ce1-a136-59d9d10220d1 9336f457f4ab884daadc22e8cc1176fbe3ad4a6b59dfa12138aaba43c3ddac84
+✔ reject unsupported-ply without publishing partial model; remove staging and incoming (202.6922ms)
+✔ reject bad-length without publishing partial model; remove staging and incoming (202.173ms)
+SELF_PACKAGE_VALIDATED f903954c-54d2-4ce1-a136-59d9d10220d1 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+✔ unknown optional feature is ignored and missing optional asset remains optional (201.8878ms)
+✔ cancelled import and insufficient space never register a model (9.6059ms)
+✔ saved visual edits cannot silently send the original PLY (17.9784ms)
+SELF_PACKAGE_PREPARED 2131afb2-7eac-4e5b-926f-1ac6dd217b59 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_VALIDATED 2131afb2-7eac-4e5b-926f-1ac6dd217b59 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_PREPARED 0e7a11c6-44a6-4e21-9dbd-cdd43c5e6c5d a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_PREPARED 019cc7d3-2978-4328-9c3b-1a764462f713 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_VALIDATED 019cc7d3-2978-4328-9c3b-1a764462f713 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_PREPARED b82cec93-1c9a-4f94-9299-4d5ed4f445fc a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_PREPARED b1a7b1ea-a8a2-47b0-a7b6-338e19375ace a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_VALIDATED b1a7b1ea-a8a2-47b0-a7b6-338e19375ace a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_PREPARED c2a9a0a9-36b8-4a36-91e4-3bf1141cad53 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_PREPARED 92830134-ef38-40c7-8520-f7bb31ff7464 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_VALIDATED 92830134-ef38-40c7-8520-f7bb31ff7464 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_PREPARED 7f5a4c34-7b2a-46ff-b081-605385c0846e a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+✔ all four directions preserve saved colour layers and name with remapped local IDs and unchanged PLY (1615.8687ms)
+SELF_PACKAGE_PREPARED 2489cbf5-1e2d-4139-ab51-a70cc4e47f3a a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_VALIDATED 2489cbf5-1e2d-4139-ab51-a70cc4e47f3a a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+✔ legacy saved colour masks migrate to reloadable history; corrupt saved masks never publish (244.1176ms)
+SELF_PACKAGE_PREPARED c9893f91-6e5d-4f2d-9c0e-3c3832a4a918 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_VALIDATED c9893f91-6e5d-4f2d-9c0e-3c3832a4a918 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_PREPARED bbea3dad-4b9f-4660-870a-34fcedd61a6a a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_VALIDATED bbea3dad-4b9f-4660-870a-34fcedd61a6a a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_PREPARED 0e5e1bec-385f-4de8-b415-152e4d04c0d2 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_VALIDATED 0e5e1bec-385f-4de8-b415-152e4d04c0d2 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_PREPARED fe6130fb-cb33-453a-bd35-80a7d53c793d a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_VALIDATED fe6130fb-cb33-453a-bd35-80a7d53c793d a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+✔ four code/protocol directions use the receiver adapter independent of producer.variant (1015.8828ms)
+SELF_PACKAGE_PREPARED dbb8916b-afe0-4a6c-a962-8cd898484fd7 d0cd64a70d99d55fcff037766030e138aff7a193cb801d39b43fb31d2fe8873a
+SELF_CAMERA_PACKAGE_PREPARED 27b93c85-7cc4-4043-bb40-648867a47c65
+SELF_PACKAGE_VALIDATED 27b93c85-7cc4-4043-bb40-648867a47c65 d0cd64a70d99d55fcff037766030e138aff7a193cb801d39b43fb31d2fe8873a
+SELF_REAL_MODEL_EVIDENCE {"source":"olay","target":"olay_harmony","sample":"tablet-representative","sourcePath":"backend/.data/reconstruction/0670b3d5554e4a456926d09f85ef7553/portrait.gaussian.ply","bytes":54784393,"sourceSha256":"d0cd64a70d99d55fcff037766030e138aff7a193cb801d39b43fb31d2fe8873a","receivedSha256":"d0cd64a70d99d55fcff037766030e138aff7a193cb801d39b43fb31d2fe8873a","match":true,"vertexCount":232131,"min":[-12.563310623168945,-66.02261352539062,-2.1470959186553955],"max":[82.4373779296875,13.665623664855957,98.11013793945312],"packMs":441,"capturePackageMs":198,"importMs":305,"viewerParser":"PlayCanvas 2.22.4 readPly passed; GPU/visual appearance not tested","hostPeakRssBytes":184545280,"codec":"Python zipfile desktop double; real official zlib tested separately on devices"}
+SELF_PACKAGE_PREPARED 3af42b80-510d-4816-a0a8-134d861544d0 44f7f814ee61231843e2c500b76d35e42fd01157cbdb562d234c794eebe95540
+SELF_CAMERA_PACKAGE_PREPARED d235dd86-4c23-4fe6-9f88-bddccd043e8d
+SELF_PACKAGE_VALIDATED d235dd86-4c23-4fe6-9f88-bddccd043e8d 44f7f814ee61231843e2c500b76d35e42fd01157cbdb562d234c794eebe95540
+SELF_REAL_MODEL_EVIDENCE {"source":"olay_harmony","target":"olay","sample":"phone-representative","sourcePath":"backend/.data/reconstruction/07483aca583bd94566a4c115eb87636d/portrait.gaussian.ply","bytes":18746720,"sourceSha256":"44f7f814ee61231843e2c500b76d35e42fd01157cbdb562d234c794eebe95540","receivedSha256":"44f7f814ee61231843e2c500b76d35e42fd01157cbdb562d234c794eebe95540","match":true,"vertexCount":79429,"min":[-6.916996955871582,-28.711925506591797,3.703190803527832],"max":[65.16455078125,26.127174377441406,64.97215270996094],"packMs":221,"capturePackageMs":142,"importMs":197,"viewerParser":"PlayCanvas 2.22.4 readPly passed; GPU/visual appearance not tested","hostPeakRssBytes":214032384,"codec":"Python zipfile desktop double; real official zlib tested separately on devices"}
+SELF_PACKAGE_PREPARED f1b95941-a18e-4062-b37e-cae907f54e70 3c3495d42f4fd0bd9875a9431ec5af64f883074af6c64581d65e9359f78be053
+SELF_CAMERA_PACKAGE_PREPARED a6d7537a-0d5c-4438-ab8a-f791191b92bc
+SELF_PACKAGE_VALIDATED a6d7537a-0d5c-4438-ab8a-f791191b92bc 3c3495d42f4fd0bd9875a9431ec5af64f883074af6c64581d65e9359f78be053
+SELF_REAL_MODEL_EVIDENCE {"source":"olay_harmony","target":"olay_harmony","sample":"smallest-saved","sourcePath":"backend/.data/reconstruction/f3a01a5c738d40a00c80d4142c473d06/portrait.gaussian.ply","bytes":6759572,"sourceSha256":"3c3495d42f4fd0bd9875a9431ec5af64f883074af6c64581d65e9359f78be053","receivedSha256":"3c3495d42f4fd0bd9875a9431ec5af64f883074af6c64581d65e9359f78be053","match":true,"vertexCount":28636,"min":[-21.765562057495117,-9.646573066711426,-2.2155656814575195],"max":[4.314305305480957,6.4843645095825195,14.734667778015137],"packMs":165,"capturePackageMs":115,"importMs":162,"viewerParser":"PlayCanvas 2.22.4 readPly passed; GPU/visual appearance not tested","hostPeakRssBytes":214032384,"codec":"Python zipfile desktop double; real official zlib tested separately on devices"}
+SELF_PACKAGE_PREPARED 1da8084e-4338-4028-bf3f-a7a58bfa0b78 53fd1ac282cb7d9287b55b611e9fd3deca5607c7db203646e1eeb930dad8a8c8
+SELF_CAMERA_PACKAGE_PREPARED 00a233ea-6edb-4240-b40f-df92d07c177a
+SELF_PACKAGE_VALIDATED 00a233ea-6edb-4240-b40f-df92d07c177a 53fd1ac282cb7d9287b55b611e9fd3deca5607c7db203646e1eeb930dad8a8c8
+SELF_REAL_MODEL_EVIDENCE {"source":"olay_harmony","target":"olay","sample":"largest-saved","sourcePath":"backend/.data/reconstruction/a2cef3813f8864dae0bc9c6f45ea9a81/portrait.gaussian.ply","bytes":73848473,"sourceSha256":"53fd1ac282cb7d9287b55b611e9fd3deca5607c7db203646e1eeb930dad8a8c8","receivedSha256":"53fd1ac282cb7d9287b55b611e9fd3deca5607c7db203646e1eeb930dad8a8c8","match":true,"vertexCount":312911,"min":[-23.206464767456055,-47.60917282104492,1.8893038034439087],"max":[45.732460021972656,17.09868049621582,53.0191535949707],"packMs":538,"capturePackageMs":264,"importMs":344,"viewerParser":"PlayCanvas 2.22.4 readPly passed; GPU/visual appearance not tested","hostPeakRssBytes":236433408,"codec":"Python zipfile desktop double; real official zlib tested separately on devices"}
+✔ saved PLY cross-app roundtrips, actual PlayCanvas parser and bounded file processing (4481.9841ms)
+SELF_PACKAGE_PREPARED 9b817249-a885-440f-a7f6-aec84d164b38 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_CAMERA_PACKAGE_PREPARED e2d272a6-8d52-4374-961f-d4a8ef5d8445
+SELF_PACKAGE_VALIDATED e2d272a6-8d52-4374-961f-d4a8ef5d8445 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_VALIDATED e2d272a6-8d52-4374-961f-d4a8ef5d8445 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_PREPARED c016179b-bac0-400b-9688-b07cd21a9d51 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_VALIDATED c016179b-bac0-400b-9688-b07cd21a9d51 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_CAMERA_PACKAGE_PREPARED 6439afb9-dd19-462c-aece-6cfbd95178f6
+SELF_PACKAGE_VALIDATED 6439afb9-dd19-462c-aece-6cfbd95178f6 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_PREPARED e5044c0b-379c-4b4c-bd0f-edc226328c81 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_CAMERA_PACKAGE_PREPARED 885915c7-c1a4-4d5a-a261-d1994b77123e
+SELF_PACKAGE_VALIDATED 885915c7-c1a4-4d5a-a261-d1994b77123e a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_VALIDATED 885915c7-c1a4-4d5a-a261-d1994b77123e a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_PREPARED 33eac5a3-dfb0-43b6-a750-8b0825d51311 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_VALIDATED 33eac5a3-dfb0-43b6-a750-8b0825d51311 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_CAMERA_PACKAGE_PREPARED abd12a67-de9d-427b-afc6-6955be9cb791
+SELF_PACKAGE_VALIDATED abd12a67-de9d-427b-afc6-6955be9cb791 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_PREPARED 16ed6341-0011-42d0-803a-627eaac68da5 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_CAMERA_PACKAGE_PREPARED 1843366d-19cb-4b27-8343-779c4595b4c6
+SELF_PACKAGE_VALIDATED 1843366d-19cb-4b27-8343-779c4595b4c6 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_VALIDATED 1843366d-19cb-4b27-8343-779c4595b4c6 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_PREPARED 16bc9ac1-836e-49b3-a558-44ac595440c2 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_VALIDATED 16bc9ac1-836e-49b3-a558-44ac595440c2 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_CAMERA_PACKAGE_PREPARED 15bd5bdb-90ad-4e7e-842f-bb80e1a2a413
+SELF_PACKAGE_VALIDATED 15bd5bdb-90ad-4e7e-842f-bb80e1a2a413 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_PREPARED 58930f8e-acd0-4b48-91b7-dbb5320cdd17 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_CAMERA_PACKAGE_PREPARED 681c2666-cef3-4a6f-829a-92eba493c744
+SELF_PACKAGE_VALIDATED 681c2666-cef3-4a6f-829a-92eba493c744 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_VALIDATED 681c2666-cef3-4a6f-829a-92eba493c744 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_PREPARED 744882bd-c309-4976-8d1b-4abd9dc03af1 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_VALIDATED 744882bd-c309-4976-8d1b-4abd9dc03af1 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_CAMERA_PACKAGE_PREPARED 1a59856a-e66e-4aa3-975d-1a987e82a1ae
+SELF_PACKAGE_VALIDATED 1a59856a-e66e-4aa3-975d-1a987e82a1ae a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+✔ four directions preserve current view once, durable verified front, saved edits and name independently (4001.6271ms)
+✔ capture provider identity and lifetime prevent sending another model camera (0.5342ms)
+SELF_PACKAGE_PREPARED 555083df-e19a-48e1-9f67-a93c99fbe22d a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_PACKAGE_PREPARED 980bac26-e6da-49ee-bb9d-ba3b814b110d a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+✔ corrupt or mismatched verified front cannot publish; profile changes invalidate prepared cameras (255.3156ms)
+SELF_PACKAGE_PREPARED 9cb776d1-d681-468b-9c32-0de277045987 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_SHARE_SEND_REGISTERED windowId=942
+SELF_SHARE_KNOCK_CALLBACK 1
+SELF_CAMERA_PACKAGE_PREPARED 7f7cf891-13d2-437b-a152-b20d2b247232
+SELF_PACKAGE_VALIDATED 7f7cf891-13d2-437b-a152-b20d2b247232 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_SHARE_SUBMITTED 9cb776d1-d681-468b-9c32-0de277045987
+SELF_SHARE_SEND_REGISTERED windowId=942
+✔ sender shares the new current camera package and retains its listener until native submission (347.7057ms)
+✔ both engineering trees keep identical transfer contracts and camera helpers (6.4339ms)
+SELF_PACKAGE_PREPARED 8e2f9d47-8df3-47de-8c0a-2601a8bd052e a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_CAMERA_PACKAGE_PREPARED 71c59b0c-ff9b-4c43-8344-440cf5218c9a
+SELF_PACKAGE_VALIDATED 71c59b0c-ff9b-4c43-8344-440cf5218c9a a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+✔ recorded pitch-limited front keeps its status and persists without repeating analysis (356.2477ms)
+✔ ArkWeb JSON-encoded string result yields the same validated camera as an object result (0.395ms)
+SELF_PACKAGE_PREPARED d81e0cf4-44f9-4cfa-b668-dbe14888dab7 a2a113aa024481c0bf826221f5dd82450fe80137728bf17d3038d7abad506468
+SELF_SHARE_SEND_REGISTERED windowId=954
+SELF_SHARE_KNOCK_CALLBACK 1
+SELF_SHARE_SEND undefined PackageValidationError: 当前视角读取失败
+SELF_TRANSFER_PackageValidationError 当前视角读取失败
+SELF_SHARE_SEND_REGISTERED windowId=954
+SELF_SHARE_KNOCK_CALLBACK 2
+SELF_CAMERA_PACKAGE_PREPARED e293e157-2b33-4ff7-b62b-f149f154daa3
+SELF_SHARE_SUBMITTED d81e0cf4-44f9-4cfa-b668-dbe14888dab7
+SELF_SHARE_SEND_REGISTERED windowId=954
+SELF_TRANSFER_Error model changed
+✔ failed touch preparation restores the native sender for a second touch on the same model (238.9688ms)
+✔ leaving the model during failed camera preparation rearms reception, not the obsolete sender (0.3324ms)
+ℹ tests 44
+ℹ suites 0
+ℹ pass 44
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16570.6143
