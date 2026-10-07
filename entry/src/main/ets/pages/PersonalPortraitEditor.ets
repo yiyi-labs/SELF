@@ -15,6 +15,9 @@ import { OlayDiscoveryRepository,OlayDiscoveryItem } from '../services/OlayDisco
 import { OlayPhotoRepository } from '../services/OlayPhotoRepository';
 import { StarCloseButton } from './StarCloseButton';
 import { UiText } from '../services/UiText';
+import { deviceInfo } from '@kit.BasicServicesKit';
+import { FreckleDemo } from '../domain/FreckleDemo';
+import { FreckleDemoContent } from './FreckleDemoContent';
 
 interface SavedGsEdit {
   schemaVersion:number;
@@ -65,6 +68,7 @@ export struct PersonalPortraitEditor {
   private assets:AssetStore=new AssetStore(this.context);
   private planner:PlannerClient=new PlannerClient(this.context);
   private storyClient:StoryConversationClient=new StoryConversationClient(this.context);
+  private selectionInputController:TextInputController=new TextInputController();
   private storyInputController:TextInputController=new TextInputController();
   private observationStore:StoryObservationStore=new StoryObservationStore(this.context);
   private storySessionId:string='session-'+Date.now()+'-'+Math.floor(Math.random()*1000000);
@@ -86,7 +90,7 @@ export struct PersonalPortraitEditor {
   private lastProductIds:string[]=[];
   private selectionObservations:SelectionObservation[]=[];
   private requestChoice:string='';
-  private productsDismissed:boolean=false;
+  @State productsDismissed:boolean=false;
   @State libraryProductId:string='';
   @State storyProductIds:string[]=[];
   @State replyProductIds:string[]=[];
@@ -127,6 +131,7 @@ export struct PersonalPortraitEditor {
   @State visibleReplyLines:number=0;
   @State replyBloom:boolean=false;
   private replyToken:number=0;
+  private demoReplyToken:number=0;
   private carePreviewToken:number=0;
   @State careProductId:string='';
   @State careWhy:string='';
@@ -136,6 +141,10 @@ export struct PersonalPortraitEditor {
   @State question:string='';
   @State choices:string[]=[];
   @State input:string='';
+  @State freckleDemo:boolean=false;
+  @State demoLook:string='';
+  @State demoNotice:string='';
+  @State conversationContentHeight:number=168;
   @State anchorX:number=.5;
   @State anchorY:number=.5;
   @State storyOpen:boolean=false;
@@ -176,7 +185,7 @@ export struct PersonalPortraitEditor {
     return this.keyboardTopVp>0?Math.min(this.viewportHeight-10,this.keyboardTopVp-12):this.viewportHeight-20;
   }
   private syncTransferAvailability():void{
-    this.onTransferAvailability(this.ready&&!this.applied&&!this.candidateReady&&!this.waiting&&!this.comparing&&!this.pendingHistory);
+    this.onTransferAvailability(this.ready&&!this.candidateReady&&!this.waiting&&!this.comparing&&!this.pendingHistory);
   }
   aboutToAppear():void{
     this.previousKeyboardAvoidMode=this.getUIContext().getKeyboardAvoidMode();
@@ -212,6 +221,9 @@ export struct PersonalPortraitEditor {
   }
   private sendStory(value:string):void{
     const text=value.trim();if(!text||this.storyWaiting)return;
+    if(this.selected&&FreckleDemo.enabled(deviceInfo.deviceType)){
+      this.enterExistingEdit(text);this.submit(text);return;
+    }
     if(text.length>500){this.storyReply=this.tr('这一段稍长，分成两次说也可以。');return;}
     if(/(?:不要|不用|不想|别).{0,8}(?:推荐|产品|商品|买)|no products|don.t recommend/i.test(text))this.productsDismissed=true;
     else if(/推荐|哪款|想买|recommend/i.test(text))this.productsDismissed=false;
@@ -355,6 +367,15 @@ export struct PersonalPortraitEditor {
       28;
     return Math.max(18,Math.min(this.viewportWidth-width-18,this.anchorX*this.viewportWidth-width/2));
   }
+  private bubbleTop():number{
+    return Math.max(58,Math.min(this.viewportHeight-
+      (this.careProductId?260:168)-this.replyLines.length*22-(this.careExpanded?42:0)-
+      (this.question?52:0)-(this.choices.length?40:0)-
+      (this.consentOffer&&this.consentIntent==='edit'?145:0),this.anchorY*this.viewportHeight-92));
+  }
+  private conversationHeight():number{
+    return Math.min(this.conversationContentHeight,Math.max(120,this.viewportHeight-this.bubbleTop()-20));
+  }
   private directory():string{return this.context.filesDir+'/models/'+this.assetId;}
   private command(action:string,tool:string='',preset:string='',strength:number=0,maskBase64:string=''):void{
     this.editCommand=JSON.stringify({action,tool,preset,strength,maskBase64,serial:++this.serial});
@@ -445,12 +466,13 @@ export struct PersonalPortraitEditor {
   }
   private viewerReady():void{
     this.ready=true;this.restore();this.storyObservations=this.observationStore.list(this.assetId);
-    this.revealStoryHint();this.onReady();
+    this.revealStoryHint();this.onReady();this.syncTransferAvailability();
     this.actionsRevealTimer=setTimeout(()=>{this.actionsRevealTimer=-1;
       this.getUIContext().animateTo({duration:520,curve:Curve.EaseOut},()=>{this.actionsRevealed=true;});},1350);
   }
   private selectedRegion(info:GsSelection,mask:ArrayBuffer):void{
     console.info('SELF_GS_SELECTION_READY '+info.count+' '+info.total+' '+mask.byteLength);
+    this.demoReplyToken++;this.freckleDemo=false;this.demoLook='';this.demoNotice='';this.waiting=false;
     this.planner.cancel();this.pending=undefined;this.pendingSnapshot=undefined;
     this.carePreviewToken++;
     if(this.careWeek>0)this.command('CARE_PREVIEW','','',0);
@@ -509,6 +531,20 @@ export struct PersonalPortraitEditor {
     this.carePreviewToken++;
     if(this.careWeek>0)this.command('CARE_PREVIEW','','',0);
     this.careWeek=0;this.careProductId='';this.careWhy='';this.careHow='';
+    this.freckleDemo=false;this.demoLook='';this.demoNotice='';
+    if(FreckleDemo.enabled(deviceInfo.deviceType)){
+      // Every phone model uses the same presentation question/answer. No asset or AI dependency.
+      this.planner.cancel();this.consentOffer=false;this.consentIntent='';this.replyProductIds=[];
+      this.beginSelectionReply();
+      const token=++this.demoReplyToken,revision=this.revision,assetId=this.assetId;
+      setTimeout(()=>{
+        if(token!==this.demoReplyToken||revision!==this.revision||assetId!==this.assetId||
+          !this.selected||!this.bubble||!this.waiting)return;
+        this.waiting=false;this.freckleDemo=true;
+        this.responseText='✧ '+FreckleDemo.answer;
+      },2400);
+      this.selectionInputController.stopEditing();this.onInteraction();return;
+    }
     if(!this.cloudEnabled){
       if(this.cloudConsentDecision==='denied'){
         this.responseText=this.tr('云端对话已关闭。想再继续时，可以在设置里开启。');return;
@@ -517,11 +553,18 @@ export struct PersonalPortraitEditor {
     }
     this.capture();
   }
+  private tryFreckleLook(id:string):void{
+    if(!FreckleDemo.enabled(deviceInfo.deviceType)||!this.freckleDemo||!this.ready||
+      !this.selected||this.waiting||this.pendingHistory||!FreckleDemo.validLook(id))return;
+    this.demoLook=id;this.demoNotice='已选好这份风格，试色功能稍后开放。';this.onInteraction();
+  }
+  private beginSelectionReply():void{
+    this.waiting=true;this.responseText=this.tr('我陪你看看这些地方…');
+  }
   private capture():void{
     this.consentOffer=false;this.consentIntent='';
     if(!CloudConsentStore.allowed(this.context))return;
-    this.waiting=true;
-    this.responseText=this.tr('我陪你看看这些地方…');
+    this.beginSelectionReply();
     this.command('CAPTURE');
   }
   private async captured(clean:ArrayBuffer,annotated:ArrayBuffer,width:number,height:number,gsView?:GsViewSnapshot):Promise<void>{
@@ -619,7 +662,7 @@ export struct PersonalPortraitEditor {
         this.comparisonTarget=this.pendingComparison;this.comparing=!!this.comparisonTarget;
         this.pendingComparison=undefined;
       }
-      console.info('SELF_GS_HISTORY_APPLIED '+this.history?.groups.length);
+      this.syncTransferAvailability();console.info('SELF_GS_HISTORY_APPLIED '+this.history?.groups.length);
     }catch(error){this.pendingHistory=undefined;this.syncTransferAvailability();this.responseText=this.tr('变化未能稳妥保存，已回到上一次记录。');console.warn('SELF_GS_EDIT_SAVE_FAILED '+String(error));}
   }
   private undo():void{
@@ -651,6 +694,8 @@ export struct PersonalPortraitEditor {
       splatCount:this.history.splatCount,groups});
   }
   private clearSelection():void{
+    this.selectionInputController.stopEditing();
+    this.demoReplyToken++;this.freckleDemo=false;this.demoLook='';this.demoNotice='';
     this.planner.cancel();this.pending=undefined;this.pendingSnapshot=undefined;this.candidateReady=false;
     this.carePreviewToken++;
     this.selections=[];this.selectionCount=0;this.selected=false;
@@ -660,7 +705,7 @@ export struct PersonalPortraitEditor {
     this.command('CLEAR_SELECTION');this.bubble=false;this.revision++;
   }
   aboutToDisappear():void{this.onLibraryOpenChange(false);this.planner.cancel();this.storyClient.cancel();this.storyGeneration++;
-    this.storyHintToken++;this.replyToken++;this.composerDustToken++;
+    this.storyHintToken++;this.replyToken++;this.demoReplyToken++;this.composerDustToken++;
     if(this.actionsRevealTimer>=0){clearTimeout(this.actionsRevealTimer);this.actionsRevealTimer=-1;}
     if(this.appWindow){this.appWindow.off('keyboardHeightChange',this.keyboardHeightListener);this.appWindow=undefined;}
     this.getUIContext().setKeyboardAvoidMode(this.previousKeyboardAvoidMode);
@@ -682,6 +727,7 @@ export struct PersonalPortraitEditor {
         onViewSnapshot:(view:GsViewSnapshot)=>this.receivedView(view),
         onApplied:(action:string)=>this.appliedResult(action)}).width('100%').height('100%')
       if(this.bubble){
+        Scroll(){
         Column({space:8}){
           Row(){Text('✦ SELF').fontSize(12).letterSpacing(2).fontColor('#BFD8F3').layoutWeight(1);
             StarCloseButton({diameter:30,label:this.tr('关闭'),onClose:()=>this.clearSelection()})}
@@ -693,6 +739,12 @@ export struct PersonalPortraitEditor {
                 .animation({duration:190,curve:Curve.EaseOut})
             },(_line:string,index:number)=>index.toString())
           }.alignItems(HorizontalAlign.Start).width('100%')
+          if(this.freckleDemo&&!this.waiting&&!this.replyBloom&&this.replyLines.length>0&&this.visibleReplyLines>=this.replyLines.length){
+            FreckleDemoContent({activeLook:this.demoLook,notice:this.demoNotice,showCare:!this.productsDismissed,
+              onTry:(id:string)=>this.tryFreckleLook(id),
+              onProduct:(id:string)=>{this.libraryProductId=id;this.onLibraryOpenChange(true);this.libraryOpen=true;},
+              onDismissCare:()=>{this.productsDismissed=true;this.demoNotice='好，我们先看看光色。';}})
+          }
           if(this.careProductId&&this.careProduct(this.careProductId)){
             Column({space:5}){
               Row({space:9}){
@@ -734,7 +786,7 @@ export struct PersonalPortraitEditor {
                 .onClick(()=>this.declineCloudIntroduction())
             }
           }else{
-            TextInput({text:this.input,placeholder:this.tr(this.selectionCount>1?'例如：第一处淡一些，第二处暖一点':'想对这里说些什么？')})
+            TextInput({text:this.input,placeholder:this.tr(this.selectionCount>1?'例如：第一处淡一些，第二处暖一点':'想对这里说些什么？'),controller:this.selectionInputController})
               .fontSize(14).fontColor('#F4F7FF').placeholderColor('#AFC2D7').backgroundColor('#233A55DD')
               .borderRadius(17).height(42).onChange((value:string)=>this.input=value)
               .onFocus(()=>this.keyboardOpen=true).onBlur(()=>this.keyboardOpen=false)
@@ -751,12 +803,20 @@ export struct PersonalPortraitEditor {
                 .backgroundColor('#243D59').borderRadius(15).onClick(()=>this.clearSelection())
             }}
           }
-        }.padding(14).width(Math.min(330,this.viewportWidth-36)).backgroundColor('#D91A2D47')
+        }.padding(14).width('100%')
+          .onAreaChange((_old:Area,area:Area)=>{
+            const height=Number(area.height);
+            if(Math.abs(height-this.conversationContentHeight)>1){
+              this.getUIContext().animateTo({duration:190,curve:Curve.EaseOut},()=>{
+                this.conversationContentHeight=height;
+              });
+            }
+          })
+        }.id('selection-conversation').align(Alignment.TopStart)
+          .height(this.conversationHeight()).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring)
+          .width(Math.min(330,this.viewportWidth-36)).backgroundColor('#D91A2D47')
           .border({width:1,color:'#657F9D'}).borderRadius(23)
-          .position({x:this.bubbleLeft(),y:Math.max(58,Math.min(this.viewportHeight-
-            (this.careProductId?260:168)-this.replyLines.length*22-(this.careExpanded?42:0)-
-             (this.question?52:0)-(this.choices.length?40:0)-
-             (this.consentOffer&&this.consentIntent==='edit'?145:0),this.anchorY*this.viewportHeight-92))})
+          .position({x:this.bubbleLeft(),y:this.bubbleTop()})
           .transition({opacity:0,scale:{x:.92,y:.92},translate:{y:12}}).zIndex(8)
       }
       if(this.ready&&this.tool!=='lasso'){
