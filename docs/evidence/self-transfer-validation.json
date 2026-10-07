@@ -1,0 +1,58 @@
+{
+  "sdk": {
+    "api": 26,
+    "version": "26.0.0.105",
+    "compatibleSdkVersion": "5.1.1(19)"
+  },
+  "productionBuild": true,
+  "testBuild": true,
+  "transfer": {
+    "tests": 30,
+    "pass": 30,
+    "fail": 0,
+    "realSavedPlyEnabled": true
+  },
+  "renderer": {
+    "tests": 24,
+    "pass": 24,
+    "fail": 0
+  },
+  "viewer": {
+    "tests": 126,
+    "pass": 108,
+    "fail": 18,
+    "unchangedOnGitHeadBaseline": true
+  },
+  "starNaming": {
+    "passed": false,
+    "unchangedOnGitHeadBaseline": true,
+    "error": "TypeError: this.tr is not a function"
+  },
+  "native": {
+    "evidence": {
+      "api": 26,
+      "deviceType": "phone",
+      "sourceSha256": "8fccedf36ad9e9147cd5447fd8b56edbf97ae53e59da1b83af4352d36645bfba",
+      "receivedSha256": "8fccedf36ad9e9147cd5447fd8b56edbf97ae53e59da1b83af4352d36645bfba",
+      "vertexCount": 96,
+      "match": true
+    },
+    "hypiumPassed": true
+  },
+  "actualTapAndSlide": "NOT_PERFORMED",
+  "gpuVisualOrientationAndColour": "NOT_PERFORMED",
+  "productionInstalledWithDataPreserved": true,
+  "customTransferOverlay": "REMOVED at user request",
+  "displayName": "SELF",
+  "logs": {
+    "self-transfer-build.log": "be5aa9c18c420a1c186e440b07fff4bf64252d95e406c91770af3597bda751d5",
+    "self-transfer-native-build.log": "763a2489d0ff66d18b9d1853e00b8649d135a2e1dd1aecceb5bc0289fbd71e84",
+    "self-transfer-tests.log": "e2bf235458b7608d2a7d43e6752631f377b3396976b3851afac30b45719027e3",
+    "self-transfer-existing-tests.log": "c3087fd6f398cdd3c2a761e51067aef8c7699d66e31bc124c07167b17d58df6c",
+    "self-transfer-viewer-tests.log": "c896603cc7755410457d86669a8a2e4e2888f45277ab06428ec492ad6bacb979",
+    "self-transfer-viewer-baseline.log": "b41d5696ecc2656d0ff6913be5b10e8fc2ee2f30c2e2274d24fb8e5b07c38dbd",
+    "self-transfer-star-tests.log": "76f37e653813ec67800cd51ff02871a7fe55f635a1a186db574545d5df1529b9",
+    "self-transfer-star-baseline.log": "76f37e653813ec67800cd51ff02871a7fe55f635a1a186db574545d5df1529b9",
+    "self-transfer-native-device.log": "2ddc4844bd1bc437286bf94fb8061817d3e7a84a86e614a000346281951005d7"
+  }
+}

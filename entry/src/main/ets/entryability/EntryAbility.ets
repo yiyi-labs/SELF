@@ -1,4 +1,5 @@
 import { UIAbility } from '@kit.AbilityKit';
+import { SelfTransferRuntime } from '../transfer/SelfTransferRuntime';
 import { deviceInfo } from '@kit.BasicServicesKit';
 import { window } from '@kit.ArkUI';
 import { Want, AbilityConstant } from '@kit.AbilityKit';
@@ -8,6 +9,14 @@ import { runPortraitSourceDiagnostic } from '../services/PortraitSourceDiagnosti
 import native from 'libself_native.so';
 import { LocalReconstructionService } from '../services/LocalReconstructionService';
 export default class EntryAbility extends UIAbility {
+  private selfTransfer:SelfTransferRuntime|undefined=undefined;
+  private selfTransferForeground:boolean=false;
+  private selfTransferWant:Want|undefined=undefined;
+  private handleTransferWant(want:Want):void{
+    if(want.action!=='ohos.want.action.sendData'&&want.action!=='ohos.want.action.viewData')return;
+    if(this.selfTransfer)this.selfTransfer.handleWant(want);else this.selfTransferWant=want;
+  }
+  onWindowStageDestroy():void{this.selfTransfer?.dispose();this.selfTransfer=undefined;}
   onCreate(want:Want):void{this.openWaiting(want);}
   onNewWant(want:Want,_launchParam:AbilityConstant.LaunchParam):void{this.openWaiting(want);}
   private openWaiting(want:Want):void{
@@ -22,14 +31,18 @@ export default class EntryAbility extends UIAbility {
     if(typeof renderDiagnostic==='string')AppStorage.setOrCreate('selfPortraitRenderDiagnostic',/^[a-f0-9]{32}$/.test(renderDiagnostic)?renderDiagnostic:'');
     const diagnostic=want.parameters?.portraitSourceDiagnostic;
     if(typeof diagnostic==='string')runPortraitSourceDiagnostic(this.context,diagnostic).catch((error:Error)=>console.error('SELF_PORTRAIT_R1_FAILED '+error.message));
+    this.handleTransferWant(want);
     if(want.parameters?.reconstructionWaiting===true)
       AppStorage.setOrCreate('selfReconstructionOpen',(AppStorage.get<number>('selfReconstructionOpen')||0)+1);
   }
-  onForeground():void{AppStorage.setOrCreate('selfForeground',true);ReconstructionLiveActivity.shared().setForeground(true);DeepSeekRuntimeState.setForeground(true);}
-  onBackground():void{AppStorage.setOrCreate('selfForeground',false);ReconstructionLiveActivity.shared().setForeground(false);DeepSeekRuntimeState.setForeground(false);}
-  onDestroy():void{ReconstructionLiveActivity.shared().dispose();}
+  onForeground():void{this.selfTransferForeground=true;this.selfTransfer?.setForeground(true);AppStorage.setOrCreate('selfForeground',true);ReconstructionLiveActivity.shared().setForeground(true);DeepSeekRuntimeState.setForeground(true);}
+  onBackground():void{this.selfTransferForeground=false;this.selfTransfer?.setForeground(false);AppStorage.setOrCreate('selfForeground',false);ReconstructionLiveActivity.shared().setForeground(false);DeepSeekRuntimeState.setForeground(false);}
+  onDestroy():void{this.selfTransfer?.dispose();this.selfTransfer=undefined;ReconstructionLiveActivity.shared().dispose();}
   onWindowStageCreate(stage: window.WindowStage): void {
     const main=stage.getMainWindowSync();
+    this.selfTransfer=SelfTransferRuntime.bind(this.context,main.getWindowProperties().id);
+    this.selfTransfer.setForeground(this.selfTransferForeground);
+    if(this.selfTransferWant){this.selfTransfer.handleWant(this.selfTransferWant);this.selfTransferWant=undefined;}
     if(deviceInfo.deviceType==='phone'||deviceInfo.deviceType==='tablet'){
       main.setPreferredOrientation(window.Orientation.AUTO_ROTATION_RESTRICTED).catch((e:Error)=>console.warn('SELF_ORIENTATION '+e.message));
       main.setWindowLayoutFullScreen(true).catch((e:Error)=>console.warn('SELF_IMMERSIVE '+e.message));

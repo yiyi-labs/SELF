@@ -1,4 +1,5 @@
 import cameraPipelineSuite from './CameraPipeline.test';
+import selfTransferSuite from './SelfTransfer.test';
 import spatialReconSuite from './SpatialRecon.test';
 import { describe, it, expect } from '@ohos/hypium';
 import { SessionStore } from '../../../main/ets/domain/SessionStore';
@@ -42,6 +43,7 @@ function session():SessionStore{
   return s;
 }
 export default function testsuite(){
+  selfTransferSuite();
   spatialReconSuite();cameraPipelineSuite();stressSuite();liveModelSuite();experienceSuite();productSuite();cameraSuite();deepSeekSuite();
   describe('SELFNativePolicy',()=>{
     it('localNewEffectCannotBypassModelButRestoreRemainsLocal',0,()=>{
