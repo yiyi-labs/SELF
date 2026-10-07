@@ -16,19 +16,19 @@ ${methods('  private sendStory(', '  private acceptCloudIntroduction(')}
 }\nglobalThis.Editor=Editor;`;
 const code=transformSync(source,{loader:'ts'}).code;
 function fixture(deviceType='phone',assetId='sample-lee'){
-  let now=0,captures=0;const timers=[],commands=[];
+  let now=0,captures=0;const timers=[],commands=[],storyRequests=[];
   const context=vm.createContext({deviceInfo:{deviceType},setTimeout:(fn,delay)=>timers.push({fn,time:now+delay})});
   vm.runInContext(code,context);const editor=new context.Editor();
   Object.assign(editor,{assetId,revision:0,demoReplyToken:0,replyToken:0,bubble:true,selected:true,ready:true,waiting:false,
     language:'zh',choices:[],careWeek:0,carePreviewToken:0,replyLines:[],visibleReplyLines:0,freckleDemo:false,
     cloudEnabled:false,cloudConsentDecision:'denied',planner:{cancel(){}},selectionInputController:{stopEditing(){}},
     onInteraction(){},tr:value=>value,capture(){captures++;},command:(...args)=>commands.push(args),
-    enterExistingEdit(text){this.input=text;this.bubble=true;},
+    askStory:text=>storyRequests.push(text),enterExistingEdit(text){this.input=text;this.bubble=true;},
     viewportWidth:390,viewportHeight:844,anchorX:.5,anchorY:.5,conversationContentHeight:168});
   let responseText='';Object.defineProperty(editor,'responseText',{get:()=>responseText,set:value=>{responseText=value;editor.responseChanged();}});
   function advance(ms){const until=now+ms;while(true){timers.sort((a,b)=>a.time-b.time);if(!timers.length||timers[0].time>until)break;
     const timer=timers.shift();now=timer.time;timer.fn();}now=until;}
-  return {editor,commands,advance,get captures(){return captures;}};
+  return {editor,commands,advance,storyRequests,get captures(){return captures;}};
 }
 
 test('all phone models wait before the fixed answer, then use the existing blurry line reveal',()=>{
@@ -51,11 +51,12 @@ test('the selected-area composer routes the user’s own question through the sa
 });
 test('clearing, redrawing, changing model or hiding the bubble invalidates a delayed answer',()=>{
   for(const update of [e=>e.clearSelection(),e=>e.demoReplyToken++,e=>e.revision++,e=>e.assetId='other',e=>e.selected=false,e=>e.bubble=false,e=>e.waiting=false]){
-    const f=fixture();f.editor.submit('想看看这里');update(f.editor);f.advance(4000);assert.equal(f.editor.freckleDemo,false);
+    const f=fixture();f.editor.submit('这处雀斑让我无法见人了');update(f.editor);f.advance(4000);assert.equal(f.editor.freckleDemo,false);
   }
 });
 test('try buttons only select a style; care dismissal and no-selection/other-device paths remain valid',()=>{
-  const f=fixture();f.editor.submit('不用推荐产品');f.advance(4000);assert.equal(f.editor.productsDismissed,true);
+  const f=fixture();f.editor.submit('不用推荐产品');assert.equal(f.editor.productsDismissed,true);
+  f.editor.submit('这处雀斑让我无法见人了');f.advance(4000);assert.equal(f.editor.productsDismissed,true);
   f.editor.tryFreckleLook('warm');assert.equal(f.editor.demoLook,'warm');assert.ok(f.editor.demoNotice.includes('稍后开放'));
   for(const invalid of ['erase','rose',''])f.editor.tryFreckleLook(invalid);
   assert.equal(f.editor.demoLook,'warm');assert.deepEqual(f.commands,[]);
@@ -80,4 +81,25 @@ test('phone anchors retain their original equations and content height grows wit
   }
   assert.ok(editorSource.includes(".width(Math.min(330,this.viewportWidth-36)).backgroundColor('#D91A2D47')"));
   assert.ok(editorSource.includes('!this.replyBloom&&this.replyLines.length>0&&this.visibleReplyLines>=this.replyLines.length'));
+});
+
+test('only the exact demo question, after trimming, bypasses the normal phone AI path',()=>{
+  const exact=fixture();exact.editor.submit('  这处雀斑让我无法见人了  ');exact.advance(4000);
+  assert.equal(exact.editor.freckleDemo,true);assert.equal(exact.captures,0);
+  for(const question of ['想看看这里','自然一点','这处雀斑让我无法见人了。','为什么这处雀斑让我无法见人了','这处雀斑让我无法见人了，请帮帮我']){
+    const normal=fixture();normal.editor.cloudEnabled=true;normal.editor.submit(question);normal.advance(4000);
+    assert.equal(normal.captures,1);assert.equal(normal.editor.freckleDemo,false);assert.equal(normal.editor.requestText,question);
+    const denied=fixture();denied.editor.submit(question);denied.advance(4000);
+    assert.equal(denied.captures,0);assert.equal(denied.editor.freckleDemo,false);
+    assert.equal(denied.editor.responseText,'云端对话已关闭。想再继续时，可以在设置里开启。');
+    const undecided=fixture();undecided.editor.cloudConsentDecision='unknown';undecided.editor.submit(question);undecided.advance(4000);
+    assert.equal(undecided.captures,0);assert.equal(undecided.editor.freckleDemo,false);
+    assert.equal(undecided.editor.consentOffer,true);assert.equal(undecided.editor.consentIntent,'edit');
+  }
+});
+test('other composer questions preserve the existing selection and text-only AI routes',()=>{
+  const edit=fixture();edit.editor.cloudEnabled=true;edit.editor.sendStory('想看看这里');edit.advance(4000);
+  assert.equal(edit.captures,1);assert.equal(edit.editor.freckleDemo,false);assert.deepEqual(edit.storyRequests,[]);
+  const story=fixture();story.editor.cloudEnabled=true;story.editor.sendStory('自然一点');story.advance(4000);
+  assert.deepEqual(story.storyRequests,['自然一点']);assert.equal(story.captures,0);assert.equal(story.editor.freckleDemo,false);
 });
