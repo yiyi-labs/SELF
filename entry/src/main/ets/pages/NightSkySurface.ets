@@ -321,12 +321,13 @@ export struct NightSkySurface {
     if(this.phaseMode==='origin'&&sceneIndex!==this.announcedScene&&(local>=40||local<22)){
       this.announcedScene=sceneIndex;this.onSceneChange(sceneIndex);
     }
+    const motion:boolean=this.motion;
     const data=this.scenes[sceneIndex];
     let blend=local<22?1:local<29?(1+Math.cos((local-22)*Math.PI/7))*.5:
       local<37?0:(1-Math.cos((local-37)*Math.PI/7))*.5;
     if(this.phaseMode==='sky')blend=0;
     if(this.phaseMode==='intro')blend=Math.max(0,Math.min(1,this.formation));
-    if(!this.motion&&this.phaseMode==='origin')blend=1;
+    if(!motion&&this.phaseMode==='origin')blend=1;
     if(data===null)blend=0;
     if(this.phaseMode==='origin'&&this.sceneReadyAt>0)
       blend*=Math.min(1,Math.max(0,(Date.now()-this.sceneReadyAt)/1200));
@@ -334,7 +335,7 @@ export struct NightSkySurface {
     // Pose, geometry and color meet at exactly equal endpoints. At the scene
     // switch the shared nebula is fully diffuse, so no new points can flash in.
     let pose=0;
-    if(this.motion&&this.phaseMode==='origin'){
+    if(motion&&this.phaseMode==='origin'){
       const speed=sceneIndex===0?.56:sceneIndex===1?.156:sceneIndex===2?.46:.10;
       if(local<22)pose=(local*speed)%1;
       else if(local<29)pose=(22*speed)%1;
@@ -343,12 +344,12 @@ export struct NightSkySurface {
     const first=Math.floor(frame),next=(first+1)%this.frameCount,part=frame-first;
     const animate=part>.001&&blend>.001;
     const scale=Math.min(w*.88,h*(sceneIndex===1?.68:.64))*(1+this.musicPulse*.025);
-    const travel=sceneIndex===0&&this.motion&&this.phaseMode==='origin'&&local<29?
+    const travel=sceneIndex===0&&motion&&this.phaseMode==='origin'&&local<29?
       Math.sin(Math.min(local,22)*.25)*.065:0;
-    const yaw=this.motion?Math.sin(t*.12)*.12:0;
+    const yaw=motion?Math.sin(t*.12)*.12:0;
     const cosine=Math.cos(yaw),sine=Math.sin(yaw);
-    const driftX=this.motion?Math.sin(t*.085)*w*.025:0;
-    const driftY=this.motion?Math.cos(t*.07)*h*.012:0;
+    const driftX=motion?Math.sin(t*.085)*w*.025:0;
+    const driftY=motion?Math.cos(t*.07)*h*.012:0;
     const tau=Math.PI*2;
     const edges=[0,1050,2100,3150,4200];
     const colors=['#B9D1EB','#90B1D3','#D2E4F5','#A1C7D1'];
@@ -357,7 +358,7 @@ export struct NightSkySurface {
     const touchAge=Date.now()-this.touchLastUpdateAt;
     const touchFade=this.touchHeld?Math.max(0,1-Math.max(0,touchAge-900)/440):
       Math.max(0,1-(Date.now()-this.touchReleasedAt)/440);
-    const attraction=this.phaseMode==='origin'&&this.motion?touchFade:0;
+    const attraction=this.phaseMode==='origin'&&motion?touchFade:0;
     const touchX=this.touchX*w/Math.max(1,this.layoutWidth);
     const touchY=this.touchY*h/Math.max(1,this.layoutHeight);
     const radius=Math.min(w,h)*.09;
@@ -366,7 +367,7 @@ export struct NightSkySurface {
       ctx.beginPath();ctx.fillStyle=colors[band];
       ctx.globalAlpha=scattered[band]*(1-blend)+formed[band]*blend+this.musicPulse*.02;
       for(let i=edges[band];i<edges[band+1];i+=this.stride){
-        const flow=this.motion?Math.sin(t*.23+i*.037)*.014:0;
+        const flow=motion?Math.sin(t*.23+i*.037)*.014:0;
         const looseX=(this.scatterX[i]+flow)*w+driftX;
         const looseY=(this.scatterY[i]+flow*.32)*h+driftY;
         let x=looseX,y=looseY,perspective=1;
@@ -387,7 +388,7 @@ export struct NightSkySurface {
           perspective=1+(targetPerspective-1)*blend;
           const formedX=w*(.55+travel)+turned*scale*targetPerspective+driftX;
           const formedY=h*(sceneIndex===1?.44:.47)+v*scale*targetPerspective+driftY;
-          const curl=Math.sin(t*.45+i*.071)*.025*blend*(1-blend);
+          const curl:number=blend===1?0:Math.sin(t*.45+i*.071)*.025*blend*(1-blend);
           x=formedX*blend+looseX*(1-blend)+curl*w;
           y=formedY*blend+looseY*(1-blend)+curl*.40*h;
         }
